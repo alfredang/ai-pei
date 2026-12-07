@@ -1,10 +1,21 @@
 /**
- * Next.js boots this once per server process.
+ * Next.js boots this once per server process (it must live in src/ because
+ * the app uses a src/ folder).
  *
  * Scheduled/background triggers are intentionally disabled for this project.
  * Blog generation and sync jobs must be started manually from authenticated
  * admin flows or explicit API calls only.
+ *
+ * Production has no migrate step on deploy, so the idempotent LMS schema
+ * provisioning runs here: a new build never serves code ahead of its tables.
  */
 export async function register() {
-  return;
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  try {
+    const { ensureLmsTables } = await import("@/lib/ensure-lms-tables");
+    await ensureLmsTables();
+    console.log("[boot] LMS tables ready");
+  } catch (err) {
+    console.error("[boot] ensureLmsTables failed:", err instanceof Error ? err.message : err);
+  }
 }
