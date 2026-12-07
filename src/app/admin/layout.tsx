@@ -11,6 +11,7 @@ import { SidebarShell, type NavItem } from "./_components/SidebarShell";
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
   { href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin", "principal"] },
+  { href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin", "principal"] },
   { href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
   { href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
   { href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },

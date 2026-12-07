@@ -88,7 +88,11 @@ export default async function CheckInPage({
       {sp.done ? (
         <section className="portal-panel p-5 grid gap-3">
           <p className="status-text status-ok text-lg">You are checked in and your signature is saved. Thank you!</p>
-          <Link href={`/lms/classes/${classId}`} className="portal-btn-ghost justify-self-start">Open the class</Link>
+          <div className="flex flex-wrap gap-2">
+            {cls.meetingUrl && <a href={cls.meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join live class</a>}
+            {cls.whatsappUrl && <a href={cls.whatsappUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost">Join WhatsApp Group</a>}
+            <Link href={`/lms/classes/${classId}`} className="portal-btn-ghost">Open the class</Link>
+          </div>
         </section>
       ) : !signerRole ? (
         <p className="portal-panel p-5 text-(--color-muted)">

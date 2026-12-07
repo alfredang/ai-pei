@@ -23,13 +23,13 @@ export default async function PrincipalPage({
 }: {
   searchParams: Promise<{ msg?: string; err?: string }>;
 }) {
-  await requireStaff(["admin"]);
+  await requireStaff(["admin", "principal"]);
   const { msg, err } = await searchParams;
   const v = await readSettings(KEYS);
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    await requireStaff(["admin", "principal"]);
     const entries: Record<string, string> = {};
     for (const k of KEYS) entries[k] = String(formData.get(k) ?? "").trim();
     if (entries.principal_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entries.principal_email)) {

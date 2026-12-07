@@ -180,6 +180,8 @@ export const courseLessons = pgTable(
     courseId: integer("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "cascade" }),
+    // The course module this lesson belongs to (null = not grouped).
+    moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
     title: varchar("title", { length: 500 }).notNull(),
     body: text("body"), // plain text / simple HTML notes
     videoUrl: text("video_url"),
@@ -220,6 +222,7 @@ export const classes = pgTable(
     schedule: varchar("schedule", { length: 255 }), // e.g. Mon, Wed, Fri 7–10 PM SGT
     mode: varchar("mode", { length: 16 }).notNull().default("online"),
     meetingUrl: text("meeting_url"),
+    whatsappUrl: text("whatsapp_url"), // class WhatsApp group invite link
     venue: varchar("venue", { length: 255 }),
     status: varchar("status", { length: 16 }).notNull().default("scheduled"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -413,6 +416,8 @@ export const classFeedback = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     rating: integer("rating").notNull(),
+    // Per-question ratings (1–5) keyed by the question id in src/lib/feedback.ts.
+    ratings: jsonb("ratings").$type<Record<string, number>>().notNull().default({}),
     comments: text("comments"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -458,6 +463,39 @@ export const courseFavourites = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [uniqueIndex("course_favourites_uq").on(t.userId, t.courseId)],
+);
+
+// PEI-Student Contract for one student in one class (Standard PEI-Student
+// Contract v4.0 + Form 12 advisory note). `data` holds the Schedule A–D
+// fields as agreed; it is frozen once the student signs.
+// status: draft | sent | signed | void
+export const studentContracts = pgTable(
+  "student_contracts",
+  {
+    id: serial("id").primaryKey(),
+    contractNo: varchar("contract_no", { length: 64 }).notNull(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull().default("draft"),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    studentSignature: text("student_signature"), // PNG data URL
+    signedName: varchar("signed_name", { length: 255 }),
+    signedAt: timestamp("signed_at"),
+    form12AcknowledgedAt: timestamp("form12_acknowledged_at"),
+    sentAt: timestamp("sent_at"),
+    createdById: integer("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("student_contracts_no_uq").on(t.contractNo),
+    uniqueIndex("student_contracts_member_uq").on(t.classId, t.userId),
+    index("student_contracts_user_idx").on(t.userId),
+  ],
 );
 
 // Student billing (recorded by an admin). status: unpaid | paid | void

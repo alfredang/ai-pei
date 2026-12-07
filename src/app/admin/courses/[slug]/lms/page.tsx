@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { courseLessons, courseMaterials, courses, exams } from "@/db/schema";
+import { courseLessons, courseMaterials, courseModules, courses, exams } from "@/db/schema";
+import { alignCourseWithProposal, proposalDiff } from "@/lib/course-content";
 import { requireStaff } from "@/lib/admin-role";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { plural } from "@/lib/lms";
@@ -19,6 +20,12 @@ function httpUrl(v: FormDataEntryValue | null): string | null {
   } catch {
     return null;
   }
+}
+
+// Module scope on purpose: a server action cannot close over a function.
+async function nextSort(table: typeof courseLessons | typeof courseMaterials, courseId: number) {
+  const [{ n }] = await db.select({ n: sql<number>`coalesce(max(${table.sortOrder}),0)::int` }).from(table).where(eq(table.courseId, courseId));
+  return n + 1;
 }
 
 /** Developer view: everything a class sees for this course (lessons, materials). */
@@ -37,16 +44,13 @@ export default async function CourseLmsPage({
   const courseId = course.id;
   const self = `/admin/courses/${slug}/lms`;
 
-  const [lessons, materials, [{ examCount }]] = await Promise.all([
+  const [lessons, modules, diff, materials, [{ examCount }]] = await Promise.all([
     db.select().from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
+    db.select().from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
+    proposalDiff(courseId, slug),
     db.select().from(courseMaterials).where(eq(courseMaterials.courseId, courseId)).orderBy(asc(courseMaterials.sortOrder), asc(courseMaterials.id)),
     db.select({ examCount: sql<number>`count(*)::int` }).from(exams).where(eq(exams.courseId, courseId)),
   ]);
-
-  async function nextSort(table: typeof courseLessons | typeof courseMaterials) {
-    const [{ n }] = await db.select({ n: sql<number>`coalesce(max(${table.sortOrder}),0)::int` }).from(table).where(eq(table.courseId, courseId));
-    return n + 1;
-  }
 
   async function saveLesson(formData: FormData) {
     "use server";
@@ -54,8 +58,13 @@ export default async function CourseLmsPage({
     const id = Number(formData.get("id")) || null;
     const title = String(formData.get("title") ?? "").trim().slice(0, 500);
     if (!title) return;
+    const moduleId = Number(formData.get("moduleId")) || null;
+    const [mod] = moduleId
+      ? await db.select({ id: courseModules.id }).from(courseModules).where(and(eq(courseModules.id, moduleId), eq(courseModules.courseId, courseId))).limit(1)
+      : [];
     const values = {
       title,
+      moduleId: mod?.id ?? null,
       body: String(formData.get("body") ?? "").trim().slice(0, 20000) || null,
       videoUrl: httpUrl(formData.get("videoUrl")),
       durationMinutes: Number(formData.get("durationMinutes")) || null,
@@ -63,7 +72,7 @@ export default async function CourseLmsPage({
     if (id) {
       await db.update(courseLessons).set(values).where(and(eq(courseLessons.id, id), eq(courseLessons.courseId, courseId)));
     } else {
-      await db.insert(courseLessons).values({ courseId, ...values, sortOrder: await nextSort(courseLessons) });
+      await db.insert(courseLessons).values({ courseId, ...values, sortOrder: await nextSort(courseLessons, courseId) });
     }
     revalidatePath(self);
     redirect(`${self}?saved=1`);
@@ -93,6 +102,14 @@ export default async function CourseLmsPage({
     revalidatePath(self);
   }
 
+  async function alignWithProposal() {
+    "use server";
+    await requireStaff(["developer", "admin"]);
+    const result = await alignCourseWithProposal(courseId, slug);
+    revalidatePath(self);
+    redirect(result === "ok" ? `${self}?saved=1` : `${self}?err=${result}`);
+  }
+
   async function saveMaterial(formData: FormData) {
     "use server";
     await requireStaff(["developer", "admin"]);
@@ -101,7 +118,7 @@ export default async function CourseLmsPage({
     if (!title) return;
     if (!url) redirect(`${self}?err=url`);
     const audience = formData.get("audience") === "teacher" ? "teacher" : "all";
-    await db.insert(courseMaterials).values({ courseId, title, url, audience, sortOrder: await nextSort(courseMaterials) });
+    await db.insert(courseMaterials).values({ courseId, title, url, audience, sortOrder: await nextSort(courseMaterials, courseId) });
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -130,10 +147,43 @@ export default async function CourseLmsPage({
       </div>
       {sp.err === "url" && <p role="alert" className="text-red-300">A material link must be a full https:// address (e.g. a Google Drive share link).</p>}
 
+      {sp.err === "has-classes" && <p role="alert" className="text-red-300">This course already has classes, so its modules cannot be replaced. Edit the modules on the Course details page instead.</p>}
+      {diff && !diff.same && (
+        <section className="glass p-4 grid gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Modules differ from the course proposal</h2>
+            <p className="text-sm text-(--color-muted)">
+              The proposal &ldquo;{diff.proposal.title}&rdquo; lists {plural(diff.proposal.modules.length, "module")}; this course has {diff.stored.length}. Replacing them also changes the modules shown on the public course page.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 text-sm">
+            <div>
+              <div className="admin-label">This course</div>
+              <ol className="list-decimal pl-5">{diff.stored.map((t) => <li key={t}>{t}</li>)}</ol>
+            </div>
+            <div>
+              <div className="admin-label">Course proposal</div>
+              <ol className="list-decimal pl-5">{diff.proposal.modules.map((m) => <li key={m.title}>{m.title} ({m.teachingSessions} teaching + {m.assessmentSessions} assessment)</li>)}</ol>
+            </div>
+          </div>
+          <form action={alignWithProposal} className="flex justify-end">
+            <button className="admin-btn-danger">Replace modules and lessons with the proposal</button>
+          </form>
+        </section>
+      )}
+
       <div className="grid gap-5 xl:grid-cols-[1fr_28rem] items-start">
         <section className="grid gap-3">
           <h2 className="font-display text-xl font-semibold">Lessons</h2>
-          {lessons.map((l, i) => (
+          {[...modules.map((m) => ({ id: m.id as number | null, title: m.title })), { id: null, title: modules.length ? "Not in a module" : "" }].map((g) => {
+            const inGroup = lessons.filter((l) => (g.id === null ? !modules.some((m) => m.id === l.moduleId) : l.moduleId === g.id));
+            if (inGroup.length === 0) return null;
+            return (
+              <div key={g.id ?? "none"} className="grid gap-2">
+                {g.title && <h3 className="font-semibold text-(--color-muted)">{g.title} · {plural(inGroup.length, "lesson")}</h3>}
+                {inGroup.map((l) => {
+                  const i = lessons.indexOf(l);
+                  return (
             <details key={l.id} className="glass">
               <summary className="cursor-pointer p-4 flex items-center gap-3">
                 <span className="font-mono text-(--color-cyan)">{String(i + 1).padStart(2, "0")}</span>
@@ -146,18 +196,22 @@ export default async function CourseLmsPage({
                   <button name="dir" value="up" disabled={i === 0} className="admin-btn-ghost">↑ Move up</button>
                   <button name="dir" value="down" disabled={i === lessons.length - 1} className="admin-btn-ghost">↓ Move down</button>
                 </form>
-                <LessonForm action={saveLesson} lesson={l} />
+                <LessonForm action={saveLesson} lesson={l} modules={modules} />
                 <form action={deleteLesson} className="mt-2 flex justify-end">
                   <input type="hidden" name="id" value={l.id} />
                   <button className="admin-btn-danger">Delete lesson</button>
                 </form>
               </div>
             </details>
-          ))}
+                  );
+                })}
+              </div>
+            );
+          })}
           {lessons.length === 0 && <p className="glass p-5 text-(--color-muted)">No lessons yet.</p>}
           <div className="glass p-4">
             <div className="font-semibold mb-2">New lesson</div>
-            <LessonForm action={saveLesson} />
+            <LessonForm action={saveLesson} modules={modules} />
           </div>
         </section>
 
@@ -210,7 +264,7 @@ export default async function CourseLmsPage({
   );
 }
 
-function LessonForm({ action, lesson }: { action: (f: FormData) => Promise<void>; lesson?: typeof courseLessons.$inferSelect }) {
+function LessonForm({ action, lesson, modules }: { action: (f: FormData) => Promise<void>; lesson?: typeof courseLessons.$inferSelect; modules: { id: number; title: string }[] }) {
   const k = lesson ? `l${lesson.id}` : "lnew";
   return (
     <form action={action} className="grid gap-3 md:grid-cols-[1fr_8rem]">
@@ -223,6 +277,15 @@ function LessonForm({ action, lesson }: { action: (f: FormData) => Promise<void>
         <label htmlFor={`${k}-dur`} className="admin-label">Minutes</label>
         <input id={`${k}-dur`} name="durationMinutes" type="number" min={0} defaultValue={lesson?.durationMinutes ?? ""} className="admin-input" />
       </div>
+      {modules.length > 0 && (
+        <div className="md:col-span-2">
+          <label htmlFor={`${k}-mod`} className="admin-label">Module</label>
+          <select id={`${k}-mod`} name="moduleId" defaultValue={lesson?.moduleId ?? ""} className="admin-input">
+            <option value="">Not in a module</option>
+            {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+          </select>
+        </div>
+      )}
       <div className="md:col-span-2">
         <label htmlFor={`${k}-body`} className="admin-label">Lesson notes</label>
         <textarea id={`${k}-body`} name="body" rows={4} defaultValue={lesson?.body ?? ""} className="admin-input" />

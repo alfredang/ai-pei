@@ -109,6 +109,16 @@ Originally built to replace a legacy WordPress site for Tertiary Infotech Pte Lt
 - India and Vietnam online-learning admissions imagery with a prominent short programme enquiry form
 - Ten original editorial blog banners shared by homepage cards, the journal index, article heroes and social metadata; custom CMS images retain precedence
 
+### LMS for the PEI — class delivery, enrolment and contracts
+
+- **Roles**: Student, Teacher, Developer, Marketing, Principal and Admin; one person can hold several and switch view. Staff sign in at `/adminlogin` (email code, password, or Google once an OAuth client is saved), students and teachers at `/learnerlogin` (email code, or self-registration with a Course Run ID)
+- **Course content from the course proposals**: every Advanced Certificate has its modules and session-by-session lessons, seeded at server boot from [src/lib/course-proposals.ts](src/lib/course-proposals.ts) (additive only); Developers edit lessons, materials and exams under Courses
+- **Classes**: Course Run ID, members, a generated timetable (one session per lesson), the virtual class link, a WhatsApp group link with QR, announcements, courseware, exams (MCQ auto-marked, short answers graded C/NYC), module and final certificates, invoices and teacher payouts
+- **E-attendance**: one signed check-in QR per class; students sign with a finger and are marked present or late, the teacher signs as trainer on the same QR; printable signed attendance sheet and CSV export
+- **Calendar**: "Add to Google Calendar" on every session and a private iCalendar feed that Google Calendar, Apple and Outlook can subscribe to
+- **Course feedback**: a QR to a three-question form (learning objectives, trainer, training environment) with per-question averages for the teacher
+- **Student enrolment and the PEI-Student Contract**: `/admin/enrolments` creates the student's account, class place and a draft Standard PEI-Student Contract (version 4.0, Schedules A to E) with the Form 12 Advisory Note, pre-filled from the class and the course proposal, with checks on the instalment limit and totals. The contract is emailed to the student, who acknowledges Form 12 and signs online at `/lms/contracts/<id>`, then prints it or saves it as a PDF
+
 ### Design standard
 - UI work follows two Claude Code skills: the user-level `tia-frontend-design` (group rules) and [`.claude/skills/tia-frontend-design-site`](.claude/skills/tia-frontend-design-site/SKILL.md) (this site's theme, components and known violations)
 - Light theme by default, an animated hero, generated images instead of library images, no dead space and no template look

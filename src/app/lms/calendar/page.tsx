@@ -3,6 +3,9 @@ import { and, asc, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { classSessions } from "@/db/schema";
 import { formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lms";
+import { calendarFeedPath } from "@/lib/class-links";
+import { requestOrigin } from "@/lib/request-origin";
+import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
 
 export const metadata = { title: "My Calendar" };
 
@@ -53,6 +56,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
   ];
   while (cells.length % 7) cells.push(null);
+  // Calendar apps fetch the feed without a sign-in, so it is a signed link of the user's own.
+  const feedUrl = `${await requestOrigin()}${calendarFeedPath(user.id)}.ics`;
+  const webcal = feedUrl.replace(/^https?:/, "webcal:");
   const title = new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString("en-SG", { month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
@@ -69,6 +75,20 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           {month !== today.slice(0, 7) && <Link href="/lms/calendar" className="portal-btn-sm">Today</Link>}
         </nav>
       </div>
+
+      <section className="portal-panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-2xl">
+          <h2 className="font-display font-semibold">Sync with Google Calendar</h2>
+          <p className="text-sm text-(--color-muted)">
+            Subscribe once and every session, with its live class link, appears in your own calendar and stays up to date. Keep the link private: it shows your class times.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener noreferrer" className="portal-btn-sm">Add to Google Calendar</a>
+          <a href={webcal} className="portal-btn-ghost">Apple or Outlook</a>
+          <CopyLinkButton value={feedUrl} label="Copy calendar link" />
+        </div>
+      </section>
 
       {/* Month grid (tablet and up) */}
       <div className="portal-panel overflow-hidden hidden md:block">

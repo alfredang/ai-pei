@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin-role";
 
-// Company Settings: admin only (Principal will be added to the access rule
-// in src/lib/roles.ts once that role exists).
+// Company Settings: the Principal edits their own details (the first tab);
+// every other tab is for Admins only.
 const tabs = [
   { href: "/admin/company", label: "Principal" },
   { href: "/admin/company/integrations", label: "Integrations" },
@@ -12,7 +12,8 @@ const tabs = [
 ];
 
 export default async function CompanyLayout({ children }: { children: React.ReactNode }) {
-  await requireStaff(["admin"]);
+  const session = await requireStaff(["admin", "principal"]);
+  const shown = session.roles.includes("admin") ? tabs : tabs.slice(0, 1);
   return (
     <div>
       <div className="mb-8">
@@ -22,7 +23,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
         </p>
       </div>
       <nav className="flex flex-wrap gap-1 border-b border-white/10 mb-8 -mx-8 px-8">
-        {tabs.map((t) => (
+        {shown.map((t) => (
           <Link
             key={t.href}
             href={t.href}

@@ -10,6 +10,7 @@ const STUDENT: PortalNavItem[] = [
   { href: "/lms", label: "My Classes" },
   { href: "/lms/calendar", label: "My Calendar" },
   { href: "/lms/courses", label: "Browse Courses" },
+  { href: "/lms/contracts", label: "My Contract" },
   { href: "/lms/billing", label: "Billing History" },
   { href: "/lms/certificates", label: "Certificates" },
 ];

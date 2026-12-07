@@ -1,0 +1,265 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { studentContracts } from "@/db/schema";
+import { requireStaff } from "@/lib/admin-role";
+import { INSTALMENT_CAPS, contractDefaults, contractWarnings, loadContract, normaliseContract, type ContractData } from "@/lib/contracts";
+import { releaseContract } from "@/lib/enrolment";
+import { requestOrigin } from "@/lib/request-origin";
+import { SavedToast } from "@/app/admin/_components/SavedToast";
+import { ContractStatusText } from "../ContractStatusText";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Student contract" };
+
+const NOTES: Record<string, string> = {
+  "welcome-email": "The student is enrolled. The welcome email could not be sent: check the Gmail credentials in Settings → Credentials.",
+  "contract-email": "The contract is released and the student can open it in the LMS, but the email could not be sent: check the Gmail credentials in Settings → Credentials, or copy the contract link below to the student.",
+  emailed: "The contract was emailed to the student.",
+  locked: "A signed or void contract cannot be changed.",
+};
+
+/** "a | b | c" lines → objects with the given keys. */
+function lines<K extends string>(v: FormDataEntryValue | null, keys: readonly K[]): Record<K, string>[] {
+  return String(v ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const parts = l.split("|").map((p) => p.trim());
+      return Object.fromEntries(keys.map((k, i) => [k, parts[i] ?? ""])) as Record<K, string>;
+    });
+}
+
+const SIMPLE: (keyof ContractData)[] = [
+  "studentName", "studentId", "guardianName", "guardianId", "courseTitle", "durationMonths", "studyMode", "commencementDate",
+  "completionDate", "studiesStartDate", "qualification", "developer", "awardingBody", "entryRequirements", "courseSchedule",
+  "holidays", "assessmentPeriods", "resultsDate", "conferDate", "industrialAttachment", "attachmentDuration", "totalFee",
+  "instalmentCap", "latePaymentDays", "contractDate", "peiSignatory",
+];
+
+/** The contract, re-read, when it may still be changed (module scope: a server action cannot close over a function). */
+async function editableContract(contractId: number) {
+  await requireStaff(["admin", "principal"]);
+  const current = await loadContract(contractId);
+  if (!current || (current.contract.status !== "draft" && current.contract.status !== "sent")) redirect(`/admin/enrolments/${contractId}?note=locked`);
+  return current;
+}
+
+export default async function ContractEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ note?: string }>;
+}) {
+  await requireStaff(["admin", "principal"]);
+  const { id } = await params;
+  const sp = await searchParams;
+  const contractId = Number(id);
+  const row = await loadContract(contractId);
+  if (!row) notFound();
+  const { contract, cls, course, student } = row;
+  const d = normaliseContract(contract.data);
+  const warnings = contractWarnings(d);
+  const editable = contract.status === "draft" || contract.status === "sent";
+  const self = `/admin/enrolments/${contractId}`;
+  const link = `${await requestOrigin()}/lms/contracts/${contractId}`;
+
+  async function save(formData: FormData) {
+    "use server";
+    await editableContract(contractId);
+    const raw: Record<string, unknown> = Object.fromEntries(SIMPLE.map((k) => [k, String(formData.get(k) ?? "")]));
+    raw.feeLines = lines(formData.get("feeLines"), ["item", "amount"] as const);
+    raw.instalments = lines(formData.get("instalments"), ["label", "amount", "due"] as const);
+    raw.miscFees = lines(formData.get("miscFees"), ["item", "amount"] as const);
+    raw.refund = lines(formData.get("refund"), ["pct", "when"] as const);
+    await db.update(studentContracts).set({ data: normaliseContract(raw), updatedAt: new Date() }).where(eq(studentContracts.id, contractId));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function resetFromClass() {
+    "use server";
+    const current = await editableContract(contractId);
+    const data = await contractDefaults(current.cls.id, current.student.id);
+    if (data) await db.update(studentContracts).set({ data, updatedAt: new Date() }).where(eq(studentContracts.id, contractId));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function release() {
+    "use server";
+    await editableContract(contractId);
+    const result = await releaseContract(contractId, await requestOrigin());
+    revalidatePath(self);
+    redirect(`${self}?note=${result.emailed ? "emailed" : "contract-email"}`);
+  }
+
+  async function setVoid(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const to = formData.get("to") === "draft" ? "draft" : "void";
+    const current = await loadContract(contractId);
+    // Reopening clears the signature, so the student signs the corrected contract afresh.
+    if (current && (to === "void" || current.contract.status === "void")) {
+      await db
+        .update(studentContracts)
+        .set({ status: to, updatedAt: new Date(), ...(to === "draft" ? { studentSignature: null, signedName: null, signedAt: null, form12AcknowledgedAt: null, sentAt: null } : {}) })
+        .where(eq(studentContracts.id, contractId));
+    }
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  const F = ({ k, label, wide, rows, hint }: { k: keyof ContractData; label: string; wide?: boolean; rows?: number; hint?: string }) => (
+    <div className={wide ? "md:col-span-2" : ""}>
+      <label htmlFor={`f-${k}`} className="admin-label">{label}</label>
+      {rows ? (
+        <textarea id={`f-${k}`} name={k} rows={rows} defaultValue={String(d[k] ?? "")} disabled={!editable} className="admin-input" />
+      ) : (
+        <input id={`f-${k}`} name={k} defaultValue={String(d[k] ?? "")} disabled={!editable} className="admin-input" />
+      )}
+      {hint && <p className="mt-1 text-xs text-(--color-muted)">{hint}</p>}
+    </div>
+  );
+  const L = ({ name, label, value, hint, rows = 4 }: { name: string; label: string; value: string; hint: string; rows?: number }) => (
+    <div className="md:col-span-2">
+      <label htmlFor={`f-${name}`} className="admin-label">{label}</label>
+      <textarea id={`f-${name}`} name={name} rows={rows} defaultValue={value} disabled={!editable} className="admin-input font-mono text-sm" />
+      <p className="mt-1 text-xs text-(--color-muted)">{hint}</p>
+    </div>
+  );
+
+  return (
+    <div className="grid gap-5">
+      <SavedToast />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link href="/admin/enrolments" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Enrolments</Link>
+          <h1 className="text-3xl font-bold truncate">Student contract <span className="font-mono text-2xl">{contract.contractNo}</span></h1>
+          <p className="mt-1 text-(--color-muted) meta-line">
+            <span>{student.name}</span>
+            <span>{student.email}</span>
+            <span><span className="font-mono">{cls.runCode}</span> · {course.title}</span>
+            <ContractStatusText status={contract.status} />
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/lms/contracts/${contractId}`} className="admin-btn-ghost">View and print contract</Link>
+          <Link href={`/admin/classes/${cls.id}`} className="admin-btn-ghost">Class</Link>
+        </div>
+      </div>
+
+      {sp.note && NOTES[sp.note] && <p role="status" className={sp.note === "emailed" ? "text-emerald-300" : "text-amber-300"}>{NOTES[sp.note]}</p>}
+
+      <section className="glass p-5 grid gap-3">
+        <h2 className="font-display text-lg font-semibold">Release to the student</h2>
+        {contract.status === "signed" ? (
+          <p className="text-sm">
+            Signed by <strong>{contract.signedName}</strong> on{" "}
+            {contract.signedAt?.toLocaleString("en-SG", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Singapore" })} (SGT), after acknowledging the Form 12 Advisory Note.
+            The 7-working-day cooling-off period runs from that date.
+          </p>
+        ) : contract.status === "void" ? (
+          <p className="text-sm text-(--color-muted)">This contract is void and the student can no longer open it.</p>
+        ) : (
+          <>
+            {warnings.length > 0 ? (
+              <div>
+                <p className="text-sm font-semibold text-amber-300">Check before releasing ({warnings.length})</p>
+                <ul className="mt-1 list-disc pl-5 text-sm text-amber-200">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              </div>
+            ) : (
+              <p className="text-sm text-emerald-300">● The contract is complete and ready to release.</p>
+            )}
+            <p className="text-sm text-(--color-muted)">
+              Releasing lets the student open the contract in the LMS, read the Form 12 Advisory Note and sign online, and emails them the link.
+              {contract.sentAt ? ` Last released ${contract.sentAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" })}.` : ""}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={release}><button className="admin-btn">{contract.status === "sent" ? "Email the contract again" : "Release and email to student"}</button></form>
+              <code className="text-xs text-(--color-muted) break-all">{link}</code>
+            </div>
+          </>
+        )}
+        <form action={setVoid} className="pt-3 border-t border-(--color-border) flex items-center justify-between gap-3">
+          <span className="text-sm text-(--color-muted)">
+            {contract.status === "void" ? "Reopen as a draft to correct and release it again." : "Void a contract issued by mistake or after a withdrawal (Admin only)."}
+          </span>
+          {contract.status === "void" ? (
+            <button name="to" value="draft" className="admin-btn-ghost">Reopen as draft</button>
+          ) : (
+            <button name="to" value="void" className="admin-btn-danger">Void contract</button>
+          )}
+        </form>
+      </section>
+
+      <form action={save} className="glass p-5 grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold">Contract details</h2>
+          <span className="text-sm text-(--color-muted)">{editable ? "The standard clauses are fixed; only these details change." : "Read only."}</span>
+        </div>
+
+        <h3 className="md:col-span-2 font-semibold text-(--color-muted)">Parties</h3>
+        <F k="studentName" label="Student's full name (as in NRIC / passport)" />
+        <F k="studentId" label="NRIC, FIN or passport number" />
+        <F k="guardianName" label="Parent or legal guardian (only if the student is under 18)" />
+        <F k="guardianId" label="Parent or guardian's NRIC, FIN or passport number" />
+
+        <h3 className="md:col-span-2 font-semibold text-(--color-muted)">Schedule A: course details</h3>
+        <F k="courseTitle" label="1. Course title" wide />
+        <F k="durationMonths" label="2. Course duration (months)" />
+        <F k="studyMode" label="3. Full-time or part-time" />
+        <F k="commencementDate" label="4. Course commencement date (DD/MM/YYYY)" />
+        <F k="completionDate" label="5. Course completion date (DD/MM/YYYY)" />
+        <F k="studiesStartDate" label="6. Date of commencement of studies (if different)" />
+        <F k="qualification" label="7. Qualification awarded" />
+        <F k="developer" label="8. Organisation which develops the course" />
+        <F k="awardingBody" label="9. Organisation which awards the qualification" />
+        <F k="entryRequirements" label="10. Course entry requirements" wide rows={4} />
+        <F k="courseSchedule" label="11. Course schedule with modules" wide rows={8} />
+        <F k="holidays" label="12. Scheduled holidays" wide rows={2} />
+        <F k="assessmentPeriods" label="13. Examination and assessment periods" wide rows={4} />
+        <F k="resultsDate" label="14. Expected date of release of final results" />
+        <F k="conferDate" label="15. Expected date of conferment of award" />
+        <F k="industrialAttachment" label="16. Industrial attachment (Yes or No)" />
+        <F k="attachmentDuration" label="Duration of industrial attachment" />
+
+        <h3 className="md:col-span-2 font-semibold text-(--color-muted)">Schedule B: course fees</h3>
+        <L name="feeLines" label="Fees breakdown" value={d.feeLines.map((f) => `${f.item} | ${f.amount}`).join("\n")} hint="One per line: Item | Amount (with GST)." />
+        <F k="totalFee" label="Total course fees payable" />
+        <div>
+          <label htmlFor="f-instalmentCap" className="admin-label">Instalment limit that applies</label>
+          <select id="f-instalmentCap" name="instalmentCap" defaultValue={d.instalmentCap} disabled={!editable} className="admin-input">
+            {(Object.keys(INSTALMENT_CAPS) as ContractData["instalmentCap"][]).map((k) => <option key={k} value={k}>{INSTALMENT_CAPS[k]}</option>)}
+          </select>
+        </div>
+        <L name="instalments" label="Instalment schedule" rows={5} value={d.instalments.map((i) => `${i.label} | ${i.amount} | ${i.due}`).join("\n")} hint="One per line: Instalment | Amount (with GST) | Date due. They must add up to the total." />
+
+        <h3 className="md:col-span-2 font-semibold text-(--color-muted)">Schedules C and D: other fees and refunds</h3>
+        <L name="miscFees" label="Miscellaneous fees" rows={3} value={d.miscFees.map((f) => `${f.item} | ${f.amount}`).join("\n")} hint="One per line: Purpose of fee | Amount (with GST). Leave empty when there are none." />
+        <L name="refund" label="Refund policy" value={d.refund.map((r) => `${r.pct} | ${r.when}`).join("\n")} hint="One per line: % of fees refunded | If the student's written notice of withdrawal is received…" />
+        <F k="latePaymentDays" label="Days after which a late payment lets the PEI end the contract" />
+
+        <h3 className="md:col-span-2 font-semibold text-(--color-muted)">Signing</h3>
+        <F k="contractDate" label="Date of contract" />
+        <F k="peiSignatory" label="PEI's authorised signatory" />
+
+        {editable && (
+          <div className="md:col-span-2 flex justify-end">
+            <button className="admin-btn">Save contract details</button>
+          </div>
+        )}
+      </form>
+      {editable && (
+        <form action={resetFromClass} className="flex items-center justify-end gap-3">
+          <span className="text-sm text-(--color-muted)">Discard the edits and fill the contract again from the class, its sessions and the course proposal.</span>
+          <button className="admin-btn-ghost">Fill again from class</button>
+        </form>
+      )}
+    </div>
+  );
+}

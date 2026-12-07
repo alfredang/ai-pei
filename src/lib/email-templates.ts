@@ -64,6 +64,25 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <p>Your class links, materials and announcements are in the LMS: <a href="{LMS_URL}">{LMS_URL}</a></p>`),
   },
   {
+    key: "student_contract",
+    label: "Student contract",
+    description: "Sent when the student contract is released to the student to read and sign.",
+    variables: [
+      { token: "{NAME}", description: "Student's name" },
+      { token: "{COURSE}", description: "Course title" },
+      { token: "{CLASS}", description: "Course Run ID / class code" },
+      { token: "{CONTRACT_NO}", description: "Contract number" },
+      { token: "{CONTRACT_URL}", description: "Link to read, sign and download the contract" },
+    ],
+    subject: "Your student contract for {COURSE}",
+    html: wrap(`<h2 style="margin:0 0 12px">Your student contract</h2>
+<p>Hi {NAME},</p>
+<p>Your PEI-Student Contract <strong>{CONTRACT_NO}</strong> for <strong>{COURSE}</strong> (class {CLASS}) is ready.</p>
+<p>Please read the Advisory Note to Students (Form 12) and the contract, then sign it online. You can print it or save it as a PDF from the same page.</p>
+<p><a href="{CONTRACT_URL}">Open my student contract</a></p>
+<p style="color:#4F6358;font-size:13px">Sign in with the email address this message was sent to. You have a 7-working-day cooling-off period from the date you sign.</p>`),
+  },
+  {
     key: "certificate_issued",
     label: "Certificate issued",
     description: "Sent when a student's certificate is ready to download.",

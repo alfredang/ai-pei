@@ -94,7 +94,8 @@ export function landingPath(role: Role | null): string {
  * - admin: everything.
  * - developer: course building (courses, lessons, materials, exams) + media.
  * - marketing: website content, leads, affiliates and non-secret settings.
- * - principal: academic oversight — classes, exams (and certificates in the
+ * - principal: academic oversight — classes, enrolments and student contracts,
+ *   exams (and certificates in the
  *   portal) and Company Settings (principal details).
  */
 const DEVELOPER_PREFIXES = ["/admin/courses", "/admin/exams", "/admin/media"];
@@ -110,10 +111,11 @@ const MARKETING_PREFIXES = [
   "/admin/marketing",
   "/admin/settings",
 ];
-const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/exams", "/admin/company"];
+const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/enrolments", "/admin/exams", "/admin/company"];
 const ADMIN_ONLY_PREFIXES = [
   "/admin/users",
   "/admin/classes",
+  "/admin/enrolments",
   "/admin/company",
   "/admin/settings/credentials",
   "/admin/settings/db-sync",

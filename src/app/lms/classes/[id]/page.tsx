@@ -14,6 +14,7 @@ import {
   classes,
   courseLessons,
   courseMaterials,
+  courseModules,
   examSubmissions,
   exams,
   users,
@@ -32,6 +33,10 @@ import {
 import { AttendanceStatus, ClassStatus, ExamResult, MemberStatus } from "@/components/portal/StatusText";
 import { CHECKIN_OPENS_BEFORE, LATE_AFTER, checkInWindow, checkinPath, validateSignature } from "@/lib/attendance";
 import { SignaturePad } from "@/components/portal/SignaturePad";
+import { googleCalendarUrl, normaliseWhatsappUrl } from "@/lib/class-links";
+import { FEEDBACK_QUESTIONS, RATING_LABELS } from "@/lib/feedback";
+import { requestOrigin } from "@/lib/request-origin";
+import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
 import { FINAL, certificatesForClass, classAwards, generateCertificates, revokeCertificates, studentCertificates } from "@/lib/certificates";
 
 const TABS = [
@@ -99,6 +104,17 @@ export default async function ClassPage({
     if (url && !isHttpUrl(url)) redirect(`${base}?tab=overview&err=url`);
     await db.update(classes).set({ meetingUrl: url || null }).where(eq(classes.id, classId));
     revalidatePath(base);
+  }
+
+  async function saveWhatsappUrl(formData: FormData) {
+    "use server";
+    await teacherContext(classId);
+    const raw = String(formData.get("whatsappUrl") ?? "").trim();
+    const url = raw ? normaliseWhatsappUrl(raw) : null;
+    if (raw && !url) redirect(`${base}?tab=overview&err=whatsapp`);
+    await db.update(classes).set({ whatsappUrl: url }).where(eq(classes.id, classId));
+    revalidatePath(base);
+    redirect(`${base}?tab=overview&saved=1`);
   }
 
   async function postAnnouncement(formData: FormData) {
@@ -226,15 +242,21 @@ export default async function ClassPage({
   async function saveFeedback(formData: FormData) {
     "use server";
     const { user } = await studentContext(classId);
-    const rating = Number(formData.get("rating"));
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) redirect(`${base}?tab=feedback&err=rating`);
+    const ratings: Record<string, number> = {};
+    for (const q of FEEDBACK_QUESTIONS) {
+      const n = Number(formData.get(`q_${q.key}`));
+      if (!Number.isInteger(n) || n < 1 || n > 5) redirect(`${base}?tab=feedback&err=rating`);
+      ratings[q.key] = n;
+    }
+    // The overall rating is the average of the three answers.
+    const rating = Math.round(Object.values(ratings).reduce((a, b) => a + b, 0) / FEEDBACK_QUESTIONS.length);
     const comments = String(formData.get("comments") ?? "").trim().slice(0, 5000) || null;
     await db
       .insert(classFeedback)
-      .values({ classId, userId: user.id, rating, comments })
+      .values({ classId, userId: user.id, rating, ratings, comments })
       .onConflictDoUpdate({
         target: [classFeedback.classId, classFeedback.userId],
-        set: { rating, comments, updatedAt: new Date() },
+        set: { rating, ratings, comments, updatedAt: new Date() },
       });
     revalidatePath(base);
     redirect(`${base}?tab=feedback&saved=1`);
@@ -305,7 +327,7 @@ export default async function ClassPage({
       </nav>
 
       {tab === "overview" && (
-        <Overview classId={classId} courseId={course.id} courseSummary={course.summary ?? course.overview} meetingUrl={cls.meetingUrl} teaching={teaching} saveMeetingUrl={saveMeetingUrl} base={base} />
+        <Overview cls={cls} courseTitle={course.title} courseSummary={course.summary ?? course.overview} teaching={teaching} saveMeetingUrl={saveMeetingUrl} saveWhatsappUrl={saveWhatsappUrl} base={base} error={sp.err} />
       )}
       {tab === "announcements" && (
         <Announcements classId={classId} teaching={teaching} post={postAnnouncement} remove={deleteAnnouncement} />
@@ -323,9 +345,9 @@ export default async function ClassPage({
       )}
       {tab === "feedback" &&
         (teaching ? (
-          <FeedbackSummary classId={classId} />
+          <FeedbackSummary classId={classId} base={base} />
         ) : (
-          <FeedbackForm classId={classId} userId={user.id} save={saveFeedback} saved={!!sp.saved} />
+          <FeedbackForm classId={classId} userId={user.id} save={saveFeedback} saved={!!sp.saved} error={sp.err === "rating"} />
         ))}
       {tab === "certificate" &&
         (teaching ? (
@@ -341,23 +363,27 @@ export default async function ClassPage({
 /* ─── Overview ─────────────────────────────────────────────────────────── */
 
 async function Overview({
-  classId,
-  courseId,
+  cls,
+  courseTitle,
   courseSummary,
-  meetingUrl,
   teaching,
   saveMeetingUrl,
+  saveWhatsappUrl,
   base,
+  error,
 }: {
-  classId: number;
-  courseId: number;
+  cls: typeof classes.$inferSelect;
+  courseTitle: string;
   courseSummary: string | null;
-  meetingUrl: string | null;
   teaching: boolean;
   saveMeetingUrl: (f: FormData) => Promise<void>;
+  saveWhatsappUrl: (f: FormData) => Promise<void>;
   base: string;
+  error?: string;
 }) {
-  const [upcoming, teachers, [latest], lessonCount] = await Promise.all([
+  const classId = cls.id;
+  const { meetingUrl, whatsappUrl } = cls;
+  const [upcoming, teachers, [latest], lessonCount, origin] = await Promise.all([
     db
       .select()
       .from(classSessions)
@@ -370,24 +396,32 @@ async function Overview({
       .innerJoin(users, eq(users.id, classMembers.userId))
       .where(and(eq(classMembers.classId, classId), eq(classMembers.role, "teacher"), eq(classMembers.status, "enrolled"))),
     db.select().from(announcements).where(eq(announcements.classId, classId)).orderBy(desc(announcements.createdAt)).limit(1),
-    db.select({ n: sql<number>`count(*)::int` }).from(courseLessons).where(eq(courseLessons.courseId, courseId)),
+    db.select({ n: sql<number>`count(*)::int` }).from(courseLessons).where(eq(courseLessons.courseId, cls.courseId)),
+    requestOrigin(),
   ]);
+  const calendarOpts = { classTitle: cls.title ?? courseTitle, runCode: cls.runCode, meetingUrl, classUrl: `${origin}${base}` };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
       <section className="portal-panel p-5">
-        <h2 className="font-display text-lg font-semibold">Upcoming sessions</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold">Upcoming sessions</h2>
+          <Link href="/lms/calendar" className="portal-link text-sm">Calendar and Google Calendar sync</Link>
+        </div>
         {upcoming.length === 0 ? (
           <p className="mt-2 text-(--color-muted)">No upcoming sessions are scheduled yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-(--color-border)">
             {upcoming.map((s) => (
-              <li key={s.id} className="py-2 flex flex-wrap justify-between gap-2">
+              <li key={s.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{formatDate(s.sessionDate)}</span>
-                <span className="text-(--color-muted)">
+                <span className="text-(--color-muted) flex-1 min-w-[10rem]">
                   {s.startTime ? `${s.startTime}–${s.endTime ?? ""} SGT` : "Time to be confirmed"}
                   {s.title ? ` · ${s.title}` : ""}
                 </span>
+                <a href={googleCalendarUrl(s, calendarOpts)} target="_blank" rel="noopener noreferrer" className="portal-link text-sm">
+                  Add to Google Calendar
+                </a>
               </li>
             ))}
           </ul>
@@ -407,25 +441,57 @@ async function Overview({
             <dd>{teachers.map((t) => t.name).join(", ") || "To be assigned"}</dd>
             <dt className="text-(--color-muted)">Lessons</dt>
             <dd><Link href={`${base}?tab=lessons`} className="portal-link">{plural(lessonCount[0]?.n ?? 0, "lesson")}</Link></dd>
-            <dt className="text-(--color-muted)">Live class link</dt>
-            <dd className="truncate">
-              {meetingUrl ? (
-                <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-link">Join meeting</a>
-              ) : (
-                "Shared before the first session"
-              )}
-            </dd>
           </dl>
+        </div>
+
+        <div className="portal-panel p-5 grid gap-3">
+          <h2 className="font-display text-lg font-semibold">Virtual class link</h2>
+          {meetingUrl ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join live class</a>
+              <CopyLinkButton value={meetingUrl} />
+            </div>
+          ) : (
+            <p className="text-(--color-muted)">{teaching ? "Add the Zoom, Teams or Google Meet link for this class." : "Your teacher shares the link before the first session."}</p>
+          )}
+          {meetingUrl && <p className="text-xs text-(--color-muted) break-all">{meetingUrl}</p>}
+          {error === "url" && <p className="status-text status-bad">The link must be a full https:// address.</p>}
           {teaching && (
-            <form action={saveMeetingUrl} className="mt-4 grid gap-2">
+            <form action={saveMeetingUrl} className="grid gap-2">
               <label htmlFor="meetingUrl" className="portal-label">Live class link (Zoom, Teams or Meet)</label>
               <div className="flex gap-2">
                 <input id="meetingUrl" name="meetingUrl" type="url" defaultValue={meetingUrl ?? ""} placeholder="https://zoom.us/j/…" className="portal-input" />
                 <button className="portal-btn-sm">Save</button>
               </div>
+              <p className="text-xs text-(--color-muted)">The link is added to every session in Google Calendar and the calendar feed.</p>
             </form>
           )}
         </div>
+
+        <div className="portal-panel p-5 grid gap-3">
+          <h2 className="font-display text-lg font-semibold">WhatsApp group</h2>
+          {whatsappUrl ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join WhatsApp Group</a>
+              {teaching && <Link href={`${base}/qr?show=whatsapp`} className="portal-btn-ghost">Show QR</Link>}
+              {teaching && <CopyLinkButton value={whatsappUrl} />}
+            </div>
+          ) : (
+            <p className="text-(--color-muted)">{teaching ? "Create a WhatsApp group for this class and paste its invite link here." : "Your teacher has not shared a class WhatsApp group yet."}</p>
+          )}
+          {error === "whatsapp" && <p className="status-text status-bad">Paste a WhatsApp group invite link, such as https://chat.whatsapp.com/AbCdEfGh123456.</p>}
+          {teaching && (
+            <form action={saveWhatsappUrl} className="grid gap-2">
+              <label htmlFor="whatsappUrl" className="portal-label">Group invite link</label>
+              <div className="flex gap-2">
+                <input id="whatsappUrl" name="whatsappUrl" defaultValue={whatsappUrl ?? ""} placeholder="https://chat.whatsapp.com/…" className="portal-input" />
+                <button className="portal-btn-sm">Save</button>
+              </div>
+              <p className="text-xs text-(--color-muted)">In WhatsApp: Group info → Invite via link → Copy link. Save an empty box to remove the group.</p>
+            </form>
+          )}
+        </div>
+
         <div className="portal-panel p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-semibold">Latest announcement</h2>
@@ -517,31 +583,50 @@ async function Announcements({
 /* ─── Lessons and materials ────────────────────────────────────────────── */
 
 async function Lessons({ courseId }: { courseId: number }) {
-  const list = await db.select().from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+  const [list, modules] = await Promise.all([
+    db.select().from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
+    db.select().from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
+  ]);
   if (list.length === 0) {
     return <p className="portal-panel p-5 text-(--color-muted)">Lessons for this course will appear here.</p>;
   }
+  const groups = [
+    ...modules.map((m) => ({ key: `m${m.id}`, title: m.title, meta: [m.sessions, m.duration].filter(Boolean).join(" · "), lessons: list.filter((l) => l.moduleId === m.id) })),
+    { key: "other", title: modules.length ? "Other lessons" : "", meta: "", lessons: list.filter((l) => !modules.some((m) => m.id === l.moduleId)) },
+  ].filter((g) => g.lessons.length > 0);
   return (
-    <ol className="portal-panel divide-y divide-(--color-border)">
-      {list.map((l, i) => (
-        <li key={l.id}>
-          <details className="group" open={i === 0}>
-            <summary className="cursor-pointer list-none p-4 flex items-center gap-3 hover:bg-(--color-bg)">
-              <span className="font-mono text-sm text-(--color-cyan) w-8">{String(i + 1).padStart(2, "0")}</span>
-              <span className="font-semibold flex-1">{l.title}</span>
-              {l.durationMinutes ? <span className="text-sm text-(--color-muted)">{l.durationMinutes} min</span> : null}
-              <span aria-hidden className="transition group-open:rotate-90">›</span>
-            </summary>
-            <div className="px-4 pb-4 pl-15 grid gap-2">
-              {l.body && <p className="whitespace-pre-line">{l.body}</p>}
-              {l.videoUrl && (
-                <a href={l.videoUrl} target="_blank" rel="noopener noreferrer" className="portal-link text-sm">Watch the lesson video</a>
-              )}
-            </div>
-          </details>
-        </li>
+    <div className="grid gap-4">
+      {groups.map((g, gi) => (
+        <section key={g.key} className="portal-panel overflow-hidden">
+          {g.title && (
+            <header className="px-4 py-3 border-b border-(--color-border) flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-lg font-semibold">{g.title}</h2>
+              <span className="text-sm text-(--color-muted)">{g.meta || plural(g.lessons.length, "lesson")}</span>
+            </header>
+          )}
+          <ol className="divide-y divide-(--color-border)">
+            {g.lessons.map((l, i) => (
+              <li key={l.id}>
+                <details className="group" open={gi === 0 && i === 0}>
+                  <summary className="cursor-pointer list-none p-4 flex items-center gap-3 hover:bg-(--color-bg)">
+                    <span className="font-mono text-sm text-(--color-cyan) w-8">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-semibold flex-1">{l.title}</span>
+                    {l.durationMinutes ? <span className="text-sm text-(--color-muted)">{l.durationMinutes % 60 === 0 ? `${l.durationMinutes / 60} h` : `${l.durationMinutes} min`}</span> : null}
+                    <span aria-hidden className="transition group-open:rotate-90">›</span>
+                  </summary>
+                  <div className="px-4 pb-4 pl-15 grid gap-2">
+                    {l.body ? <p className="whitespace-pre-line">{l.body}</p> : !l.videoUrl && <p className="text-sm text-(--color-muted)">Your teacher covers this session in the live class.</p>}
+                    {l.videoUrl && (
+                      <a href={l.videoUrl} target="_blank" rel="noopener noreferrer" className="portal-link text-sm">Watch the lesson video</a>
+                    )}
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ol>
+        </section>
       ))}
-    </ol>
+    </div>
   );
 }
 
@@ -980,18 +1065,18 @@ async function Students({ classId }: { classId: number }) {
 
 /* ─── Feedback ─────────────────────────────────────────────────────────── */
 
-const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
-
 async function FeedbackForm({
   classId,
   userId,
   save,
   saved,
+  error,
 }: {
   classId: number;
   userId: number;
   save: (f: FormData) => Promise<void>;
   saved: boolean;
+  error: boolean;
 }) {
   const [mine] = await db
     .select()
@@ -999,7 +1084,7 @@ async function FeedbackForm({
     .where(and(eq(classFeedback.classId, classId), eq(classFeedback.userId, userId)))
     .limit(1);
   return (
-    <form action={save} className="portal-panel p-5 grid gap-4 max-w-2xl">
+    <form action={save} className="portal-panel p-5 grid gap-5 max-w-2xl">
       <div>
         <h2 className="font-display text-lg font-semibold">Course feedback</h2>
         <p className="text-sm text-(--color-muted)">
@@ -1007,19 +1092,22 @@ async function FeedbackForm({
         </p>
       </div>
       {saved && <p className="status-text status-ok">Thank you, your feedback is saved.</p>}
-      <fieldset>
-        <legend className="portal-label">Overall rating</legend>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-lg border border-(--color-border) cursor-pointer has-[:checked]:border-(--color-cyan)">
-              <input type="radio" name="rating" value={n} required defaultChecked={mine?.rating === n} className="w-4 h-4 accent-[#047857]" />
-              <span>{n} · {RATING_LABELS[n]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {error && <p className="status-text status-bad">Please answer all three questions.</p>}
+      {FEEDBACK_QUESTIONS.map((q) => (
+        <fieldset key={q.key}>
+          <legend className="portal-label">{q.text}</legend>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-lg border border-(--color-border) cursor-pointer has-[:checked]:border-(--color-cyan)">
+                <input type="radio" name={`q_${q.key}`} value={n} required defaultChecked={(mine?.ratings?.[q.key] ?? 0) === n} className="w-4 h-4 accent-[#047857]" />
+                <span>{n} · {RATING_LABELS[n]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
       <div>
-        <label htmlFor="fb-comments" className="portal-label">Comments (optional)</label>
+        <label htmlFor="fb-comments" className="portal-label">Additional comments (optional)</label>
         <textarea id="fb-comments" name="comments" rows={5} maxLength={5000} defaultValue={mine?.comments ?? ""} className="portal-input" placeholder="What worked well, and what could be better?" />
       </div>
       <div className="flex items-center gap-3">
@@ -1030,7 +1118,7 @@ async function FeedbackForm({
   );
 }
 
-async function FeedbackSummary({ classId }: { classId: number }) {
+async function FeedbackSummary({ classId, base }: { classId: number; base: string }) {
   const list = await db
     .select({ f: classFeedback, name: users.name })
     .from(classFeedback)
@@ -1039,8 +1127,18 @@ async function FeedbackSummary({ classId }: { classId: number }) {
     .orderBy(desc(classFeedback.updatedAt));
   const students = (await classRoster(classId)).filter((r) => r.role === "student" && r.status !== "withdrawn").length;
   const avg = list.length ? list.reduce((a, b) => a + b.f.rating, 0) / list.length : 0;
+  const perQuestion = FEEDBACK_QUESTIONS.map((q) => {
+    const scores = list.map(({ f }) => f.ratings?.[q.key]).filter((n): n is number => typeof n === "number");
+    return { ...q, avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null };
+  });
   return (
     <div className="grid gap-4">
+      <section className="portal-panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-(--color-muted) max-w-2xl">
+          Show the feedback QR at the end of the course (or share its link in the live class). Students sign in and answer three questions.
+        </p>
+        <Link href={`${base}/qr?show=feedback`} className="portal-btn-sm">Course feedback QR</Link>
+      </section>
       <section className="portal-panel p-5 flex flex-wrap gap-8">
         <div>
           <div className="text-sm text-(--color-muted)">Average rating</div>
@@ -1050,6 +1148,12 @@ async function FeedbackSummary({ classId }: { classId: number }) {
           <div className="text-sm text-(--color-muted)">Responses</div>
           <div className="font-display text-2xl font-bold">{list.length} of {students}</div>
         </div>
+        {perQuestion.map((q) => (
+          <div key={q.key}>
+            <div className="text-sm text-(--color-muted)">{q.short}</div>
+            <div className="font-display text-2xl font-bold">{q.avg === null ? "–" : `${q.avg.toFixed(1)} / 5`}</div>
+          </div>
+        ))}
       </section>
       <section className="portal-panel divide-y divide-(--color-border)">
         {list.length === 0 && <p className="p-5 text-(--color-muted)">No feedback yet. Students fill in the form on their Feedback tab.</p>}
@@ -1061,6 +1165,11 @@ async function FeedbackSummary({ classId }: { classId: number }) {
                 {f.rating} / 5 · {RATING_LABELS[f.rating]} · {f.updatedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}
               </span>
             </div>
+            {Object.keys(f.ratings ?? {}).length > 0 && (
+              <p className="mt-1 text-sm text-(--color-muted)">
+                {FEEDBACK_QUESTIONS.map((q) => `${q.short}: ${f.ratings?.[q.key] ?? "–"}`).join(" · ")}
+              </p>
+            )}
             {f.comments && <p className="mt-2 whitespace-pre-line">{f.comments}</p>}
           </article>
         ))}

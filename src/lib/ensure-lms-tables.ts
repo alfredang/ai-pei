@@ -285,6 +285,35 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE courses ADD COLUMN IF NOT EXISTS meta_keywords text`);
   ran.push("courses.meta_title, meta_description, meta_keywords");
 
+  // ── class delivery: WhatsApp group, lessons by module, feedback questions ─
+  await db.execute(sql`ALTER TABLE classes ADD COLUMN IF NOT EXISTS whatsapp_url text`);
+  await db.execute(sql`ALTER TABLE course_lessons ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
+  await db.execute(sql`ALTER TABLE class_feedback ADD COLUMN IF NOT EXISTS ratings jsonb NOT NULL DEFAULT '{}'::jsonb`);
+  ran.push("classes.whatsapp_url, course_lessons.module_id, class_feedback.ratings");
+
+  // ── enrolment: PEI-Student Contract ────────────────────────────────────
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_contracts (
+      id serial PRIMARY KEY,
+      contract_no varchar(64) NOT NULL,
+      class_id integer NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status varchar(16) NOT NULL DEFAULT 'draft',
+      data jsonb NOT NULL DEFAULT '{}'::jsonb,
+      student_signature text,
+      signed_name varchar(255),
+      signed_at timestamp,
+      form12_acknowledged_at timestamp,
+      sent_at timestamp,
+      created_by_id integer REFERENCES users(id) ON DELETE SET NULL,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS student_contracts_no_uq ON student_contracts (contract_no)`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS student_contracts_member_uq ON student_contracts (class_id, user_id)`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS student_contracts_user_idx ON student_contracts (user_id)`);
+  ran.push("student_contracts");
+
   // ── sign-in codes ──────────────────────────────────────────────────────
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS login_codes (

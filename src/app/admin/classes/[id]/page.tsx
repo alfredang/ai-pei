@@ -3,10 +3,12 @@ import Link from "next/link";
 import bcrypt from "bcryptjs";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { generateCertificates } from "@/lib/certificates";
-import { classes, classMembers, courses, users } from "@/db/schema";
+import { classes, classMembers, classSessions, courseLessons, courseModules, courses, studentContracts, users } from "@/db/schema";
+import { normaliseWhatsappUrl } from "@/lib/class-links";
+import { ensureContract } from "@/lib/contracts";
 import { requireStaff } from "@/lib/admin-role";
 import { CLASS_STATUSES, MEMBER_STATUSES, classRoster, plural } from "@/lib/lms";
 import { legacyRoleFor, normaliseRoles } from "@/lib/roles";
@@ -23,6 +25,10 @@ const ERRORS: Record<string, string> = {
   email: "Enter a valid email address.",
   name: "Enter the person’s name to create their account.",
   url: "The live class link must start with https://.",
+  whatsapp: "The WhatsApp group link must be an invite link such as https://chat.whatsapp.com/AbCdEfGh123456.",
+  sessions: "This class already has sessions. Add or change single sessions on the class page (Attendance tab).",
+  timetable: "Choose a start date, at least one weekday and the session times.",
+  nolessons: "The course has no lessons yet. Add them under Courses → Lessons first.",
   inuse: "This class has students or exam results; withdraw them before deleting, or mark the class cancelled.",
 };
 
@@ -65,6 +71,9 @@ export default async function ClassAdminPage({
     const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
     const url = String(formData.get("meetingUrl") ?? "").trim();
     if (url && !/^https?:\/\//i.test(url)) redirect(`${self}?err=url`);
+    const wa = String(formData.get("whatsappUrl") ?? "").trim();
+    const whatsappUrl = wa ? normaliseWhatsappUrl(wa) : null;
+    if (wa && !whatsappUrl) redirect(`${self}?err=whatsapp`);
     const status = String(formData.get("status"));
     await db
       .update(classes)
@@ -77,6 +86,7 @@ export default async function ClassAdminPage({
         mode: formData.get("mode") === "physical" ? "physical" : "online",
         venue: String(formData.get("venue") ?? "").trim().slice(0, 255) || null,
         meetingUrl: url || null,
+        whatsappUrl,
         status: (CLASS_STATUSES as readonly string[]).includes(status) ? status : c.status,
       })
       .where(eq(classes.id, classId));
@@ -106,6 +116,60 @@ export default async function ClassAdminPage({
       .onConflictDoUpdate({ target: [classMembers.classId, classMembers.userId, classMembers.role], set: { status: "enrolled" } });
     revalidatePath(self);
     redirect(`${self}?saved=1`);
+  }
+
+  async function generateTimetable(formData: FormData) {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const start = String(formData.get("from") ?? "");
+    const days = formData.getAll("day").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    const time = (k: string) => (/^\d{2}:\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
+    const startTime = time("startTime");
+    const endTime = time("endTime");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || days.length === 0 || !startTime || !endTime) redirect(`${self}?err=timetable`);
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
+    if (n > 0) redirect(`${self}?err=sessions`);
+    const lessons = await db
+      .select({ title: courseLessons.title, module: courseModules.title })
+      .from(courseLessons)
+      .leftJoin(courseModules, eq(courseModules.id, courseLessons.moduleId))
+      .where(eq(courseLessons.courseId, c.courseId))
+      .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+    if (lessons.length === 0) redirect(`${self}?err=nolessons`);
+    // One session per lesson, on the chosen weekdays from the start date.
+    const d = new Date(`${start}T00:00:00Z`);
+    const rows = lessons.map((l) => {
+      while (!days.includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+      const sessionDate = d.toISOString().slice(0, 10);
+      d.setUTCDate(d.getUTCDate() + 1);
+      return { classId, sessionDate, startTime, endTime, title: `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`.slice(0, 255) };
+    });
+    await db.insert(classSessions).values(rows);
+    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    await db
+      .update(classes)
+      .set({
+        startDate: rows[0].sessionDate,
+        endDate: rows[rows.length - 1].sessionDate,
+        schedule: c.schedule ?? `${[...days].sort().map((x) => names[x]).join(", ")} ${startTime}–${endTime} SGT`,
+      })
+      .where(eq(classes.id, classId));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function openContract(formData: FormData) {
+    "use server";
+    const staff = await requireStaff(["admin", "principal"]);
+    const userId = Number(formData.get("userId"));
+    const [m] = await db
+      .select({ id: classMembers.id })
+      .from(classMembers)
+      .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId), eq(classMembers.role, "student")))
+      .limit(1);
+    const contract = m ? await ensureContract(classId, userId, Number(staff.id) || null) : null;
+    if (!contract) redirect(self);
+    redirect(`/admin/enrolments/${contract.id}`);
   }
 
   async function setMemberStatus(formData: FormData) {
@@ -145,6 +209,10 @@ export default async function ClassAdminPage({
   }
 
   const pending = roster.filter((r) => r.status === "pending");
+  const [{ sessionCount }] = await db.select({ sessionCount: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
+  const contracts = new Map(
+    (await db.select({ userId: studentContracts.userId, status: studentContracts.status }).from(studentContracts).where(eq(studentContracts.classId, classId))).map((x) => [x.userId, x.status]),
+  );
 
   return (
     <div className="grid gap-5">
@@ -159,7 +227,10 @@ export default async function ClassAdminPage({
             <ClassStatus status={c.status} />
           </p>
         </div>
-        <Link href={`/lms/classes/${classId}`} className="admin-btn-ghost">Open class page</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/admin/enrolments?class=${classId}`} className="admin-btn">Enrol a student</Link>
+          <Link href={`/lms/classes/${classId}`} className="admin-btn-ghost">Open class page</Link>
+        </div>
       </div>
 
       {sp.err && ERRORS[sp.err] && <p role="alert" className="text-red-300">{ERRORS[sp.err]}</p>}
@@ -203,6 +274,14 @@ export default async function ClassAdminPage({
                   <td className="max-w-[16rem] truncate"><a href={`mailto:${r.email}`} className="hover:text-(--color-cyan)">{r.email}</a></td>
                   <td className="text-right">
                     <div className="inline-flex gap-2">
+                      {r.role === "student" && (
+                        <form action={openContract}>
+                          <input type="hidden" name="userId" value={r.userId} />
+                          <button className="admin-btn-ghost" title="PEI-Student Contract">
+                            {contracts.has(r.userId) ? `Contract: ${contracts.get(r.userId)}` : "Draft contract"}
+                          </button>
+                        </form>
+                      )}
                       <form action={setMemberStatus} className="inline-flex gap-1">
                         <input type="hidden" name="memberId" value={r.memberId} />
                         <label htmlFor={`st-${r.memberId}`} className="sr-only">Status for {r.name}</label>
@@ -289,6 +368,10 @@ export default async function ClassAdminPage({
               <input id="meetingUrl" name="meetingUrl" type="url" defaultValue={c.meetingUrl ?? ""} placeholder="https://zoom.us/j/…" className="admin-input" />
             </div>
             <div>
+              <label htmlFor="whatsappUrl" className="admin-label">WhatsApp group invite link</label>
+              <input id="whatsappUrl" name="whatsappUrl" defaultValue={c.whatsappUrl ?? ""} placeholder="https://chat.whatsapp.com/…" className="admin-input" />
+            </div>
+            <div>
               <label htmlFor="venue" className="admin-label">Venue (in-person classes)</label>
               <input id="venue" name="venue" defaultValue={c.venue ?? ""} className="admin-input" />
             </div>
@@ -300,6 +383,44 @@ export default async function ClassAdminPage({
           </form>
         </section>
       </div>
+      <section className="glass p-5 grid gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold">Timetable</h2>
+          <p className="text-sm text-(--color-muted)">
+            {sessionCount > 0
+              ? `${plural(sessionCount, "session")} scheduled. Students see them on the class page and in their calendar; teachers add or correct single sessions on the class page (Attendance tab).`
+              : "Create one session for every lesson of the course, on the weekdays the class meets. Check-in QR, attendance and the calendar all use these sessions."}
+          </p>
+        </div>
+        {sessionCount === 0 && (
+          <form action={generateTimetable} className="grid gap-3 md:grid-cols-[11rem_1fr_8rem_8rem_auto] items-end">
+            <div>
+              <label htmlFor="tt-from" className="admin-label">First session</label>
+              <input id="tt-from" name="from" type="date" required defaultValue={c.startDate ?? ""} className="admin-input" />
+            </div>
+            <fieldset>
+              <legend className="admin-label">Class days</legend>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
+                  <label key={d} className="inline-flex items-center gap-1.5 min-h-[40px] cursor-pointer">
+                    <input type="checkbox" name="day" value={(i + 1) % 7} className="w-4 h-4 accent-[#10B981]" />
+                    <span>{d}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label htmlFor="tt-start" className="admin-label">Starts (SGT)</label>
+              <input id="tt-start" name="startTime" type="time" required defaultValue="19:00" className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="tt-end" className="admin-label">Ends (SGT)</label>
+              <input id="tt-end" name="endTime" type="time" required defaultValue="22:00" className="admin-input" />
+            </div>
+            <button className="admin-btn">Generate timetable</button>
+          </form>
+        )}
+      </section>
       {staff.roles.includes("admin") && <ClassBilling classId={classId} />}
     </div>
   );

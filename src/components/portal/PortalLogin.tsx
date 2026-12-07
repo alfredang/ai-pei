@@ -297,6 +297,12 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
   };
 
   function google() {
+    // The button is always shown to staff; it works once an admin has saved the Google OAuth client.
+    if (!googleEnabled) {
+      setNotice(null);
+      setError("Google sign-in is not switched on yet. Use the email code below; an Admin can switch it on in Settings → Credentials → Google sign-in.");
+      return;
+    }
     setBusy(true);
     const callbackUrl = `/api/admin/oauth-complete?portal=admin&from=${encodeURIComponent(next || "/admin")}`;
     signIn("google", { callbackUrl });
@@ -316,7 +322,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
             : "Enter the email you registered with and we’ll send you a one-time code. No password needed."}
       </p>
 
-      {isAdmin && googleEnabled && (
+      {isAdmin && (
         <>
           <button type="button" onClick={google} disabled={busy} className="portal-google mt-5">
             <GoogleMark />
@@ -327,7 +333,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
       )}
 
       {step === "email" && (
-        <form onSubmit={sendCode} className={`grid gap-3 ${isAdmin && googleEnabled ? "" : "mt-5"}`}>
+        <form onSubmit={sendCode} className={`grid gap-3 ${isAdmin ? "" : "mt-5"}`}>
           <Field label="Email" id="login-email">
             <input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Enter your email address" className="portal-input" />
           </Field>
@@ -337,7 +343,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
       )}
 
       {step === "code" && (
-        <form onSubmit={verify} className={`grid gap-3 ${isAdmin && googleEnabled ? "" : "mt-5"}`}>
+        <form onSubmit={verify} className={`grid gap-3 ${isAdmin ? "" : "mt-5"}`}>
           {notice && <p className="text-sm" role="status">{notice}</p>}
           <Field label="6-digit code" id="login-code">
             <CodeInput id="login-code" value={code} onChange={setCode} autoFocus />
@@ -352,7 +358,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
       )}
 
       {step === "password" && (
-        <form onSubmit={withPassword} className={`grid gap-3 ${isAdmin && googleEnabled ? "" : "mt-5"}`}>
+        <form onSubmit={withPassword} className={`grid gap-3 ${isAdmin ? "" : "mt-5"}`}>
           <Field label="Email" id="pw-email">
             <input id="pw-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="portal-input" />
           </Field>
