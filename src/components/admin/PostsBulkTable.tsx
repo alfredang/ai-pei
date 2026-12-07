@@ -14,12 +14,15 @@ export type PostRow = {
   category: string | null;
   tags: { name: string; slug: string }[];
   featured?: boolean;
+  /** Blog Pipeline state, e.g. "Pending review" or "Scheduled". */
+  pipeline?: string;
 };
 
 type Props = {
   rows: PostRow[];
   deleteMany: (ids: number[]) => Promise<void>;
   setFeatured?: (id: number, featured: boolean) => Promise<void>;
+  setStatusMany?: (ids: number[], status: "published" | "draft" | "review") => Promise<void>;
 };
 
 function formatShort(iso: string) {
@@ -27,7 +30,7 @@ function formatShort(iso: string) {
   return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
 }
 
-export function PostsBulkTable({ rows, deleteMany, setFeatured }: Props) {
+export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +78,20 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured }: Props) {
     });
   }
 
+  function onStatus(next: "published" | "draft" | "review") {
+    if (!setStatusMany || selected.size === 0) return;
+    const ids = Array.from(selected);
+    setError(null);
+    startTransition(async () => {
+      try {
+        await setStatusMany(ids, next);
+        setSelected(new Set());
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Status change failed");
+      }
+    });
+  }
+
   return (
     <>
       {selected.size > 0 && (
@@ -90,6 +107,23 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured }: Props) {
             >
               Clear
             </button>
+            {setStatusMany && (
+              <select
+                value=""
+                disabled={pending}
+                onChange={(e) => {
+                  const v = e.target.value as "published" | "draft" | "review" | "";
+                  if (v) onStatus(v);
+                }}
+                aria-label="Change status"
+                className="px-2 py-1 text-xs rounded border border-white/10 bg-transparent [color-scheme:dark] disabled:opacity-50"
+              >
+                <option value="">Change status…</option>
+                <option value="published">Publish</option>
+                <option value="draft">Move to draft</option>
+                <option value="review">Send for review</option>
+              </select>
+            )}
             <button
               type="button"
               onClick={onDelete}
@@ -186,6 +220,14 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured }: Props) {
                   >
                     {p.status}
                   </span>
+                  {p.pipeline && p.status === "draft" && (
+                    <Link
+                      href={`/admin/marketing/blog#post-${p.id}`}
+                      className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+                    >
+                      {p.pipeline}
+                    </Link>
+                  )}
                 </td>
                 <td className="px-3 py-1.5 text-white/70">
                   {p.category ? (

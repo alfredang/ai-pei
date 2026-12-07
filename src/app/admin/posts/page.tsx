@@ -6,7 +6,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { PostsBulkTable } from "@/components/admin/PostsBulkTable";
 import { PostsFilterBar } from "@/components/admin/PostsFilterBar";
-import { getAdminSession } from "@/lib/admin-role";
+import { getAdminSession, requireStaff } from "@/lib/admin-role";
+import { blogWorkflow } from "@/db/staff-schema";
+import { STATE_LABEL, submitForReview, withdraw, type WorkflowState } from "@/lib/blog-pipeline";
+
+const BLOG_STAFF = ["admin", "marketing"] as const;
 
 type Search = {
   q?: string;
@@ -103,6 +107,13 @@ export default async function PostsList({
         .innerJoin(tags, eq(tags.id, postTags.tagId))
         .where(inArray(postTags.postId, visibleIds))
     : [];
+  const pipelineRows = visibleIds.length
+    ? await db
+        .select({ postId: blogWorkflow.postId, state: blogWorkflow.state })
+        .from(blogWorkflow)
+        .where(inArray(blogWorkflow.postId, visibleIds))
+    : [];
+  const pipelineById = new Map(pipelineRows.map((r) => [r.postId, STATE_LABEL[r.state as WorkflowState] ?? r.state]));
   const tagsByPostId = new Map<number, { name: string; slug: string }[]>();
   for (const t of tagRows) {
     const arr = tagsByPostId.get(t.postId) ?? [];
@@ -112,6 +123,7 @@ export default async function PostsList({
 
   async function createPost() {
     "use server";
+    await requireStaff(BLOG_STAFF);
     const s = await getAdminSession();
     const aId = s?.id ? Number(s.id) : null;
     const [p] = await db
@@ -130,6 +142,7 @@ export default async function PostsList({
 
   async function deleteMany(ids: number[]) {
     "use server";
+    await requireStaff(BLOG_STAFF);
     if (!Array.isArray(ids) || ids.length === 0) return;
     await db.delete(postTags).where(inArray(postTags.postId, ids));
     await db.delete(posts).where(inArray(posts.id, ids));
@@ -141,11 +154,38 @@ export default async function PostsList({
 
   async function setFeatured(id: number, featured: boolean) {
     "use server";
+    await requireStaff(BLOG_STAFF);
     if (!id) return;
     await db.update(posts).set({ featured }).where(eq(posts.id, id));
     revalidatePath("/admin/posts");
     revalidatePath("/");
     revalidatePath("/blog");
+  }
+
+  // Bulk status change, as on the storefront's blog grid. "review" sends the
+  // posts to the Blog Pipeline; publishing or drafting takes them out of it.
+  async function setStatusMany(ids: number[], next: "published" | "draft" | "review") {
+    "use server";
+    const s = await requireStaff(BLOG_STAFF);
+    const clean = (Array.isArray(ids) ? ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    if (clean.length === 0) return;
+    if (next === "review") {
+      for (const id of clean) {
+        const [row] = await db.select({ status: posts.status }).from(posts).where(eq(posts.id, id)).limit(1);
+        if (row && row.status !== "published") await submitForReview(id, { submittedBy: s.email });
+      }
+    } else {
+      const now = new Date();
+      await db
+        .update(posts)
+        .set({ status: next, updatedAt: now, ...(next === "published" ? { publishedAt: sql`coalesce(${posts.publishedAt}, ${now})` } : {}) })
+        .where(inArray(posts.id, clean));
+      for (const id of clean) await withdraw(id);
+    }
+    revalidatePath("/admin/posts");
+    revalidatePath("/blog");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
   }
 
   const buildHref = (overrides: Partial<Search>) => {
@@ -199,9 +239,11 @@ export default async function PostsList({
           category: p.categoryId ? catById.get(p.categoryId)?.name ?? null : null,
           tags: tagsByPostId.get(p.id) ?? [],
           featured: p.featured,
+          pipeline: pipelineById.get(p.id),
         }))}
         deleteMany={deleteMany}
         setFeatured={setFeatured}
+        setStatusMany={setStatusMany}
       />
 
       {totalPages > 1 && (

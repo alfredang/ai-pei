@@ -5,6 +5,7 @@ import { posts, categories, tags, postTags } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { PostEditorForm, type PostFormData } from "@/components/admin/PostEditorForm";
 import type { JSONContent } from "@tiptap/react";
+import { requireStaff } from "@/lib/admin-role";
 
 function slugify(input: string): string {
   return input
@@ -109,6 +110,7 @@ export default async function EditPost({
 
   async function save(data: PostFormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     const categoryId = data.suggestedCategorySlug
       ? await resolveCategoryId(data.suggestedCategorySlug)
       : undefined;

@@ -15,6 +15,9 @@ export async function register() {
     const { ensureLmsTables } = await import("@/lib/ensure-lms-tables");
     await ensureLmsTables();
     console.log("[boot] LMS tables ready");
+    const { ensureStaffTables } = await import("@/lib/ensure-staff-tables");
+    await ensureStaffTables();
+    console.log("[boot] staff tables ready");
   } catch (err) {
     console.error("[boot] ensureLmsTables failed:", err instanceof Error ? err.message : err);
   }
