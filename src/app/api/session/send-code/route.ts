@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { issueCode, deliverCode } from "@/lib/login-codes";
-import { decideAccess, findUserByEmail, normaliseEmail, parsePortal } from "@/lib/portal-auth";
+import { bootstrapOwner, decideAccess, findUserByEmail, normaliseEmail, parsePortal } from "@/lib/portal-auth";
 import { limited } from "../_limit";
 
 export async function POST(req: Request) {
@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   const tooMany = limited(req, "send", 20) ?? limited(req, "send-email", 5, email);
   if (tooMany) return tooMany;
 
+  if (portal === "admin") await bootstrapOwner(email);
   const decision = decideAccess(await findUserByEmail(email), portal);
   if (!decision.ok) return NextResponse.json({ error: decision.reason }, { status: 403 });
 

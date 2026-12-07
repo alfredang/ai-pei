@@ -6,7 +6,9 @@
  *   here are let through to their staff view, as on tertiarycourses.com.sg.
  * - "admin" portal (/adminlogin): developer, marketing and admin only.
  */
-import { eq } from "drizzle-orm";
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import {
@@ -29,8 +31,37 @@ export function normaliseEmail(v: unknown): string {
   return String(v ?? "").trim().toLowerCase();
 }
 
+/**
+ * Owner bootstrap: the site owner's staff email, as a SHA-256 fingerprint so
+ * the address is not published in this public repo. The first staff sign-in
+ * request for it creates an Admin account (once: guarded by a settings flag,
+ * so removing the account later does not bring it back). It still needs the
+ * emailed code, so only that mailbox can complete the sign-in.
+ */
+const OWNER_EMAIL_SHA256 = "0f396ec5c473517abfc02b784349cc4755b70d42f3e865bd5278d0ba7ff68566";
+
+export async function bootstrapOwner(email: string): Promise<void> {
+  if (crypto.createHash("sha256").update(email).digest("hex") !== OWNER_EMAIL_SHA256) return;
+  const done = await db.execute(sql`SELECT 1 FROM settings WHERE key = 'lms:owner_bootstrapped'`);
+  if (done.rows.length > 0) return;
+  const existing = await findUserByEmail(email);
+  if (existing) {
+    // Already there (perhaps with other capitals or roles): make sure it is an active Admin.
+    const roles = Array.from(new Set([...normaliseRoles(existing.roles), "admin" as const]));
+    await db.update(users).set({ roles, role: "admin", active: true }).where(eq(users.id, existing.id));
+  } else {
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12);
+    await db.insert(users).values({ email, name: "Site owner", passwordHash, roles: ["admin"], role: "admin" });
+  }
+  await db.execute(sql`
+    INSERT INTO settings (key, value, updated_at) VALUES ('lms:owner_bootstrapped', 'true'::jsonb, now())
+    ON CONFLICT (key) DO NOTHING
+  `);
+}
+
 export async function findUserByEmail(email: string) {
-  const [row] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  // Case-insensitive: older rows may keep the capitals they were typed with.
+  const [row] = await db.select().from(users).where(sql`lower(${users.email}) = ${email.toLowerCase()}`).limit(1);
   return row ?? null;
 }
 
