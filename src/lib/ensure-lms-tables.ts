@@ -19,6 +19,9 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone varchar(50)`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at timestamp`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS id_type varchar(16)`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS id_number varchar(32)`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS nationality varchar(64)`);
 
   // One-time backfill from the legacy single role (admin → admin,
   // editor/author → marketing). Guarded by a settings flag so a user whose
@@ -36,7 +39,7 @@ export async function ensureLmsTables(): Promise<string[]> {
     `);
     ran.push("users.roles backfilled from legacy role");
   }
-  ran.push("users.roles/phone/active/last_login_at");
+  ran.push("users.roles/phone/id/active/last_login_at");
 
   // ── course content ─────────────────────────────────────────────────────
   await db.execute(sql`
@@ -185,6 +188,102 @@ export async function ensureLmsTables(): Promise<string[]> {
     )`);
   await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS exam_submissions_uq ON exam_submissions (class_id, exam_id, user_id)`);
   ran.push("exams, exam_questions, class_exams, exam_submissions");
+
+  // ── portal: self check-in, feedback, certificates, favourites, billing ─
+  await db.execute(sql`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS method varchar(16) NOT NULL DEFAULT 'teacher'`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS class_feedback (
+      id serial PRIMARY KEY,
+      class_id integer NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rating integer NOT NULL,
+      comments text,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS class_feedback_uq ON class_feedback (class_id, user_id)`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS certificates (
+      id serial PRIMARY KEY,
+      class_id integer NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      module_id integer NOT NULL DEFAULT 0,
+      title varchar(500) NOT NULL DEFAULT '',
+      cert_no varchar(64) NOT NULL,
+      issued_at timestamp NOT NULL DEFAULT now(),
+      issued_by_id integer REFERENCES users(id) ON DELETE SET NULL
+    )`);
+  // Module certificates: an early build had one certificate per class.
+  await db.execute(sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS module_id integer NOT NULL DEFAULT 0`);
+  await db.execute(sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS title varchar(500) NOT NULL DEFAULT ''`);
+  await db.execute(sql`DROP INDEX IF EXISTS certificates_uq`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS certificates_member_uq ON certificates (class_id, user_id, module_id)`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS certificates_no_uq ON certificates (cert_no)`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS course_favourites (
+      id serial PRIMARY KEY,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      course_id integer NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS course_favourites_uq ON course_favourites (user_id, course_id)`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS invoices (
+      id serial PRIMARY KEY,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      class_id integer REFERENCES classes(id) ON DELETE SET NULL,
+      invoice_no varchar(64) NOT NULL,
+      description varchar(500) NOT NULL,
+      amount_cents integer NOT NULL,
+      currency varchar(3) NOT NULL DEFAULT 'SGD',
+      status varchar(16) NOT NULL DEFAULT 'unpaid',
+      issued_on varchar(10) NOT NULL,
+      paid_on varchar(10),
+      document_url text,
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS invoices_no_uq ON invoices (invoice_no)`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS invoices_user_idx ON invoices (user_id)`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS teacher_payouts (
+      id serial PRIMARY KEY,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      class_id integer REFERENCES classes(id) ON DELETE SET NULL,
+      description varchar(500) NOT NULL,
+      amount_cents integer NOT NULL,
+      currency varchar(3) NOT NULL DEFAULT 'SGD',
+      status varchar(16) NOT NULL DEFAULT 'pending',
+      paid_on varchar(10),
+      reference varchar(255),
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS teacher_payouts_user_idx ON teacher_payouts (user_id)`);
+  ran.push("attendance.method, class_feedback, certificates, course_favourites, invoices, teacher_payouts");
+
+  // ── e-attendance: QR check-in signatures, reason of absence ───────────
+  await db.execute(sql`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS reason varchar(255)`);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS attendance_signatures (
+      id serial PRIMARY KEY,
+      session_id integer NOT NULL REFERENCES class_sessions(id) ON DELETE CASCADE,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      signer_role varchar(16) NOT NULL,
+      image text NOT NULL,
+      signed_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS attendance_signatures_uq ON attendance_signatures (session_id, user_id, signer_role)`);
+  ran.push("attendance.reason, attendance_signatures");
+
+  // ── courses: SEO meta from the course editor ───────────────────────────
+  await db.execute(sql`ALTER TABLE courses ADD COLUMN IF NOT EXISTS meta_title varchar(255)`);
+  await db.execute(sql`ALTER TABLE courses ADD COLUMN IF NOT EXISTS meta_description text`);
+  await db.execute(sql`ALTER TABLE courses ADD COLUMN IF NOT EXISTS meta_keywords text`);
+  ran.push("courses.meta_title, meta_description, meta_keywords");
 
   // ── sign-in codes ──────────────────────────────────────────────────────
   await db.execute(sql`

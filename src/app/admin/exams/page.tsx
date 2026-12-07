@@ -9,7 +9,7 @@ import { requireStaff } from "@/lib/admin-role";
 export const dynamic = "force-dynamic";
 
 export default async function ExamsAdminPage({ searchParams }: { searchParams: Promise<{ course?: string }> }) {
-  await requireStaff(["developer", "admin"]);
+  await requireStaff(["developer", "admin", "principal"]);
   const sp = await searchParams;
   const courseFilter = Number(sp.course) || null;
 
@@ -30,7 +30,7 @@ export default async function ExamsAdminPage({ searchParams }: { searchParams: P
 
   async function createExam(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const courseId = Number(formData.get("courseId"));
     const title = String(formData.get("title") ?? "").trim().slice(0, 500);
     if (!courseId || !title) return;

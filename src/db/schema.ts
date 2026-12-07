@@ -35,6 +35,10 @@ export const users = pgTable("users", {
   // student | teacher | developer | marketing | admin — see src/lib/roles.ts
   roles: text("roles").array().notNull().default(sql`'{}'::text[]`),
   phone: varchar("phone", { length: 50 }),
+  // Identity document for PEI records (attendance sheet, contract). Staff and Principal views only.
+  idType: varchar("id_type", { length: 16 }), // nric | fin | passport
+  idNumber: varchar("id_number", { length: 32 }),
+  nationality: varchar("nationality", { length: 64 }),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -136,6 +140,11 @@ export const courses = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     seoTitle: varchar("seo_title", { length: 500 }),
     seoDescription: text("seo_description"),
+    // SEO meta set by a Developer in the course editor. When filled, these win
+    // over the built-in keyword SEO and the legacy seo_* fields.
+    metaTitle: varchar("meta_title", { length: 255 }),
+    metaDescription: text("meta_description"),
+    metaKeywords: text("meta_keywords"), // comma-separated
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -266,6 +275,8 @@ export const attendance = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     status: varchar("status", { length: 16 }).notNull(),
+    method: varchar("method", { length: 16 }).notNull().default("teacher"), // teacher | self | qr (student check-in)
+    reason: varchar("reason", { length: 255 }), // reason of absence
     markedById: integer("marked_by_id").references(() => users.id, { onDelete: "set null" }),
     markedAt: timestamp("marked_at").defaultNow().notNull(),
   },
@@ -369,6 +380,126 @@ export const examSubmissions = pgTable(
     gradedAt: timestamp("graded_at"),
   },
   (t) => [uniqueIndex("exam_submissions_uq").on(t.classId, t.examId, t.userId)],
+);
+
+// Signatures captured at check-in (QR page) or by the teacher on the
+// attendance tab. image is a validated PNG data URL. signer_role: student | teacher
+export const attendanceSignatures = pgTable(
+  "attendance_signatures",
+  {
+    id: serial("id").primaryKey(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => classSessions.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    signerRole: varchar("signer_role", { length: 16 }).notNull(),
+    image: text("image").notNull(),
+    signedAt: timestamp("signed_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("attendance_signatures_uq").on(t.sessionId, t.userId, t.signerRole)],
+);
+
+// One course feedback form per student per class (rating 1–5).
+export const classFeedback = pgTable(
+  "class_feedback",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    comments: text("comments"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("class_feedback_uq").on(t.classId, t.userId)],
+);
+
+// Certificates for a class: one per module of the course (module_id = the
+// course_modules id) and one final certificate (module_id = 0). `title` is
+// what the certificate awards, kept as issued.
+export const certificates = pgTable(
+  "certificates",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    moduleId: integer("module_id").notNull().default(0),
+    title: varchar("title", { length: 500 }).notNull().default(""),
+    certNo: varchar("cert_no", { length: 64 }).notNull(),
+    issuedAt: timestamp("issued_at").defaultNow().notNull(),
+    issuedById: integer("issued_by_id").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    uniqueIndex("certificates_member_uq").on(t.classId, t.userId, t.moduleId),
+    uniqueIndex("certificates_no_uq").on(t.certNo),
+  ],
+);
+
+export const courseFavourites = pgTable(
+  "course_favourites",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("course_favourites_uq").on(t.userId, t.courseId)],
+);
+
+// Student billing (recorded by an admin). status: unpaid | paid | void
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    classId: integer("class_id").references(() => classes.id, { onDelete: "set null" }),
+    invoiceNo: varchar("invoice_no", { length: 64 }).notNull(),
+    description: varchar("description", { length: 500 }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull().default("SGD"),
+    status: varchar("status", { length: 16 }).notNull().default("unpaid"),
+    issuedOn: varchar("issued_on", { length: 10 }).notNull(), // YYYY-MM-DD
+    paidOn: varchar("paid_on", { length: 10 }),
+    documentUrl: text("document_url"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("invoices_no_uq").on(t.invoiceNo), index("invoices_user_idx").on(t.userId)],
+);
+
+// Teacher payouts (recorded by an admin). status: pending | paid
+export const teacherPayouts = pgTable(
+  "teacher_payouts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    classId: integer("class_id").references(() => classes.id, { onDelete: "set null" }),
+    description: varchar("description", { length: 500 }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull().default("SGD"),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    paidOn: varchar("paid_on", { length: 10 }),
+    reference: varchar("reference", { length: 255 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("teacher_payouts_user_idx").on(t.userId)],
 );
 
 // One-time sign-in codes. `purpose` is login | register; a register code

@@ -24,6 +24,7 @@ const ROLE_HELP: Record<string, string> = {
   teacher: "Opens the classes they teach: attendance, announcements, exam grading.",
   developer: "Builds courses: lessons, materials and exams.",
   marketing: "Website pages, journal, menus, leads and affiliates.",
+  principal: "Academic head: classes, exams, certificates and company settings.",
   admin: "Everything, including classes, users and credentials.",
 };
 
@@ -84,6 +85,20 @@ export default async function UsersPage({
     if (!id) return;
     if (String(id) === session.id && (!roles.includes("admin") || !active)) redirect("/admin/users?err=selfadmin");
     await db.update(users).set({ roles, role: legacyRoleFor(roles), active }).where(eq(users.id, id));
+    revalidatePath("/admin/users");
+    redirect("/admin/users?saved=1");
+  }
+
+  async function updateIdentity(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const id = Number(formData.get("id"));
+    if (!id) return;
+    const t = String(formData.get("idType") ?? "");
+    const idType = ["nric", "fin", "passport"].includes(t) ? t : null;
+    const idNumber = String(formData.get("idNumber") ?? "").trim().toUpperCase().slice(0, 32) || null;
+    const nationality = String(formData.get("nationality") ?? "").trim().slice(0, 64) || null;
+    await db.update(users).set({ idType: idNumber ? idType : null, idNumber, nationality }).where(eq(users.id, id));
     revalidatePath("/admin/users");
     redirect("/admin/users?saved=1");
   }
@@ -152,7 +167,7 @@ export default async function UsersPage({
           </div>
           <fieldset className="md:col-span-3">
             <legend className="admin-label">Roles</legend>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
               {ROLES.map((r) => (
                 <label key={r} className="flex items-start gap-2 p-2 rounded-lg border border-(--color-border) cursor-pointer hover:border-(--color-cyan)">
                   <input type="checkbox" name="roles" value={r} className="mt-1 w-4 h-4 accent-[#10B981]" />
@@ -189,6 +204,23 @@ export default async function UsersPage({
                   <td className="max-w-[12rem] truncate">
                     <div className="font-semibold truncate">{u.name}</div>
                     {!u.active && <div className="status-text status-bad">✕ Switched off</div>}
+                    <details className="mt-1">
+                      <summary className="text-xs text-(--color-muted) cursor-pointer">ID document{u.idNumber ? "" : " (not set)"}</summary>
+                      <form action={updateIdentity} className="mt-2 grid gap-1.5 w-48">
+                        <input type="hidden" name="id" value={u.id} />
+                        <label htmlFor={`idt-${u.id}`} className="sr-only">ID type for {u.name}</label>
+                        <select id={`idt-${u.id}`} name="idType" defaultValue={u.idType ?? "passport"} className="admin-input !min-h-[34px] !py-1">
+                          <option value="passport">Passport</option>
+                          <option value="nric">NRIC</option>
+                          <option value="fin">FIN</option>
+                        </select>
+                        <label htmlFor={`idn-${u.id}`} className="sr-only">ID number for {u.name}</label>
+                        <input id={`idn-${u.id}`} name="idNumber" defaultValue={u.idNumber ?? ""} placeholder="ID number" autoComplete="off" className="admin-input !min-h-[34px] !py-1" />
+                        <label htmlFor={`nat-${u.id}`} className="sr-only">Nationality of {u.name}</label>
+                        <input id={`nat-${u.id}`} name="nationality" defaultValue={u.nationality ?? ""} placeholder="Nationality" className="admin-input !min-h-[34px] !py-1" />
+                        <button className="admin-btn-ghost">Save ID</button>
+                      </form>
+                    </details>
                   </td>
                   <td>
                     <form action={updateUser} className="flex items-center gap-3">

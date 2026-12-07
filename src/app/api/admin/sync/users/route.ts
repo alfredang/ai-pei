@@ -17,7 +17,7 @@ const userSchema = z.object({
   email: z.string().email().max(255),
   name: z.string().min(1).max(255),
   role: z.enum(["admin", "editor"]).default("admin"),
-  roles: z.array(z.enum(["student", "teacher", "developer", "marketing", "admin"])).max(5).optional(),
+  roles: z.array(z.enum(["student", "teacher", "developer", "marketing", "principal", "admin"])).max(6).optional(),
   passwordHash: z.string().min(20).max(120), // bcrypt hashes are ~60 chars
 });
 

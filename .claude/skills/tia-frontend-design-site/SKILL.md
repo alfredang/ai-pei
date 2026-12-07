@@ -47,7 +47,7 @@ Why light: the audience is adult learners and families comparing education provi
 | `--color-amber` | `#B45309` | `#F6AE64` |
 | `--color-green` | `#059669` | `#01C982` |
 
-**`text-white` is a trap.** In the light scope `--color-white` is deliberately ink (`#0B1F17`), so `text-white` and `bg-white/10` render dark. On a solid colour fill, use a literal such as `text-[#FFFFFF]`, as the Register Now button does.
+**`text-white` is a trap.** In the light scope `--color-white` is deliberately ink (`#0B1F17`), so `text-white` and `bg-white/10` render dark. On a solid colour fill, use a literal such as `text-[#FFFFFF]`, as the Register Now button does. The same goes for `bg-white`: paper surfaces (certificates, printable sheets, signature canvases, QR codes) need `bg-[#fff]`, or they print dark.
 
 Do not add colours outside this palette. Canvas code needs hex values, so copy them from the table.
 

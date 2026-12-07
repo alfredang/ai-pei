@@ -40,7 +40,7 @@ export default async function ExamEditPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ err?: string; edit?: string }>;
 }) {
-  await requireStaff(["developer", "admin"]);
+  await requireStaff(["developer", "admin", "principal"]);
   const { id } = await params;
   const sp = await searchParams;
   const examId = Number(id);
@@ -56,7 +56,7 @@ export default async function ExamEditPage({
 
   async function saveExam(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     await db
       .update(exams)
       .set({
@@ -73,7 +73,7 @@ export default async function ExamEditPage({
 
   async function setStatus(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const status = formData.get("status") === "published" ? "published" : "draft";
     if (status === "published") {
       const qs = await db.select().from(examQuestions).where(eq(examQuestions.examId, examId));
@@ -87,7 +87,7 @@ export default async function ExamEditPage({
 
   async function addQuestion(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const r = readQuestion(formData);
     if (!r.ok) redirect(`${self}?err=${r.err}`);
     if (!r.q.prompt) return;
@@ -100,7 +100,7 @@ export default async function ExamEditPage({
 
   async function updateQuestion(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const qid = Number(formData.get("qid"));
     const r = readQuestion(formData);
     if (!r.ok) redirect(`${self}?edit=${qid}&err=${r.err}`);
@@ -112,7 +112,7 @@ export default async function ExamEditPage({
 
   async function deleteQuestion(formData: FormData) {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const qid = Number(formData.get("qid"));
     await db.delete(examQuestions).where(and(eq(examQuestions.id, qid), eq(examQuestions.examId, examId)));
     revalidatePath(self);
@@ -121,7 +121,7 @@ export default async function ExamEditPage({
 
   async function deleteExam() {
     "use server";
-    await requireStaff(["developer", "admin"]);
+    await requireStaff(["developer", "admin", "principal"]);
     const [used] = await db.select({ id: examSubmissions.id }).from(examSubmissions).where(eq(examSubmissions.examId, examId)).limit(1);
     if (used) redirect(`${self}?err=used`);
     await db.delete(exams).where(eq(exams.id, examId));

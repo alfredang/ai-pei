@@ -22,6 +22,8 @@ import {
   HiCalendarDays,
   HiClipboardDocumentCheck,
   HiArrowTopRightOnSquare,
+  HiMegaphone,
+  HiBuildingOffice2,
 } from "react-icons/hi2";
 import { RoleSwitcher } from "@/components/portal/RoleSwitcher";
 import { canUsePortal, ROLE_LABELS, type Role } from "@/lib/roles";
@@ -41,6 +43,8 @@ const ICONS = {
   users: HiUsers,
   classes: HiCalendarDays,
   exams: HiClipboardDocumentCheck,
+  marketing: HiMegaphone,
+  company: HiBuildingOffice2,
 } as const;
 type IconKey = keyof typeof ICONS;
 

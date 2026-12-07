@@ -32,6 +32,9 @@ export type CourseFormData = {
   heroImage: string;
   seoTitle: string;
   seoDescription: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeywords: string; // comma-separated
   modules: CourseModuleData[];
 };
 
@@ -46,16 +49,26 @@ export function emptyModule(): CourseModuleData {
   };
 }
 
+type LiveSeo = { title: string; description: string; keywords: string };
+
 type Props = {
   initial: CourseFormData;
   save: (data: CourseFormData) => Promise<{ slug: string }>;
+  /** What the public page shows when the SEO meta fields are empty. */
+  liveSeo?: LiveSeo;
 };
+
+const COVER_STYLES = [
+  { key: "matrix", label: "Matrix green" },
+  { key: "mint", label: "Mint light" },
+  { key: "midnight", label: "Midnight blue" },
+] as const;
 
 const inputCls =
   "w-full px-3 py-2 bg-white/5 border border-white/10 rounded focus:outline-none focus:border-(--color-cyan) text-sm";
 const labelCls = "text-xs uppercase tracking-wide text-white/50";
 
-export function CourseEditorForm({ initial, save }: Props) {
+export function CourseEditorForm({ initial, save, liveSeo }: Props) {
   const router = useRouter();
   const [data, setData] = useState<CourseFormData>(initial);
   const [pending, startTransition] = useTransition();
@@ -433,36 +446,150 @@ export function CourseEditorForm({ initial, save }: Props) {
           />
         </div>
 
-        <div className="glass rounded-xl p-4 space-y-3">
-          <h3 className="font-bold text-sm">SEO</h3>
-          <div>
-            <label className={labelCls}>SEO title</label>
-            <input
-              value={data.seoTitle}
-              onChange={(e) => update("seoTitle", e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Meta description</label>
-            <textarea
-              value={data.seoDescription}
-              onChange={(e) => update("seoDescription", e.target.value)}
-              rows={3}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Hero image URL (optional)</label>
-            <input
-              value={data.heroImage}
-              onChange={(e) => update("heroImage", e.target.value)}
-              placeholder="/images/hero-classroom.png"
-              className={inputCls}
-            />
-          </div>
-        </div>
+        <SeoMetaSection data={data} update={update} liveSeo={liveSeo} />
+        <CourseImageSection data={data} update={update} saved={initial.id > 0} savedSlug={initial.slug} />
       </aside>
+    </div>
+  );
+}
+
+type Update = <K extends keyof CourseFormData>(key: K, value: CourseFormData[K]) => void;
+
+function Counter({ n, max }: { n: number; max: number }) {
+  return <span className={`text-xs ${n > max ? "text-amber-400" : "text-white/40"}`}>{n}/{max}</span>;
+}
+
+/** Title, description and keywords for search engines and link previews. */
+function SeoMetaSection({ data, update, liveSeo }: { data: CourseFormData; update: Update; liveSeo?: LiveSeo }) {
+  const kwCount = data.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean).length;
+  return (
+    <div className="glass rounded-xl p-4 space-y-3">
+      <div>
+        <h3 className="font-bold text-sm">SEO meta</h3>
+        <p className="text-xs text-white/50 mt-1">
+          Leave a field empty to keep what the page uses now (shown in grey). The site adds &ldquo;| Tertiary Infotech Academy&rdquo; to the title.
+        </p>
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <label htmlFor="meta-title" className={labelCls}>Meta title</label>
+          <Counter n={data.metaTitle.length} max={60} />
+        </div>
+        <input
+          id="meta-title"
+          value={data.metaTitle}
+          onChange={(e) => update("metaTitle", e.target.value)}
+          placeholder={liveSeo?.title ?? "Advanced Certificate in … in Singapore"}
+          maxLength={255}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <label htmlFor="meta-description" className={labelCls}>Meta description</label>
+          <Counter n={data.metaDescription.length} max={160} />
+        </div>
+        <textarea
+          id="meta-description"
+          value={data.metaDescription}
+          onChange={(e) => update("metaDescription", e.target.value)}
+          placeholder={liveSeo?.description || "One or two sentences that sell the course in search results."}
+          rows={4}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <label htmlFor="meta-keywords" className={labelCls}>Meta keywords</label>
+          <span className="text-xs text-white/40">{kwCount} keyword{kwCount === 1 ? "" : "s"}</span>
+        </div>
+        <textarea
+          id="meta-keywords"
+          value={data.metaKeywords}
+          onChange={(e) => update("metaKeywords", e.target.value)}
+          placeholder={liveSeo?.keywords || "advanced certificate in cyber security, cyber security course Singapore, …"}
+          rows={3}
+          className={inputCls}
+        />
+        <p className="text-xs text-white/40 mt-1">Separate keywords with commas. Lead with the main search phrase.</p>
+      </div>
+      <div className="rounded border border-white/10 bg-white/5 p-3 text-sm">
+        <div className="text-xs uppercase tracking-wide text-white/40 mb-1">Search preview</div>
+        <div className="text-[#8ab4f8] truncate">{(data.metaTitle || liveSeo?.title || data.title) + " | Tertiary Infotech Academy"}</div>
+        <div className="text-xs text-emerald-300/80 truncate">www.tertiaryinfotech.edu.sg › courses › {data.slug || "…"}</div>
+        <div className="text-xs text-white/60 line-clamp-2">{data.metaDescription || liveSeo?.description || data.summary}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Course image: generate a branded cover (1200 × 630) or paste an image URL. */
+function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFormData; update: Update; saved: boolean; savedSlug: string }) {
+  const [style, setStyle] = useState<(typeof COVER_STYLES)[number]["key"]>("matrix");
+  const [nonce, setNonce] = useState(0);
+  const preview = `/api/course-cover/${encodeURIComponent(savedSlug)}?style=${style}${nonce ? `&v=${nonce}` : ""}`;
+  return (
+    <div className="glass rounded-xl p-4 space-y-3">
+      <div>
+        <h3 className="font-bold text-sm">Course image</h3>
+        <p className="text-xs text-white/50 mt-1">Used for link previews (social media, WhatsApp) and course cards.</p>
+      </div>
+      {data.heroImage && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={data.heroImage} alt="Current course image" className="w-full rounded border border-white/10" />
+      )}
+      <div>
+        <label htmlFor="hero-image" className={labelCls}>Image URL</label>
+        <input
+          id="hero-image"
+          value={data.heroImage}
+          onChange={(e) => update("heroImage", e.target.value)}
+          placeholder="https://… or generate one below"
+          className={`${inputCls} font-mono`}
+        />
+      </div>
+      <div className="border-t border-white/10 pt-3 space-y-2">
+        <div className="font-semibold text-sm">Image generator</div>
+        {!saved ? (
+          <p className="text-xs text-white/50">Save the course first, then generate its image here.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Image style">
+              {COVER_STYLES.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={style === s.key}
+                  onClick={() => setStyle(s.key)}
+                  className={`px-2.5 py-1 rounded-full text-xs border ${style === s.key ? "border-(--color-cyan) text-(--color-cyan)" : "border-white/15 text-white/70 hover:bg-white/10"}`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={preview} alt="Generated course image preview" className="w-full aspect-[1200/630] rounded border border-white/10 bg-white/5" />
+            <p className="text-xs text-white/40">Uses the saved title and course code. Save first if you changed them, then refresh.</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => update("heroImage", `/api/course-cover/${encodeURIComponent(savedSlug)}?style=${style}&v=${Date.now().toString(36)}`)}
+                className="px-3 py-1.5 rounded bg-neon-blue/30 border border-neon-blue/50 hover:bg-neon-blue/40 text-xs font-medium"
+              >
+                Use this image
+              </button>
+              <button type="button" onClick={() => setNonce(Date.now())} className="px-3 py-1.5 rounded border border-white/10 hover:bg-white/10 text-xs">
+                Refresh
+              </button>
+              <a href={`${preview}&download=1`} className="px-3 py-1.5 rounded border border-white/10 hover:bg-white/10 text-xs">
+                Download PNG
+              </a>
+            </div>
+            <p className="text-xs text-white/40">&ldquo;Use this image&rdquo; fills the URL above; click Save to apply it.</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

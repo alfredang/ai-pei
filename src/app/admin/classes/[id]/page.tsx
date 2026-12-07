@@ -5,16 +5,21 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import { generateCertificates } from "@/lib/certificates";
 import { classes, classMembers, courses, users } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { CLASS_STATUSES, MEMBER_STATUSES, classRoster, plural } from "@/lib/lms";
 import { legacyRoleFor, normaliseRoles } from "@/lib/roles";
 import { ClassStatus, MemberStatus } from "@/components/portal/StatusText";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
+import { ClassBilling } from "./ClassBilling";
 
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
+  invoice: "Check the invoice: pick a student, a description and an amount (and a full https:// link if you add one).",
+  "invoice-no": "That invoice number is already used.",
+  payout: "Check the payout: pick a teacher, a description and an amount.",
   email: "Enter a valid email address.",
   name: "Enter the person’s name to create their account.",
   url: "The live class link must start with https://.",
@@ -36,7 +41,7 @@ export default async function ClassAdminPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ err?: string }>;
 }) {
-  await requireStaff(["admin"]);
+  const staff = await requireStaff(["admin", "principal"]);
   const { id } = await params;
   const sp = await searchParams;
   const classId = Number(id);
@@ -56,7 +61,7 @@ export default async function ClassAdminPage({
 
   async function saveClass(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    const staff = await requireStaff(["admin", "principal"]);
     const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
     const url = String(formData.get("meetingUrl") ?? "").trim();
     if (url && !/^https?:\/\//i.test(url)) redirect(`${self}?err=url`);
@@ -75,13 +80,15 @@ export default async function ClassAdminPage({
         status: (CLASS_STATUSES as readonly string[]).includes(status) ? status : c.status,
       })
       .where(eq(classes.id, classId));
+    // Completing a class issues every module certificate and the final one.
+    if (status === "completed" && c.status !== "completed") await generateCertificates(classId, Number(staff.id) || null);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
 
   async function addMember(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    await requireStaff(["admin", "principal"]);
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const name = String(formData.get("name") ?? "").trim().slice(0, 255);
     const role = formData.get("role") === "teacher" ? "teacher" : "student";
@@ -103,7 +110,7 @@ export default async function ClassAdminPage({
 
   async function setMemberStatus(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    await requireStaff(["admin", "principal"]);
     const memberId = Number(formData.get("memberId"));
     const status = String(formData.get("status"));
     if (!(MEMBER_STATUSES as readonly string[]).includes(status)) return;
@@ -120,7 +127,7 @@ export default async function ClassAdminPage({
 
   async function removeMember(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    await requireStaff(["admin", "principal"]);
     const memberId = Number(formData.get("memberId"));
     await db.delete(classMembers).where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)));
     revalidatePath(self);
@@ -293,6 +300,7 @@ export default async function ClassAdminPage({
           </form>
         </section>
       </div>
+      {staff.roles.includes("admin") && <ClassBilling classId={classId} />}
     </div>
   );
 }

@@ -8,7 +8,7 @@
  * menu and the landing page, but access checks use every role they hold.
  */
 
-export const ROLES = ["student", "teacher", "developer", "marketing", "admin"] as const;
+export const ROLES = ["student", "teacher", "developer", "marketing", "principal", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -16,13 +16,16 @@ export const ROLE_LABELS: Record<Role, string> = {
   teacher: "Teacher",
   developer: "Developer",
   marketing: "Marketing",
+  principal: "Principal",
   admin: "Admin",
 };
 
 /** Roles that use the student/teacher LMS portal at /lms. */
 export const PORTAL_ROLES: readonly Role[] = ["student", "teacher"];
 /** Roles that use the staff back office at /admin. */
-export const STAFF_ROLES: readonly Role[] = ["developer", "marketing", "admin"];
+export const STAFF_ROLES: readonly Role[] = ["developer", "marketing", "principal", "admin"];
+/** Highest first: the default view when no (valid) view was picked. */
+export const STAFF_ORDER: readonly Role[] = ["admin", "principal", "developer", "marketing"];
 
 export const ACTIVE_ROLE_COOKIE = "ti_active_role";
 
@@ -48,9 +51,14 @@ export function isStaff(roles: readonly Role[]): boolean {
   return hasAnyRole(roles, STAFF_ROLES);
 }
 
-/** Admins can open the portal too (to inspect any class). */
+/** Admins and the Principal can open the portal too (to inspect any class). */
 export function canUsePortal(roles: readonly Role[]): boolean {
-  return hasAnyRole(roles, [...PORTAL_ROLES, "admin"]);
+  return hasAnyRole(roles, [...PORTAL_ROLES, "admin", "principal"]);
+}
+
+/** Sees every class in the portal, with the teacher's tools (admin, principal). */
+export function overseesAllClasses(roles: readonly Role[]): boolean {
+  return hasAnyRole(roles, ["admin", "principal"]);
 }
 
 /**
@@ -59,7 +67,7 @@ export function canUsePortal(roles: readonly Role[]): boolean {
  */
 export function resolveActiveRole(roles: readonly Role[], wanted?: string | null): Role | null {
   if (wanted && isRole(wanted) && roles.includes(wanted)) return wanted;
-  const order: Role[] = ["admin", "developer", "marketing", "teacher", "student"];
+  const order: Role[] = [...STAFF_ORDER, "teacher", "student"];
   return order.find((r) => roles.includes(r)) ?? null;
 }
 
@@ -71,6 +79,8 @@ export function landingPath(role: Role | null): string {
       return "/lms";
     case "developer":
       return "/admin/courses";
+    case "principal":
+      return "/admin/classes";
     case "marketing":
     case "admin":
       return "/admin";
@@ -84,6 +94,8 @@ export function landingPath(role: Role | null): string {
  * - admin: everything.
  * - developer: course building (courses, lessons, materials, exams) + media.
  * - marketing: website content, leads, affiliates and non-secret settings.
+ * - principal: academic oversight — classes, exams (and certificates in the
+ *   portal) and Company Settings (principal details).
  */
 const DEVELOPER_PREFIXES = ["/admin/courses", "/admin/exams", "/admin/media"];
 const MARKETING_PREFIXES = [
@@ -95,14 +107,23 @@ const MARKETING_PREFIXES = [
   "/admin/media",
   "/admin/leads",
   "/admin/affiliates",
+  "/admin/marketing",
   "/admin/settings",
 ];
-const ADMIN_ONLY_PREFIXES = ["/admin/users", "/admin/classes", "/admin/settings/credentials", "/admin/settings/db-sync"];
+const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/exams", "/admin/company"];
+const ADMIN_ONLY_PREFIXES = [
+  "/admin/users",
+  "/admin/classes",
+  "/admin/company",
+  "/admin/settings/credentials",
+  "/admin/settings/db-sync",
+];
 
 export function canAccessAdminRoute(roles: readonly Role[], pathname: string): boolean {
   if (roles.includes("admin")) return true;
   if (!isStaff(roles)) return false;
   if (pathname === "/admin" || pathname === "/admin/") return true;
+  if (roles.includes("principal") && PRINCIPAL_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) return false;
   if (roles.includes("developer") && DEVELOPER_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (roles.includes("marketing") && MARKETING_PREFIXES.some((p) => pathname.startsWith(p))) return true;

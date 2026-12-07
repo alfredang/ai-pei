@@ -9,19 +9,21 @@ import { SidebarShell, type NavItem } from "./_components/SidebarShell";
 // Menu per view. The active role (role switcher) picks the menu; access is
 // still checked against every role the user holds (canAccessRoute).
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "developer", "marketing"] },
-  { href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
+  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
+  { href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin", "principal"] },
   { href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
-  { href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "developer"] },
+  { href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
   { href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },
   { href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "marketing"] },
   { href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "marketing"] },
   { href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "marketing"] },
   { href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "marketing"] },
   { href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "developer", "marketing"] },
+  { href: "/admin/marketing", label: "Marketing", icon: "marketing", roles: ["admin", "marketing"] },
   { href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
   { href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
   { href: "/admin/users", label: "Users", icon: "users", roles: ["admin"] },
+  { href: "/admin/company", label: "Company Settings", icon: "company", roles: ["admin", "principal"] },
   { href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "marketing"] },
 ];
 

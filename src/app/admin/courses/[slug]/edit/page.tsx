@@ -11,6 +11,7 @@ import {
 import { CourseBackButton } from "@/components/admin/CourseBackButton";
 import { slugify, freeCourseSlug } from "@/lib/course-slug";
 import { htmlPath } from "@/lib/html-url";
+import { COURSE_KEYWORD_SEO } from "@/lib/keyword-seo";
 
 export default async function EditCourse({
   params,
@@ -51,6 +52,9 @@ export default async function EditCourse({
     heroImage: c.heroImage ?? "",
     seoTitle: c.seoTitle ?? "",
     seoDescription: c.seoDescription ?? "",
+    metaTitle: c.metaTitle ?? "",
+    metaDescription: c.metaDescription ?? "",
+    metaKeywords: c.metaKeywords ?? "",
     modules: mods.map((m) => ({
       title: m.title,
       kind: m.kind ?? "",
@@ -59,6 +63,14 @@ export default async function EditCourse({
       duration: m.duration ?? "",
       registrationLink: m.registrationLink ?? "",
     })),
+  };
+
+  // What the public page uses when the SEO meta fields are left empty.
+  const kw = COURSE_KEYWORD_SEO[c.slug];
+  const liveSeo = {
+    title: kw?.title || c.seoTitle || `${c.title} in Singapore`,
+    description: kw?.description || c.seoDescription || c.summary || "",
+    keywords: kw?.keywords ?? "",
   };
 
   async function save(data: CourseFormData): Promise<{ slug: string }> {
@@ -89,6 +101,9 @@ export default async function EditCourse({
         heroImage: data.heroImage || null,
         seoTitle: data.seoTitle || null,
         seoDescription: data.seoDescription || null,
+        metaTitle: data.metaTitle.trim().slice(0, 255) || null,
+        metaDescription: data.metaDescription.trim() || null,
+        metaKeywords: data.metaKeywords.trim() || null,
         updatedAt: new Date(),
       })
       .where(eq(courses.id, data.id));
@@ -140,7 +155,7 @@ export default async function EditCourse({
           </a>
         )}
       </div>
-      <CourseEditorForm initial={initial} save={save} />
+      <CourseEditorForm initial={initial} save={save} liveSeo={liveSeo} />
     </div>
   );
 }

@@ -625,21 +625,26 @@ export async function generateMetadata({
   if (!data) return { title: "Course not found" };
   const { course: c } = data;
   const seo = COURSE_KEYWORD_SEO[c.slug];
-  const title = seo?.title || c.seoTitle || `${c.title} in Singapore`;
+  // Course editor SEO meta (Developer) first; empty fields fall back as before.
+  const title = c.metaTitle || seo?.title || c.seoTitle || `${c.title} in Singapore`;
   const description =
+    c.metaDescription ||
     seo?.description ||
     c.seoDescription ||
     c.summary ||
     `${c.title} at Tertiary Infotech Academy — a hands-on Advanced Certificate in Singapore for international students and career switchers.`;
+  const keywords = c.metaKeywords
+    ? c.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+    : seo?.keywords;
   return {
     title,
     description,
-    ...(seo ? { keywords: seo.keywords } : {}),
+    ...(keywords ? { keywords } : {}),
     alternates: { canonical: htmlPath(`/courses/${c.slug}`) },
     openGraph: {
       type: "website",
       url: htmlPath(`/courses/${c.slug}`),
-      title: `${seo?.title || c.title} | Tertiary Infotech Academy`,
+      title: `${c.metaTitle || seo?.title || c.title} | Tertiary Infotech Academy`,
       description,
       locale: "en_SG",
       siteName: "Tertiary Infotech Academy",

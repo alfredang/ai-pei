@@ -4,14 +4,14 @@
  * Class membership is decided here only:
  * - a student sees a class when enrolled (or completed) in it;
  * - a teacher sees a class once an admin has approved them (status enrolled);
- * - an admin sees every class, with the teacher's tools.
+ * - an admin or the principal sees every class, with the teacher's tools.
  */
 import { redirect } from "next/navigation";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, courses, users } from "@/db/schema";
 import { getCurrentUser, type CurrentUser } from "@/lib/session";
-import { canUsePortal } from "@/lib/roles";
+import { canUsePortal, overseesAllClasses } from "@/lib/roles";
 
 export type ClassView = "student" | "teacher" | "admin";
 
@@ -47,7 +47,7 @@ export async function listMyClasses(user: CurrentUser) {
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId));
 
-  if (view === "admin" && user.roles.includes("admin")) {
+  if ((view === "admin" || view === "principal") && overseesAllClasses(user.roles)) {
     return base.orderBy(desc(classes.startDate));
   }
   const memberRole = view === "teacher" ? "teacher" : "student";
@@ -92,7 +92,7 @@ export async function getClassForUser(classId: number, user: CurrentUser) {
 
   let view: ClassView | null = null;
   if (isTeacher) view = "teacher";
-  else if (user.roles.includes("admin")) view = "admin";
+  else if (overseesAllClasses(user.roles)) view = "admin";
   else if (isStudent) view = "student";
   if (!view) return null;
   return { ...row, view };
@@ -151,4 +151,26 @@ export function todaySgt(): string {
 /** "1 lesson", "2 lessons". */
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "S$1,250.00" from integer cents. */
+export function formatMoney(cents: number, currency = "SGD"): string {
+  const amount = (cents / 100).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === "SGD" ? `S$${amount}` : `${currency} ${amount}`;
+}
+
+/** Parse "1,250.50" into cents; null when not a positive amount. */
+export function parseMoney(v: FormDataEntryValue | null): number | null {
+  const n = Number(String(v ?? "").replace(/[,\s$S]/g, ""));
+  if (!Number.isFinite(n) || n <= 0 || n > 10_000_000) return null;
+  return Math.round(n * 100);
+}
+
+/** Class ids where the user is an active member in this role. */
+export async function memberClassIds(userId: number, role: "student" | "teacher"): Promise<number[]> {
+  const rows = await db
+    .select({ classId: classMembers.classId })
+    .from(classMembers)
+    .where(and(eq(classMembers.userId, userId), eq(classMembers.role, role), inArray(classMembers.status, ["enrolled", "completed"])));
+  return rows.map((r) => r.classId);
 }

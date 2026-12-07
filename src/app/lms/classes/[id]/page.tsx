@@ -6,7 +6,9 @@ import { db } from "@/db";
 import {
   announcements,
   attendance,
+  attendanceSignatures,
   classExams,
+  classFeedback,
   classMembers,
   classSessions,
   classes,
@@ -28,14 +30,19 @@ import {
   plural,
 } from "@/lib/lms";
 import { AttendanceStatus, ClassStatus, ExamResult, MemberStatus } from "@/components/portal/StatusText";
+import { CHECKIN_OPENS_BEFORE, LATE_AFTER, checkInWindow, checkinPath, validateSignature } from "@/lib/attendance";
+import { SignaturePad } from "@/components/portal/SignaturePad";
+import { FINAL, certificatesForClass, classAwards, generateCertificates, revokeCertificates, studentCertificates } from "@/lib/certificates";
 
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "announcements", label: "Announcements" },
   { key: "lessons", label: "Lessons" },
-  { key: "materials", label: "Materials" },
+  { key: "materials", label: "Courseware" },
   { key: "attendance", label: "Attendance" },
   { key: "exams", label: "Exams" },
+  { key: "feedback", label: "Feedback" },
+  { key: "certificate", label: "Certificate" },
   { key: "students", label: "Students", teacherOnly: true },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
@@ -45,6 +52,14 @@ async function teacherContext(classId: number) {
   const user = await requirePortalUser();
   const ctx = await getClassForUser(classId, user);
   if (!ctx || !canTeach(ctx.view)) throw new Error("Not allowed");
+  return { user, ctx };
+}
+
+/** Re-check on every server action: the caller is a student of this class. */
+async function studentContext(classId: number) {
+  const user = await requirePortalUser();
+  const ctx = await getClassForUser(classId, user);
+  if (!ctx || ctx.view !== "student") throw new Error("Not allowed");
   return { user, ctx };
 }
 
@@ -62,7 +77,7 @@ export default async function ClassPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; session?: string }>;
+  searchParams: Promise<{ tab?: string; session?: string; err?: string; saved?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -148,12 +163,15 @@ export default async function ClassPage({
       const uid = Number(key.slice(4));
       const status = String(value);
       if (!studentIds.has(uid) || !(ATTENDANCE_STATUSES as readonly string[]).includes(status)) continue;
+      // Reason of absence is kept only for absent / excused marks.
+      const reason =
+        status === "absent" || status === "excused" ? String(formData.get(`reason_${uid}`) ?? "").trim().slice(0, 255) || null : null;
       await db
         .insert(attendance)
-        .values({ sessionId, userId: uid, status, markedById: user.id })
+        .values({ sessionId, userId: uid, status, reason, markedById: user.id })
         .onConflictDoUpdate({
           target: [attendance.sessionId, attendance.userId],
-          set: { status, markedById: user.id, markedAt: new Date() },
+          set: { status, reason, markedById: user.id, markedAt: new Date() },
         });
     }
     revalidatePath(base);
@@ -181,6 +199,64 @@ export default async function ClassPage({
     revalidatePath(base);
   }
 
+  async function signAsTeacher(formData: FormData) {
+    "use server";
+    const { user } = await teacherContext(classId);
+    const sessionId = Number(formData.get("sessionId"));
+    const [s] = await db
+      .select()
+      .from(classSessions)
+      .where(and(eq(classSessions.id, sessionId), eq(classSessions.classId, classId)))
+      .limit(1);
+    // Current or past sessions only, as on the storefront.
+    if (!s || s.sessionDate > todaySgt()) redirect(`${base}?tab=attendance&session=${sessionId}&err=future`);
+    const image = validateSignature(formData.get("signature"));
+    if (!image) redirect(`${base}?tab=attendance&session=${sessionId}&err=signature`);
+    await db
+      .insert(attendanceSignatures)
+      .values({ sessionId, userId: user.id, signerRole: "teacher", image })
+      .onConflictDoUpdate({
+        target: [attendanceSignatures.sessionId, attendanceSignatures.userId, attendanceSignatures.signerRole],
+        set: { image, signedAt: new Date() },
+      });
+    revalidatePath(base);
+    redirect(`${base}?tab=attendance&session=${sessionId}&saved=1`);
+  }
+
+  async function saveFeedback(formData: FormData) {
+    "use server";
+    const { user } = await studentContext(classId);
+    const rating = Number(formData.get("rating"));
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) redirect(`${base}?tab=feedback&err=rating`);
+    const comments = String(formData.get("comments") ?? "").trim().slice(0, 5000) || null;
+    await db
+      .insert(classFeedback)
+      .values({ classId, userId: user.id, rating, comments })
+      .onConflictDoUpdate({
+        target: [classFeedback.classId, classFeedback.userId],
+        set: { rating, comments, updatedAt: new Date() },
+      });
+    revalidatePath(base);
+    redirect(`${base}?tab=feedback&saved=1`);
+  }
+
+  async function issueCertificates(formData: FormData) {
+    "use server";
+    const { user } = await teacherContext(classId);
+    const one = Number(formData.get("userId"));
+    await generateCertificates(classId, user.id, formData.get("all") === "1" ? undefined : [one]);
+    revalidatePath(base);
+    redirect(`${base}?tab=certificate&saved=1`);
+  }
+
+  async function revokeCertificate(formData: FormData) {
+    "use server";
+    await teacherContext(classId);
+    await revokeCertificates(classId, Number(formData.get("userId")));
+    revalidatePath(base);
+    redirect(`${base}?tab=certificate`);
+  }
+
   return (
     <div className="grid gap-4">
       <nav className="text-sm text-(--color-muted)" aria-label="Breadcrumb">
@@ -198,7 +274,16 @@ export default async function ClassPage({
             <span>{dateRange(cls.startDate, cls.endDate) || "Dates to be confirmed"}</span>
             {cls.schedule && <span>{cls.schedule}</span>}
             <span>{cls.mode === "online" ? "Live online" : cls.venue ?? "In person"}</span>
-            <span>Viewing as {view === "student" ? "Student" : view === "teacher" ? "Teacher" : "Admin"}</span>
+            <span>
+              Viewing as{" "}
+              {view === "student"
+                ? "Student"
+                : view === "teacher"
+                  ? "Teacher"
+                  : user.roles.includes("admin")
+                    ? "Admin"
+                    : "Principal"}
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -229,13 +314,25 @@ export default async function ClassPage({
       {tab === "materials" && <Materials courseId={course.id} teaching={teaching} />}
       {tab === "attendance" &&
         (teaching ? (
-          <TeacherAttendance classId={classId} base={base} sessionParam={sp.session} addSession={addSession} save={saveAttendance} />
+          <TeacherAttendance classId={classId} base={base} sessionParam={sp.session} addSession={addSession} save={saveAttendance} sign={signAsTeacher} userId={user.id} notice={sp.err ?? (sp.saved ? "saved" : null)} />
         ) : (
           <StudentAttendance classId={classId} userId={user.id} />
         ))}
       {tab === "exams" && (
         <Exams classId={classId} courseId={course.id} userId={user.id} teaching={teaching} base={base} toggle={toggleExam} />
       )}
+      {tab === "feedback" &&
+        (teaching ? (
+          <FeedbackSummary classId={classId} />
+        ) : (
+          <FeedbackForm classId={classId} userId={user.id} save={saveFeedback} saved={!!sp.saved} />
+        ))}
+      {tab === "certificate" &&
+        (teaching ? (
+          <TeacherCertificates classId={classId} issue={issueCertificates} revoke={revokeCertificate} />
+        ) : (
+          <StudentCertificate classId={classId} userId={user.id} />
+        ))}
       {tab === "students" && teaching && <Students classId={classId} />}
     </div>
   );
@@ -481,43 +578,76 @@ async function Materials({ courseId, teaching }: { courseId: number; teaching: b
 
 async function StudentAttendance({ classId, userId }: { classId: number; userId: number }) {
   const sessions = await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime));
-  const marks = sessions.length
-    ? await db.select().from(attendance).where(and(eq(attendance.userId, userId), inArray(attendance.sessionId, sessions.map((s) => s.id))))
-    : [];
+  const ids = sessions.map((s) => s.id);
+  const [marks, sigs] = ids.length
+    ? await Promise.all([
+        db.select().from(attendance).where(and(eq(attendance.userId, userId), inArray(attendance.sessionId, ids))),
+        db
+          .select({ sessionId: attendanceSignatures.sessionId })
+          .from(attendanceSignatures)
+          .where(and(eq(attendanceSignatures.userId, userId), eq(attendanceSignatures.signerRole, "student"), inArray(attendanceSignatures.sessionId, ids))),
+      ])
+    : [[], []];
   const bySession = new Map(marks.map((m) => [m.sessionId, m.status]));
+  const signed = new Set(sigs.map((s) => s.sessionId));
   const attended = marks.filter((m) => m.status === "present" || m.status === "late").length;
   const marked = marks.length;
+  const openNow = sessions.find((s) => !signed.has(s.id) && checkInWindow(s));
 
   return (
-    <section className="portal-panel overflow-hidden">
-      <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">My attendance</h2>
-        <span className="text-sm text-(--color-muted)">
-          {marked ? `Attended ${attended} of ${marked} marked sessions (${Math.round((attended / marked) * 100)}%)` : "No sessions marked yet"}
-        </span>
-      </div>
-      {sessions.length === 0 ? (
-        <p className="p-5 text-(--color-muted)">Sessions will appear here once scheduled.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="portal-table">
-            <thead><tr><th>Date</th><th>Time (SGT)</th><th>Session</th><th>Attendance</th></tr></thead>
-            <tbody>
-              {sessions.map((s) => (
-                <tr key={s.id}>
-                  <td>{formatDate(s.sessionDate)}</td>
-                  <td>{s.startTime ? `${s.startTime}–${s.endTime ?? ""}` : ""}</td>
-                  <td className="max-w-[24rem] truncate">{s.title ?? ""}</td>
-                  <td>{bySession.has(s.id) ? <AttendanceStatus status={bySession.get(s.id)!} /> : <span className="status-text status-muted">Not marked</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <div className="grid gap-4">
+      {openNow && (
+        <section className="portal-panel p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Check in for today&apos;s session</h2>
+            <p className="text-sm text-(--color-muted)">
+              {formatDate(openNow.sessionDate)}{openNow.startTime ? `, ${openNow.startTime}–${openNow.endTime ?? ""} SGT` : ""}
+              {openNow.title ? ` · ${openNow.title}` : ""}. Sign with your finger to check in; after {LATE_AFTER} minutes you are marked late.
+            </p>
+          </div>
+          <Link href={checkinPath(classId)} className="portal-btn px-6">Check in</Link>
+        </section>
       )}
-    </section>
+      <section className="portal-panel overflow-hidden">
+        <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold">My attendance</h2>
+          <span className="text-sm text-(--color-muted)">
+            {marked ? `Attended ${attended} of ${marked} marked sessions (${Math.round((attended / marked) * 100)}%)` : "No sessions marked yet"}
+          </span>
+        </div>
+        {sessions.length === 0 ? (
+          <p className="p-5 text-(--color-muted)">Sessions will appear here once scheduled.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="portal-table">
+              <thead><tr><th>Date</th><th>Time (SGT)</th><th>Session</th><th>Attendance</th><th>Signature</th></tr></thead>
+              <tbody>
+                {sessions.map((s) => (
+                  <tr key={s.id}>
+                    <td>{formatDate(s.sessionDate)}</td>
+                    <td>{s.startTime ? `${s.startTime}–${s.endTime ?? ""}` : ""}</td>
+                    <td className="max-w-[24rem] truncate">{s.title ?? ""}</td>
+                    <td>{bySession.has(s.id) ? <AttendanceStatus status={bySession.get(s.id)!} /> : <span className="status-text status-muted">Not marked</span>}</td>
+                    <td>{signed.has(s.id) ? <span className="status-text status-ok">● Signed</span> : <span className="status-text status-muted">–</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <p className="text-sm text-(--color-muted)">
+        Check-in opens {CHECKIN_OPENS_BEFORE} minutes before each session. You can also scan the QR code your teacher shows in class.
+      </p>
+    </div>
   );
 }
+
+const ATTENDANCE_NOTICES: Record<string, { cls: string; text: string }> = {
+  saved: { cls: "status-ok", text: "Saved." },
+  future: { cls: "status-warn", text: "You can sign only for today's or past sessions." },
+  signature: { cls: "status-bad", text: "We could not read the signature. Please sign again." },
+};
 
 async function TeacherAttendance({
   classId,
@@ -525,12 +655,18 @@ async function TeacherAttendance({
   sessionParam,
   addSession,
   save,
+  sign,
+  userId,
+  notice,
 }: {
   classId: number;
   base: string;
   sessionParam?: string;
   addSession: (f: FormData) => Promise<void>;
   save: (f: FormData) => Promise<void>;
+  sign: (f: FormData) => Promise<void>;
+  userId: number;
+  notice: string | null;
 }) {
   const sessions = await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime));
   const today = todaySgt();
@@ -540,90 +676,165 @@ async function TeacherAttendance({
     [...sessions].reverse().find((s) => s.sessionDate <= today) ??
     sessions[0];
   const roster = (await classRoster(classId)).filter((r) => r.role === "student" && r.status !== "withdrawn");
-  const marks = selected ? await db.select().from(attendance).where(eq(attendance.sessionId, selected.id)) : [];
-  const byUser = new Map(marks.map((m) => [m.userId, m.status]));
+  const [marks, sigs] = selected
+    ? await Promise.all([
+        db.select().from(attendance).where(eq(attendance.sessionId, selected.id)),
+        db.select().from(attendanceSignatures).where(eq(attendanceSignatures.sessionId, selected.id)),
+      ])
+    : [[], []];
+  const byUser = new Map(marks.map((m) => [m.userId, m]));
+  const studentSig = new Map(sigs.filter((g) => g.signerRole === "student").map((g) => [g.userId, g]));
+  const teacherSigs = sigs.filter((g) => g.signerRole === "teacher");
+  const mySig = teacherSigs.find((g) => g.userId === userId);
+  const teacherNames = teacherSigs.length
+    ? new Map(
+        (await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, teacherSigs.map((g) => g.userId)))).map((u) => [u.id, u.name]),
+      )
+    : new Map<number, string>();
+  const time = (d: Date) => d.toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Singapore" });
+  const note = notice ? ATTENDANCE_NOTICES[notice] : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[20rem_1fr] items-start">
-      <aside className="portal-panel overflow-hidden">
-        <h2 className="px-4 py-3 border-b border-(--color-border) font-display font-semibold">Sessions</h2>
-        <ul className="max-h-[22rem] overflow-y-auto">
-          {sessions.map((s) => (
-            <li key={s.id}>
-              <Link
-                href={`${base}?tab=attendance&session=${s.id}`}
-                aria-current={selected?.id === s.id ? "page" : undefined}
-                className={`block px-4 py-2 text-sm hover:bg-(--color-bg) ${selected?.id === s.id ? "text-(--color-cyan) font-semibold" : ""}`}
-              >
-                {formatDate(s.sessionDate)} {s.startTime ? `· ${s.startTime}` : ""}
-              </Link>
-            </li>
-          ))}
-          {sessions.length === 0 && <li className="px-4 py-3 text-sm text-(--color-muted)">No sessions yet.</li>}
-        </ul>
-        <form action={addSession} className="p-4 border-t border-(--color-border) grid gap-2">
-          <div className="font-semibold text-sm">Add a session</div>
-          <label className="sr-only" htmlFor="s-date">Date</label>
-          <input id="s-date" name="sessionDate" type="date" required defaultValue={today} className="portal-input" />
-          <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0">
-              <label className="text-xs text-(--color-muted)" htmlFor="s-start">Starts (SGT)</label>
-              <input id="s-start" name="startTime" type="time" defaultValue="19:00" className="portal-input" />
-            </div>
-            <div className="min-w-0">
-              <label className="text-xs text-(--color-muted)" htmlFor="s-end">Ends (SGT)</label>
-              <input id="s-end" name="endTime" type="time" defaultValue="22:00" className="portal-input" />
-            </div>
-          </div>
-          <label className="sr-only" htmlFor="s-title">Topic</label>
-          <input id="s-title" name="title" placeholder="Topic (optional)" className="portal-input" />
-          <button className="portal-btn-sm justify-center">Add session</button>
-        </form>
-      </aside>
-      <section className="portal-panel overflow-hidden">
-        {!selected ? (
-          <p className="p-5 text-(--color-muted)">Add the first session to start taking attendance.</p>
-        ) : roster.length === 0 ? (
-          <p className="p-5 text-(--color-muted)">No students are enrolled in this class yet.</p>
-        ) : (
-          <form action={save}>
-            <input type="hidden" name="sessionId" value={selected.id} />
-            <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold">
-                {formatDate(selected.sessionDate)} {selected.startTime ? `· ${selected.startTime}–${selected.endTime ?? ""} SGT` : ""}
-              </h2>
-              <button className="portal-btn-sm">Save attendance</button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="portal-table">
-                <thead><tr><th>Student</th>{ATTENDANCE_STATUSES.map((s) => <th key={s} className="capitalize">{s}</th>)}</tr></thead>
-                <tbody>
-                  {roster.map((r) => {
-                    const current = byUser.get(r.userId) ?? "present";
-                    return (
-                      <tr key={r.userId}>
-                        <td>
-                          <div className="font-semibold">{r.name}</div>
-                          <div className="text-xs text-(--color-muted)">{r.email}</div>
-                        </td>
-                        {ATTENDANCE_STATUSES.map((s) => (
-                          <td key={s}>
-                            <label className="inline-flex items-center gap-2 min-h-[36px] cursor-pointer">
-                              <input type="radio" name={`att_${r.userId}`} value={s} defaultChecked={current === s} className="w-4 h-4 accent-[#047857]" />
-                              <span className="sr-only">{`${r.name}: ${s}`}</span>
-                            </label>
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {marks.length === 0 && <p className="px-5 py-3 text-sm text-(--color-muted)">Not saved yet: everyone starts as present.</p>}
-          </form>
-        )}
+    <div className="grid gap-4">
+      <section className="portal-panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-(--color-muted) max-w-2xl">
+          Show the check-in QR in class (or share its link in the live class). Students sign with a finger and are marked present; you can correct any mark below.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${base}/qr`} className="portal-btn-sm">Take attendance QR</Link>
+          <Link href={`${base}/attendance-sheet`} className="portal-btn-ghost">Signed attendance sheet</Link>
+          <a href={`${base}/attendance-sheet/export`} className="portal-btn-ghost">Download (.csv)</a>
+        </div>
       </section>
+      {note && <p className={`portal-panel p-4 status-text ${note.cls}`}>{note.text}</p>}
+      <div className="grid gap-4 lg:grid-cols-[20rem_1fr] items-start">
+        <aside className="portal-panel overflow-hidden">
+          <h2 className="px-4 py-3 border-b border-(--color-border) font-display font-semibold">Sessions</h2>
+          <ul className="max-h-[22rem] overflow-y-auto">
+            {sessions.map((s, i) => (
+              <li key={s.id}>
+                <Link
+                  href={`${base}?tab=attendance&session=${s.id}`}
+                  aria-current={selected?.id === s.id ? "page" : undefined}
+                  className={`block px-4 py-2 text-sm hover:bg-(--color-bg) ${selected?.id === s.id ? "text-(--color-cyan) font-semibold" : ""}`}
+                >
+                  Day {i + 1} · {formatDate(s.sessionDate)} {s.startTime ? `· ${s.startTime}` : ""}
+                </Link>
+              </li>
+            ))}
+            {sessions.length === 0 && <li className="px-4 py-3 text-sm text-(--color-muted)">No sessions yet.</li>}
+          </ul>
+          <form action={addSession} className="p-4 border-t border-(--color-border) grid gap-2">
+            <div className="font-semibold text-sm">Add a session</div>
+            <label className="sr-only" htmlFor="s-date">Date</label>
+            <input id="s-date" name="sessionDate" type="date" required defaultValue={today} className="portal-input" />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="min-w-0">
+                <label className="text-xs text-(--color-muted)" htmlFor="s-start">Starts (SGT)</label>
+                <input id="s-start" name="startTime" type="time" defaultValue="18:30" className="portal-input" />
+              </div>
+              <div className="min-w-0">
+                <label className="text-xs text-(--color-muted)" htmlFor="s-end">Ends (SGT)</label>
+                <input id="s-end" name="endTime" type="time" defaultValue="22:30" className="portal-input" />
+              </div>
+            </div>
+            <label className="sr-only" htmlFor="s-title">Topic</label>
+            <input id="s-title" name="title" placeholder="Topic (optional)" className="portal-input" />
+            <button className="portal-btn-sm justify-center">Add session</button>
+          </form>
+        </aside>
+        <div className="grid gap-4 min-w-0">
+          <section className="portal-panel overflow-hidden">
+            {!selected ? (
+              <p className="p-5 text-(--color-muted)">Add the first session to start taking attendance.</p>
+            ) : roster.length === 0 ? (
+              <p className="p-5 text-(--color-muted)">No students are enrolled in this class yet.</p>
+            ) : (
+              <form action={save}>
+                <input type="hidden" name="sessionId" value={selected.id} />
+                <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-semibold">
+                    {formatDate(selected.sessionDate)} {selected.startTime ? `· ${selected.startTime}–${selected.endTime ?? ""} SGT` : ""}
+                  </h2>
+                  <button className="portal-btn-sm">Save attendance</button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="portal-table">
+                    <thead>
+                      <tr><th>Student</th>{ATTENDANCE_STATUSES.map((s) => <th key={s} className="capitalize">{s}</th>)}<th>Reason of absence</th><th>Signature</th></tr>
+                    </thead>
+                    <tbody>
+                      {roster.map((r) => {
+                        const m = byUser.get(r.userId);
+                        const current = m?.status ?? "present";
+                        const sig = studentSig.get(r.userId);
+                        return (
+                          <tr key={r.userId}>
+                            <td>
+                              <div className="font-semibold">{r.name}</div>
+                              <div className="text-xs text-(--color-muted)">{r.email}</div>
+                              {(m?.method === "qr" || m?.method === "self") && <div className="text-xs text-(--color-cyan)">Checked in by student</div>}
+                            </td>
+                            {ATTENDANCE_STATUSES.map((s) => (
+                              <td key={s}>
+                                <label className="inline-flex items-center gap-2 min-h-[36px] cursor-pointer">
+                                  <input type="radio" name={`att_${r.userId}`} value={s} defaultChecked={current === s} className="w-4 h-4 accent-[#047857]" />
+                                  <span className="sr-only">{`${r.name}: ${s}`}</span>
+                                </label>
+                              </td>
+                            ))}
+                            <td>
+                              <label className="sr-only" htmlFor={`reason_${r.userId}`}>{`Reason of absence for ${r.name}`}</label>
+                              <input id={`reason_${r.userId}`} name={`reason_${r.userId}`} defaultValue={m?.reason ?? ""} maxLength={255} placeholder="If absent" className="portal-input min-w-[10rem]" />
+                            </td>
+                            <td>
+                              {sig ? (
+                                <a href={sig.image} target="_blank" rel="noopener noreferrer" title={`Signed ${time(sig.signedAt)}`}>
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={sig.image} alt={`Signature of ${r.name}`} className="h-9 w-auto max-w-[8rem] bg-[#fff] rounded border border-(--color-border)" />
+                                </a>
+                              ) : (
+                                <span className="text-xs text-(--color-muted)">Not signed</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {marks.length === 0 && <p className="px-5 py-3 text-sm text-(--color-muted)">Not saved yet: everyone starts as present.</p>}
+              </form>
+            )}
+          </section>
+          {selected && (
+            <section className="portal-panel p-5 grid gap-3 md:grid-cols-[1fr_22rem] items-start">
+              <div>
+                <h2 className="font-display text-lg font-semibold">Trainer signature</h2>
+                {teacherSigs.length === 0 ? (
+                  <p className="text-sm text-(--color-muted)">No teacher has signed for this session yet.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-2">
+                    {teacherSigs.map((g) => (
+                      <li key={g.id} className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={g.image} alt={`Signature of ${teacherNames.get(g.userId) ?? "teacher"}`} className="h-10 w-auto max-w-[10rem] bg-[#fff] rounded border border-(--color-border)" />
+                        <span className="text-sm">{teacherNames.get(g.userId)} · {time(g.signedAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              {selected.sessionDate <= today && (
+                <form action={sign} className="grid gap-2">
+                  <input type="hidden" name="sessionId" value={selected.id} />
+                  <SignaturePad submitLabel={mySig ? "Sign again" : "Sign as teacher"} />
+                </form>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -764,5 +975,209 @@ async function Students({ classId }: { classId: number }) {
         </tbody>
       </table>
     </section>
+  );
+}
+
+/* ─── Feedback ─────────────────────────────────────────────────────────── */
+
+const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+
+async function FeedbackForm({
+  classId,
+  userId,
+  save,
+  saved,
+}: {
+  classId: number;
+  userId: number;
+  save: (f: FormData) => Promise<void>;
+  saved: boolean;
+}) {
+  const [mine] = await db
+    .select()
+    .from(classFeedback)
+    .where(and(eq(classFeedback.classId, classId), eq(classFeedback.userId, userId)))
+    .limit(1);
+  return (
+    <form action={save} className="portal-panel p-5 grid gap-4 max-w-2xl">
+      <div>
+        <h2 className="font-display text-lg font-semibold">Course feedback</h2>
+        <p className="text-sm text-(--color-muted)">
+          Tell us how the course went. Your teacher and the academy read every response; you can update yours at any time.
+        </p>
+      </div>
+      {saved && <p className="status-text status-ok">Thank you, your feedback is saved.</p>}
+      <fieldset>
+        <legend className="portal-label">Overall rating</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n} className="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-lg border border-(--color-border) cursor-pointer has-[:checked]:border-(--color-cyan)">
+              <input type="radio" name="rating" value={n} required defaultChecked={mine?.rating === n} className="w-4 h-4 accent-[#047857]" />
+              <span>{n} · {RATING_LABELS[n]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <label htmlFor="fb-comments" className="portal-label">Comments (optional)</label>
+        <textarea id="fb-comments" name="comments" rows={5} maxLength={5000} defaultValue={mine?.comments ?? ""} className="portal-input" placeholder="What worked well, and what could be better?" />
+      </div>
+      <div className="flex items-center gap-3">
+        <button className="portal-btn px-6">{mine ? "Update feedback" : "Submit feedback"}</button>
+        {mine && <span className="text-sm text-(--color-muted)">Last saved {mine.updatedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</span>}
+      </div>
+    </form>
+  );
+}
+
+async function FeedbackSummary({ classId }: { classId: number }) {
+  const list = await db
+    .select({ f: classFeedback, name: users.name })
+    .from(classFeedback)
+    .innerJoin(users, eq(users.id, classFeedback.userId))
+    .where(eq(classFeedback.classId, classId))
+    .orderBy(desc(classFeedback.updatedAt));
+  const students = (await classRoster(classId)).filter((r) => r.role === "student" && r.status !== "withdrawn").length;
+  const avg = list.length ? list.reduce((a, b) => a + b.f.rating, 0) / list.length : 0;
+  return (
+    <div className="grid gap-4">
+      <section className="portal-panel p-5 flex flex-wrap gap-8">
+        <div>
+          <div className="text-sm text-(--color-muted)">Average rating</div>
+          <div className="font-display text-2xl font-bold">{list.length ? `${avg.toFixed(1)} / 5` : "–"}</div>
+        </div>
+        <div>
+          <div className="text-sm text-(--color-muted)">Responses</div>
+          <div className="font-display text-2xl font-bold">{list.length} of {students}</div>
+        </div>
+      </section>
+      <section className="portal-panel divide-y divide-(--color-border)">
+        {list.length === 0 && <p className="p-5 text-(--color-muted)">No feedback yet. Students fill in the form on their Feedback tab.</p>}
+        {list.map(({ f, name }) => (
+          <article key={f.id} className="p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-semibold">{name}</span>
+              <span className="text-sm text-(--color-muted)">
+                {f.rating} / 5 · {RATING_LABELS[f.rating]} · {f.updatedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}
+              </span>
+            </div>
+            {f.comments && <p className="mt-2 whitespace-pre-line">{f.comments}</p>}
+          </article>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+/* ─── Certificate ──────────────────────────────────────────────────────── */
+
+async function StudentCertificate({ classId, userId }: { classId: number; userId: number }) {
+  const list = await studentCertificates(classId, userId);
+  if (list.length === 0) {
+    return (
+      <p className="portal-panel p-5 text-(--color-muted)">
+        Your certificates (one for each module and a final certificate) will appear here once they are issued at the end of the course.
+      </p>
+    );
+  }
+  return (
+    <section className="portal-panel overflow-x-auto">
+      <table className="portal-table">
+        <thead><tr><th>Certificate</th><th>Type</th><th>Certificate no.</th><th>Issued</th><th className="text-right">Certificate</th></tr></thead>
+        <tbody>
+          {list.map((c) => (
+            <tr key={c.id}>
+              <td className="font-semibold max-w-[24rem] truncate">{c.title}</td>
+              <td>{c.moduleId === FINAL ? "Final certificate" : "Module certificate"}</td>
+              <td className="font-mono">{c.certNo}</td>
+              <td>{c.issuedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</td>
+              <td className="text-right"><Link href={`/lms/certificates/${c.id}`} className="portal-btn-sm">View and print</Link></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+async function TeacherCertificates({
+  classId,
+  issue,
+  revoke,
+}: {
+  classId: number;
+  issue: (f: FormData) => Promise<void>;
+  revoke: (f: FormData) => Promise<void>;
+}) {
+  const roster = (await classRoster(classId)).filter((r) => r.role === "student" && (r.status === "enrolled" || r.status === "completed"));
+  const [plan, issued] = await Promise.all([classAwards(classId), certificatesForClass(classId, roster.map((r) => r.userId))]);
+  const awards = plan?.awards ?? [];
+  const byUser = new Map<number, typeof issued>();
+  for (const c of issued) byUser.set(c.userId, [...(byUser.get(c.userId) ?? []), c]);
+  const incomplete = roster.filter((r) => (byUser.get(r.userId)?.length ?? 0) < awards.length).length;
+  return (
+    <div className="grid gap-4">
+      <section className="portal-panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-(--color-muted) max-w-2xl">
+          Each student receives {awards.length - 1 > 0 ? `${awards.length - 1} module ${awards.length - 1 === 1 ? "certificate" : "certificates"} and ` : ""}a final certificate
+          ({awards.map((a) => a.title).join(" · ")}). They are generated automatically when the class is marked completed; you can also generate them here.
+        </p>
+        {incomplete > 0 && (
+          <form action={issue}>
+            <input type="hidden" name="all" value="1" />
+            <button className="portal-btn-sm">Generate for all ({incomplete})</button>
+          </form>
+        )}
+      </section>
+      <section className="portal-panel overflow-x-auto">
+        {roster.length === 0 ? (
+          <p className="p-5 text-(--color-muted)">No students are enrolled in this class yet.</p>
+        ) : (
+          <table className="portal-table">
+            <thead><tr><th>Student</th><th>Certificates</th><th className="text-right">Actions</th></tr></thead>
+            <tbody>
+              {roster.map((r) => {
+                const mine = byUser.get(r.userId) ?? [];
+                const final = mine.find((c) => c.moduleId === FINAL);
+                return (
+                  <tr key={r.userId}>
+                    <td>
+                      <div className="font-semibold">{r.name}</div>
+                      <div className="text-xs text-(--color-muted)">{r.email}</div>
+                    </td>
+                    <td>
+                      {mine.length === 0 ? (
+                        <span className="status-text status-muted">○ Not issued</span>
+                      ) : (
+                        <span className={`status-text ${mine.length >= awards.length ? "status-ok" : "status-warn"}`}>
+                          {mine.length >= awards.length ? "●" : "◐"} {mine.length} of {awards.length} issued
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-right">
+                      <div className="inline-flex flex-wrap justify-end gap-2">
+                        {final && <Link href={`/lms/certificates/${final.id}`} className="portal-btn-ghost">View final</Link>}
+                        {mine.length < awards.length && (
+                          <form action={issue}>
+                            <input type="hidden" name="userId" value={r.userId} />
+                            <button className="portal-btn-sm">Generate</button>
+                          </form>
+                        )}
+                        {mine.length > 0 && (
+                          <form action={revoke}>
+                            <input type="hidden" name="userId" value={r.userId} />
+                            <button className="portal-btn-ghost">Revoke</button>
+                          </form>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
   );
 }

@@ -15,7 +15,7 @@ export default async function ClassesAdminPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; err?: string }>;
 }) {
-  await requireStaff(["admin"]);
+  await requireStaff(["admin", "principal"]);
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const status = (CLASS_STATUSES as readonly string[]).includes(sp.status ?? "") ? sp.status! : "";
@@ -46,7 +46,7 @@ export default async function ClassesAdminPage({
 
   async function createClass(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    await requireStaff(["admin", "principal"]);
     const courseId = Number(formData.get("courseId"));
     if (!courseId) redirect("/admin/classes?err=course");
     const runCode = String(formData.get("runCode") ?? "").trim().toUpperCase() || (await nextRunCode());

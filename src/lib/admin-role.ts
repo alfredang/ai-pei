@@ -8,9 +8,9 @@
  */
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
-import { canAccessAdminRoute, hasAnyRole, isStaff, STAFF_ROLES, type Role } from "@/lib/roles";
+import { canAccessAdminRoute, hasAnyRole, isStaff, STAFF_ORDER, STAFF_ROLES, type Role } from "@/lib/roles";
 
-export type AdminRole = "developer" | "marketing" | "admin";
+export type AdminRole = "developer" | "marketing" | "principal" | "admin";
 
 export async function getAdminSession(): Promise<{
   role: AdminRole;
@@ -24,7 +24,7 @@ export async function getAdminSession(): Promise<{
   const active =
     user.activeRole && STAFF_ROLES.includes(user.activeRole)
       ? (user.activeRole as AdminRole)
-      : (["admin", "developer", "marketing"] as const).find((r) => user.roles.includes(r))!;
+      : (STAFF_ORDER.find((r) => user.roles.includes(r)) as AdminRole);
   return { role: active, roles: user.roles, email: user.email, name: user.name, id: String(user.id) };
 }
 

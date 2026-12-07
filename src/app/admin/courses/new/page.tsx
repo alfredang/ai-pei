@@ -28,6 +28,9 @@ const BLANK: CourseFormData = {
   heroImage: "",
   seoTitle: "",
   seoDescription: "",
+  metaTitle: "",
+  metaDescription: "",
+  metaKeywords: "",
   modules: [],
 };
 
@@ -60,6 +63,9 @@ export default function NewCourse() {
         heroImage: data.heroImage || null,
         seoTitle: data.seoTitle || null,
         seoDescription: data.seoDescription || null,
+        metaTitle: data.metaTitle.trim().slice(0, 255) || null,
+        metaDescription: data.metaDescription.trim() || null,
+        metaKeywords: data.metaKeywords.trim() || null,
       })
       .returning();
 

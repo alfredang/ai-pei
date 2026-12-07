@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { getSiteBrand } from "@/lib/site-settings";
 import { requirePortalUser } from "@/lib/lms";
 import { isStaff } from "@/lib/roles";
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function LmsLayout({ children }: { children: React.ReactNode }) {
-  const [user, brand] = await Promise.all([requirePortalUser(), getSiteBrand()]);
+  // Deep links (e.g. a scanned check-in QR) come back here after sign-in.
+  const path = (await headers()).get("x-pathname");
+  const next = path && path.startsWith("/lms") ? path : "/lms";
+  const [user, brand] = await Promise.all([requirePortalUser(next), getSiteBrand()]);
   return (
     <div className="min-h-screen bg-(--color-bg) text-(--color-text)">
       <PortalHeader

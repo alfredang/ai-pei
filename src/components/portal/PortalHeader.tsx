@@ -6,12 +6,7 @@ import { useState } from "react";
 import { HiArrowRightOnRectangle, HiBars3, HiXMark } from "react-icons/hi2";
 import { RoleSwitcher } from "./RoleSwitcher";
 import type { Role } from "@/lib/roles";
-
-const NAV = [
-  { href: "/lms", label: "My Classes" },
-  { href: "/courses", label: "Browse Courses" },
-  { href: "/lms/profile", label: "Profile" },
-];
+import { isNavActive, portalNav } from "@/lib/portal-nav";
 
 export function PortalHeader({
   brand,
@@ -34,11 +29,11 @@ export function PortalHeader({
     window.location.href = "/learnerlogin";
   }
 
-  const isActive = (href: string) =>
-    href === "/lms" ? pathname === "/lms" || pathname.startsWith("/lms/classes") : pathname.startsWith(href);
+  const NAV = [...portalNav(activeRole), { href: "/lms/profile", label: "Profile" }];
+  const isActive = (href: string) => isNavActive(href, pathname);
 
   return (
-    <header className="portal-header">
+    <header className="portal-header print:hidden">
       <div className="portal-shell flex h-16 items-center gap-3">
         <Link href="/lms" className="flex items-center gap-2 min-w-0">
           {brand.logoUrl ? (
@@ -53,7 +48,7 @@ export function PortalHeader({
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1 ml-6" aria-label="Portal">
+        <nav className="hidden xl:flex items-center gap-1 ml-4 min-w-0" aria-label="Portal">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className="portal-nav-link">
               {n.label}
@@ -70,13 +65,13 @@ export function PortalHeader({
           <button type="button" onClick={signOut} className="portal-icon-btn" aria-label="Sign out" title="Sign out">
             <HiArrowRightOnRectangle className="w-5 h-5" />
           </button>
-          <button type="button" onClick={() => setOpen((v) => !v)} className="portal-icon-btn md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+          <button type="button" onClick={() => setOpen((v) => !v)} className="portal-icon-btn xl:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
             {open ? <HiXMark className="w-5 h-5" /> : <HiBars3 className="w-5 h-5" />}
           </button>
         </div>
       </div>
       {open && (
-        <nav className="md:hidden border-t border-(--color-border) portal-shell py-2 grid" aria-label="Portal (mobile)">
+        <nav className="xl:hidden border-t border-(--color-border) portal-shell py-2 grid" aria-label="Portal (mobile)">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={isActive(n.href) ? "page" : undefined} className="portal-nav-link">
               {n.label}
