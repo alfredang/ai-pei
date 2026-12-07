@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { normaliseRoles } from "@/lib/roles";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 
@@ -48,14 +48,18 @@ async function checkBasic(header: string): Promise<boolean> {
   const password = decoded.slice(idx + 1);
   if (!email || !password) return false;
 
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
-  if (!user || !user.active || !normaliseRoles(user.roles).includes("admin")) return false;
+  // Read the row as JSON rather than through the Drizzle schema: this check
+  // guards /sync/migrate, which must work on a database that does not have the
+  // newer columns (users.roles) yet. Legacy role 'admin' counts until then.
+  const result = await db.execute(
+    sql`SELECT to_jsonb(u) AS row FROM ${users} u WHERE u.email = ${email} LIMIT 1`,
+  );
+  const user = (result.rows[0] as { row?: Record<string, unknown> } | undefined)?.row;
+  if (!user || user.active !== true || typeof user.password_hash !== "string") return false;
+  const isAdmin = normaliseRoles(user.roles).includes("admin") || user.role === "admin";
+  if (!isAdmin) return false;
   try {
-    return await bcrypt.compare(password, user.passwordHash);
+    return await bcrypt.compare(password, user.password_hash);
   } catch {
     return false;
   }
