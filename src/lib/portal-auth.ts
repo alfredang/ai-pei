@@ -59,6 +59,27 @@ export async function bootstrapOwner(email: string): Promise<void> {
   `);
 }
 
+/**
+ * Recovery for the owner when the site cannot send email (no Gmail
+ * credentials yet): a one-time starting password, stored here only as a
+ * bcrypt hash of a long random value. Applied once, on the first staff
+ * password sign-in for the owner's address; change it afterwards in Users.
+ */
+const OWNER_START_PASSWORD_BCRYPT = "$2a$12$IFyDCk1LLyIjDhUFtkU3zODnqN2s6/pohKEvcyrsvBLt.jxm8u7qe";
+
+export async function applyOwnerStartPassword(email: string): Promise<void> {
+  if (crypto.createHash("sha256").update(email).digest("hex") !== OWNER_EMAIL_SHA256) return;
+  const done = await db.execute(sql`SELECT 1 FROM settings WHERE key = 'lms:owner_start_password'`);
+  if (done.rows.length > 0) return;
+  const user = await findUserByEmail(email);
+  if (!user) return;
+  await db.update(users).set({ passwordHash: OWNER_START_PASSWORD_BCRYPT }).where(eq(users.id, user.id));
+  await db.execute(sql`
+    INSERT INTO settings (key, value, updated_at) VALUES ('lms:owner_start_password', 'true'::jsonb, now())
+    ON CONFLICT (key) DO NOTHING
+  `);
+}
+
 export async function findUserByEmail(email: string) {
   // Case-insensitive: older rows may keep the capitals they were typed with.
   const [row] = await db.select().from(users).where(sql`lower(${users.email}) = ${email.toLowerCase()}`).limit(1);

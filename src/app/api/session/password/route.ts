@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { decideAccess, findUserByEmail, normaliseEmail, parsePortal } from "@/lib/portal-auth";
+import { applyOwnerStartPassword, bootstrapOwner, decideAccess, findUserByEmail, normaliseEmail, parsePortal } from "@/lib/portal-auth";
 import { startSession } from "@/lib/session";
 import { limited } from "../_limit";
 
@@ -15,6 +15,10 @@ export async function POST(req: Request) {
   const tooMany = limited(req, "password", 20);
   if (tooMany) return tooMany;
 
+  if (portal === "admin") {
+    await bootstrapOwner(email);
+    await applyOwnerStartPassword(email);
+  }
   const user = await findUserByEmail(email);
   const ok = user ? await bcrypt.compare(password, user.passwordHash).catch(() => false) : false;
   if (!user || !ok) {
