@@ -4,6 +4,7 @@ import { courses, courseModules } from "@/db/schema";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
+import { requireStaff } from "@/lib/admin-role";
 
 export default async function CoursesList() {
   const list = await db
@@ -23,6 +24,7 @@ export default async function CoursesList() {
 
   async function deleteCourse(id: number) {
     "use server";
+    await requireStaff(["developer", "admin"]);
     if (!id) return;
     // course_modules cascade-delete via FK.
     await db.delete(courses).where(eq(courses.id, id));
@@ -101,6 +103,12 @@ export default async function CoursesList() {
                         className="px-3 py-1 rounded border border-white/10 hover:bg-white/10 text-xs"
                       >
                         Edit
+                      </Link>
+                      <Link
+                        href={`/admin/courses/${c.slug}/lms`}
+                        className="px-3 py-1 rounded border border-white/10 hover:bg-white/10 text-xs"
+                      >
+                        Lessons &amp; materials
                       </Link>
                       <DeleteCourseButton
                         title={c.title}

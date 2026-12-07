@@ -80,6 +80,12 @@ export async function Navbar() {
           ))}
         </nav>
         <Link
+          href="/learnerlogin"
+          className="hidden lg:inline-flex shrink-0 items-center px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-(--color-cyan) hover:bg-white/10 transition"
+        >
+          Log in
+        </Link>
+        <Link
           href="/#contact"
           className="hidden lg:inline-flex shrink-0 items-center gap-2 px-4 py-2 rounded-lg bg-[#065F46] border border-[#065F46] text-sm font-semibold whitespace-nowrap text-[#FFFFFF] hover:bg-[#064E3B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46] transition-colors"
         >
@@ -112,11 +118,14 @@ export async function Navbar() {
         </div>
 
         <MobileMenu
-          links={links.map((l) => ({
-            label: l.label,
-            href: htmlPath(l.href),
-            openInNewTab: "openInNewTab" in l ? Boolean(l.openInNewTab) : false,
-          }))}
+          links={[
+            ...links.map((l) => ({
+              label: l.label,
+              href: htmlPath(l.href),
+              openInNewTab: "openInNewTab" in l ? Boolean(l.openInNewTab) : false,
+            })),
+            { label: "Log in", href: "/learnerlogin", openInNewTab: false },
+          ]}
         />
       </Container>
     </header>

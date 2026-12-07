@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { normaliseRoles } from "@/lib/roles";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -52,7 +53,7 @@ async function checkBasic(header: string): Promise<boolean> {
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
-  if (!user || user.role !== "admin") return false;
+  if (!user || !user.active || !normaliseRoles(user.roles).includes("admin")) return false;
   try {
     return await bcrypt.compare(password, user.passwordHash);
   } catch {

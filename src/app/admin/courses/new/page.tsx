@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/admin-role";
 import { db } from "@/db";
 import { courses, courseModules } from "@/db/schema";
 import {
@@ -35,6 +36,7 @@ export default function NewCourse() {
   // (Back) writes nothing, so no orphan "Untitled course" drafts are left behind.
   async function create(data: CourseFormData): Promise<{ slug: string }> {
     "use server";
+    await requireStaff(["developer", "admin"]);
     const base = slugify(data.title || data.slug) || "untitled-course";
     const slug = await freeCourseSlug(base);
 

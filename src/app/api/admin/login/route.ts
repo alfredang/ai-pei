@@ -1,40 +1,26 @@
 /**
- * Admin login — sets the custom HMAC-signed session cookie. Runs alongside
- * NextAuth's own login so the admin chrome (which uses cookie-presence) sees
- * a stable cookie even when NextAuth's JWT cookie hiccups.
+ * Legacy password sign-in endpoint for the staff portal. New pages use
+ * /api/session/password; this stays so old bookmarks/scripts keep working,
+ * and applies the same staff-only rule.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { ADMIN_COOKIE_NAME, adminCookieOptions, mintAdminSessionValue } from "@/lib/admin-session";
-
-const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1).max(200),
-});
+import { decideAccess, findUserByEmail, normaliseEmail } from "@/lib/portal-auth";
+import { startSession } from "@/lib/session";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
-  const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  const body = await req.json().catch(() => ({}));
+  const email = normaliseEmail(body.email);
+  const password = String(body.password ?? "");
+  if (!checkRateLimit(`admin-login:${clientIp(req)}`, { limit: 20, windowMs: 600_000 }).ok) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
   }
-  const { email, password } = parsed.data;
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-  if (!user) {
-    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-  }
-  const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) {
-    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-  }
-
-  const value = mintAdminSessionValue(user.id, user.email);
-  const jar = await cookies();
-  jar.set(ADMIN_COOKIE_NAME, value, adminCookieOptions());
-
-  return NextResponse.json({ ok: true });
+  const user = await findUserByEmail(email);
+  const ok = user && password ? await bcrypt.compare(password, user.passwordHash).catch(() => false) : false;
+  if (!user || !ok) return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+  const decision = decideAccess(user, "admin");
+  if (!decision.ok) return NextResponse.json({ error: decision.reason }, { status: 403 });
+  await startSession(user, decision.activeRole);
+  return NextResponse.json({ ok: true, redirect: decision.redirect });
 }

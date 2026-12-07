@@ -19,13 +19,13 @@ async function main() {
   if (existing) {
     await db
       .update(users)
-      .set({ passwordHash, role: "admin", name: "Ang" })
+      .set({ passwordHash, role: "admin", roles: ["admin"], name: "Ang" })
       .where(eq(users.email, email));
     console.log(`Updated existing admin ${email}`);
   } else {
     const [u] = await db
       .insert(users)
-      .values({ email, passwordHash, name: "Ang", role: "admin" })
+      .values({ email, passwordHash, name: "Ang", role: "admin", roles: ["admin"] })
       .returning();
     console.log(`Created admin id=${u.id} email=${email}`);
   }

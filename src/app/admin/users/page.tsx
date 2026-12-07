@@ -1,73 +1,96 @@
+import crypto from "node:crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/admin-role";
+import { requireStaff } from "@/lib/admin-role";
+import { ROLES, ROLE_LABELS, legacyRoleFor, normaliseRoles, isRole } from "@/lib/roles";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 
 export const dynamic = "force-dynamic";
 
-async function ensureAdmin() {
-  const session = await getAdminSession();
-  if (!session || session.role !== "admin") {
-    redirect("/admin");
-  }
-  return session;
+const ERRORS: Record<string, string> = {
+  invalid: "Enter an email, a name, and a password of at least 8 characters (or leave the password blank).",
+  duplicate: "A user with that email already exists.",
+  password: "Passwords need at least 8 characters.",
+  self: "You cannot delete your own account.",
+  selfadmin: "You cannot remove your own Admin role or switch yourself off.",
+};
+
+const ROLE_HELP: Record<string, string> = {
+  student: "Opens their enrolled classes in the LMS.",
+  teacher: "Opens the classes they teach: attendance, announcements, exam grading.",
+  developer: "Builds courses: lessons, materials and exams.",
+  marketing: "Website pages, journal, menus, leads and affiliates.",
+  admin: "Everything, including classes, users and credentials.",
+};
+
+function rolesFrom(formData: FormData) {
+  return normaliseRoles(formData.getAll("roles").map(String).filter(isRole));
 }
 
-export default async function UsersPage() {
-  await ensureAdmin();
-  const list = await db.select().from(users).orderBy(asc(users.email));
+export default async function UsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; role?: string; err?: string }>;
+}) {
+  await requireStaff(["admin"]);
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const roleFilter = isRole(sp.role) ? sp.role : "";
+
+  const filters = [];
+  if (q) filters.push(or(ilike(users.email, `%${q}%`), ilike(users.name, `%${q}%`)));
+  if (roleFilter) filters.push(sql`${roleFilter} = ANY(${users.roles})`);
+  const list = await db
+    .select()
+    .from(users)
+    .where(filters.length ? and(...filters) : undefined)
+    .orderBy(asc(users.name))
+    .limit(300);
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(users);
 
   async function createUser(formData: FormData) {
     "use server";
-    await ensureAdmin();
+    await requireStaff(["admin"]);
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
-    const name = String(formData.get("name") ?? "").trim();
+    const name = String(formData.get("name") ?? "").trim().slice(0, 255);
     const password = String(formData.get("password") ?? "");
-    const role = String(formData.get("role") ?? "author");
-    if (!email || !name || password.length < 8) {
+    const roles = rolesFrom(formData);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length < 2 || (password && password.length < 8)) {
       redirect("/admin/users?err=invalid");
     }
-    if (!["admin", "editor", "author"].includes(role)) {
-      redirect("/admin/users?err=role");
-    }
-    const passwordHash = await bcrypt.hash(password, 12);
+    // No password: the person signs in with an email code until they set one.
+    const passwordHash = await bcrypt.hash(password || crypto.randomBytes(32).toString("hex"), 12);
+    let ok = true;
     try {
-      await db.insert(users).values({
-        email,
-        name,
-        passwordHash,
-        role: role as "admin" | "editor" | "author",
-      });
+      await db.insert(users).values({ email, name, passwordHash, roles, role: legacyRoleFor(roles) });
     } catch {
-      redirect("/admin/users?err=duplicate");
+      ok = false;
     }
+    if (!ok) redirect("/admin/users?err=duplicate");
     revalidatePath("/admin/users");
     redirect("/admin/users?saved=1");
   }
 
-  async function updateRole(formData: FormData) {
+  async function updateUser(formData: FormData) {
     "use server";
-    await ensureAdmin();
+    const session = await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
-    const role = String(formData.get("role") ?? "");
-    if (!id || !["admin", "editor", "author"].includes(role)) {
-      redirect("/admin/users?err=role");
-    }
-    await db
-      .update(users)
-      .set({ role: role as "admin" | "editor" | "author" })
-      .where(eq(users.id, id));
+    const roles = rolesFrom(formData);
+    const active = formData.get("active") === "on";
+    if (!id) return;
+    if (String(id) === session.id && (!roles.includes("admin") || !active)) redirect("/admin/users?err=selfadmin");
+    await db.update(users).set({ roles, role: legacyRoleFor(roles), active }).where(eq(users.id, id));
     revalidatePath("/admin/users");
     redirect("/admin/users?saved=1");
   }
 
   async function resetPassword(formData: FormData) {
     "use server";
-    await ensureAdmin();
+    await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
     const password = String(formData.get("password") ?? "");
     if (!id || password.length < 8) redirect("/admin/users?err=password");
@@ -79,9 +102,9 @@ export default async function UsersPage() {
 
   async function deleteUser(formData: FormData) {
     "use server";
-    const session = await ensureAdmin();
+    const session = await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
-    if (!id) redirect("/admin/users?err=id");
+    if (!id) redirect("/admin/users?err=invalid");
     if (String(id) === session.id) redirect("/admin/users?err=self");
     await db.delete(users).where(eq(users.id, id));
     revalidatePath("/admin/users");
@@ -89,127 +112,123 @@ export default async function UsersPage() {
   }
 
   return (
-    <div>
+    <div className="grid gap-5">
       <SavedToast />
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">Users</h1>
-      </div>
-
-      <div className="glass p-6 mb-6">
-        <h2 className="font-display text-lg font-semibold mb-1">Add user</h2>
-        <p className="text-xs text-(--color-muted) mb-4">
-          Authors can only access the Posts area of the admin (create/edit their own posts).
-          Editors can manage all content but not users or credentials. Admins have full access.
-        </p>
-        <form action={createUser} className="grid md:grid-cols-2 gap-4">
-          <div>
-            <label className="kicker block mb-2">Email</label>
-            <input
-              name="email"
-              type="email"
-              required
-              className="w-full px-3 py-2 bg-white/3 border border-white/10 rounded-lg focus:outline-none focus:border-(--color-cyan) focus:ring-2 focus:ring-(--color-cyan)/20 transition text-sm"
-            />
-          </div>
-          <div>
-            <label className="kicker block mb-2">Name</label>
-            <input
-              name="name"
-              required
-              className="w-full px-3 py-2 bg-white/3 border border-white/10 rounded-lg focus:outline-none focus:border-(--color-cyan) focus:ring-2 focus:ring-(--color-cyan)/20 transition text-sm"
-            />
-          </div>
-          <div>
-            <label className="kicker block mb-2">Password (min 8)</label>
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              className="w-full px-3 py-2 bg-white/3 border border-white/10 rounded-lg focus:outline-none focus:border-(--color-cyan) focus:ring-2 focus:ring-(--color-cyan)/20 transition text-sm font-mono"
-            />
-          </div>
-          <div>
-            <label className="kicker block mb-2">Role</label>
-            <select
-              name="role"
-              defaultValue="author"
-              className="w-full px-3 py-2 bg-white/3 border border-white/10 rounded-lg focus:outline-none focus:border-(--color-cyan) text-sm"
-            >
-              <option value="author">Author</option>
-              <option value="editor">Editor</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <div className="md:col-span-2 flex justify-end">
-            <button className="btn-primary">Add user</button>
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">Users</h1>
+          <p className="mt-1 text-sm text-(--color-muted)">
+            {total} accounts. A person can hold several roles; they switch between them with “View as”.
+          </p>
+        </div>
+        <form className="flex gap-2" role="search">
+          <label htmlFor="q" className="sr-only">Search users</label>
+          <input id="q" name="q" defaultValue={q} placeholder="Search name or email" className="admin-input w-64" />
+          <label htmlFor="role" className="sr-only">Role</label>
+          <select id="role" name="role" defaultValue={roleFilter} className="admin-input w-40">
+            <option value="">All roles</option>
+            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          </select>
+          <button className="admin-btn-ghost">Filter</button>
         </form>
       </div>
 
-      <div className="glass rounded-xl overflow-hidden">
-        <table className="w-full text-sm table-fixed">
-          <thead className="bg-white/5 text-left text-xs uppercase text-white/60">
+      {sp.err && ERRORS[sp.err] && <p role="alert" className="text-red-300">{ERRORS[sp.err]}</p>}
+
+      <details className="glass p-5">
+        <summary className="cursor-pointer font-display text-lg font-semibold">Add a user</summary>
+        <form action={createUser} className="mt-4 grid gap-4 md:grid-cols-3">
+          <div>
+            <label htmlFor="new-email" className="admin-label">Email</label>
+            <input id="new-email" name="email" type="email" required className="admin-input" />
+          </div>
+          <div>
+            <label htmlFor="new-name" className="admin-label">Name</label>
+            <input id="new-name" name="name" required className="admin-input" />
+          </div>
+          <div>
+            <label htmlFor="new-password" className="admin-label">Password (optional, min 8)</label>
+            <input id="new-password" name="password" type="password" minLength={8} autoComplete="new-password" className="admin-input" />
+          </div>
+          <fieldset className="md:col-span-3">
+            <legend className="admin-label">Roles</legend>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {ROLES.map((r) => (
+                <label key={r} className="flex items-start gap-2 p-2 rounded-lg border border-(--color-border) cursor-pointer hover:border-(--color-cyan)">
+                  <input type="checkbox" name="roles" value={r} className="mt-1 w-4 h-4 accent-[#10B981]" />
+                  <span>
+                    <span className="font-semibold">{ROLE_LABELS[r]}</span>
+                    <span className="block text-xs text-(--color-muted)">{ROLE_HELP[r]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="md:col-span-3 flex justify-end">
+            <button className="admin-btn">Add user</button>
+          </div>
+        </form>
+      </details>
+
+      <div className="glass rounded-xl overflow-x-auto">
+        <table className="admin-table">
+          <thead>
             <tr>
-              <th className="px-3 py-2 w-[26%]">Email</th>
-              <th className="px-3 py-2 w-[22%]">Name</th>
-              <th className="px-3 py-2 w-[18%]">Role</th>
-              <th className="px-3 py-2 w-[34%]">Actions</th>
+              <th>Name</th>
+              <th>Roles and access</th>
+              <th>Email</th>
+              <th>Last sign-in</th>
+              <th className="text-right">Password / delete</th>
             </tr>
           </thead>
           <tbody>
-            {list.map((u) => (
-              <tr key={u.id} className="border-t border-white/5 hover:bg-white/5 align-middle">
-                <td className="px-3 py-2 truncate">{u.email}</td>
-                <td className="px-3 py-2 truncate">{u.name}</td>
-                <td className="px-3 py-2">
-                  <form action={updateRole} className="flex items-center gap-2">
-                    <input type="hidden" name="id" value={u.id} />
-                    <select
-                      name="role"
-                      defaultValue={u.role}
-                      className="px-2 py-1 bg-white/3 border border-white/10 rounded text-xs"
-                    >
-                      <option value="author">Author</option>
-                      <option value="editor">Editor</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                    <button className="px-2 py-1 text-xs border border-white/10 rounded hover:bg-white/5">
-                      Save
-                    </button>
-                  </form>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={resetPassword} className="flex items-center gap-1">
+            {list.map((u) => {
+              const roles = normaliseRoles(u.roles);
+              return (
+                <tr key={u.id}>
+                  <td className="max-w-[12rem] truncate">
+                    <div className="font-semibold truncate">{u.name}</div>
+                    {!u.active && <div className="status-text status-bad">✕ Switched off</div>}
+                  </td>
+                  <td>
+                    <form action={updateUser} className="flex items-center gap-3">
                       <input type="hidden" name="id" value={u.id} />
-                      <input
-                        type="password"
-                        name="password"
-                        minLength={8}
-                        placeholder="New password"
-                        className="px-2 py-1 bg-white/3 border border-white/10 rounded text-xs font-mono w-32"
-                      />
-                      <button className="px-2 py-1 text-xs border border-white/10 rounded hover:bg-white/5">
-                        Reset
-                      </button>
+                      {ROLES.map((r) => (
+                        <label key={r} className="inline-flex items-center gap-1 text-sm cursor-pointer" title={ROLE_HELP[r]}>
+                          <input type="checkbox" name="roles" value={r} defaultChecked={roles.includes(r)} className="w-4 h-4 accent-[#10B981]" />
+                          {ROLE_LABELS[r]}
+                        </label>
+                      ))}
+                      <label className="inline-flex items-center gap-1 text-sm cursor-pointer border-l border-(--color-border) pl-3">
+                        <input type="checkbox" name="active" defaultChecked={u.active} className="w-4 h-4 accent-[#10B981]" />
+                        Active
+                      </label>
+                      <button className="admin-btn-ghost">Save</button>
                     </form>
-                    <form action={deleteUser}>
-                      <input type="hidden" name="id" value={u.id} />
-                      <button className="px-2 py-1 text-xs border border-red-500/40 text-red-400 rounded hover:bg-red-500/10">
-                        Delete
-                      </button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="max-w-[16rem] truncate"><a href={`mailto:${u.email}`} className="hover:text-(--color-cyan)">{u.email}</a></td>
+                  <td className="text-(--color-muted)">
+                    {u.lastLoginAt ? u.lastLoginAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" }) : "Never"}
+                  </td>
+                  <td className="text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <form action={resetPassword} className="inline-flex gap-1">
+                        <input type="hidden" name="id" value={u.id} />
+                        <label htmlFor={`pw-${u.id}`} className="sr-only">New password for {u.name}</label>
+                        <input id={`pw-${u.id}`} type="password" name="password" minLength={8} placeholder="New password" autoComplete="new-password" className="admin-input !min-h-[34px] !py-1 w-36" />
+                        <button className="admin-btn-ghost">Set</button>
+                      </form>
+                      <form action={deleteUser}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <button className="admin-btn-danger" aria-label={`Delete ${u.name}`}>Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
             {list.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-white/50">
-                  No users yet.
-                </td>
-              </tr>
+              <tr><td colSpan={5} className="text-center text-(--color-muted) py-8">No users match.</td></tr>
             )}
           </tbody>
         </table>

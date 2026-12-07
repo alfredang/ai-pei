@@ -21,7 +21,7 @@ async function main() {
     const passwordHash = await bcrypt.hash(password, 10);
     const [u] = await db
       .insert(users)
-      .values({ email, passwordHash, name: "Administrator", role: "admin" })
+      .values({ email, passwordHash, name: "Administrator", role: "admin", roles: ["admin"] })
       .returning();
     console.log(`Created admin user id=${u.id} email=${email}`);
   }

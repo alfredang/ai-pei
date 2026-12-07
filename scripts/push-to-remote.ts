@@ -326,7 +326,11 @@ async function pushCourses() {
 // ---- users ------------------------------------------------------------------
 
 async function pushUsers() {
-  const rows = await db.select().from(users);
+  // Staff accounts only — students and teachers live in production already
+  // (they register there) and must not be overwritten from a dev machine.
+  const rows = (await db.select().from(users)).filter((u) =>
+    (u.roles ?? []).some((r) => r === "admin" || r === "developer" || r === "marketing"),
+  );
   if (rows.length === 0) {
     console.log("  [users] skipped (no rows)");
     return;
@@ -336,7 +340,8 @@ async function pushUsers() {
     users: rows.map((u) => ({
       email: u.email,
       name: u.name,
-      role: u.role,
+      role: u.role === "admin" ? "admin" : "editor",
+      roles: u.roles,
       passwordHash: u.passwordHash,
     })),
   });

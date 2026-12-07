@@ -176,3 +176,16 @@ ${rows
 function escape(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 }
+
+/** A transactional email from the academy (sign-in codes, LMS notices). */
+export async function sendSystemEmail(opts: { to: string; subject: string; html: string }) {
+  const { gmail, user: fromUser } = await getGmailClient();
+  const raw = buildRawMessage({
+    from: `"Tertiary Infotech Academy" <${fromUser}>`,
+    to: opts.to,
+    replyTo: fromUser,
+    subject: opts.subject,
+    html: opts.html,
+  });
+  await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+}

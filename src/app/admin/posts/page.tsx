@@ -45,15 +45,7 @@ export default async function PostsList({
   const allCats = await db.select().from(categories).orderBy(asc(categories.name));
   const cat = categorySlug ? allCats.find((c) => c.slug === categorySlug) : null;
 
-  // Authors only see their own posts.
-  const session = await getAdminSession();
-  const isAuthor = session?.role === "author";
-  const authorId = isAuthor ? Number(session?.id) : null;
-
   const filters = [] as any[];
-  if (isAuthor && authorId) {
-    filters.push(eq(posts.authorId, authorId));
-  }
   if (q) {
     filters.push(or(ilike(posts.title, `%${q}%`), ilike(posts.slug, `%${q}%`)));
   }

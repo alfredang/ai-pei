@@ -16,7 +16,14 @@ export function WhatsAppWidget() {
   const [open, setOpen] = useState(false);
 
   // Customer-facing widget — never render on /admin pages.
-  if (pathname?.startsWith("/admin")) return null;
+  // Nor on the sign-in pages or inside the LMS portal (app screens).
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/lms") ||
+    pathname === "/learnerlogin" ||
+    pathname === "/adminlogin"
+  )
+    return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">

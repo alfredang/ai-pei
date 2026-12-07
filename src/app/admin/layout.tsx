@@ -1,89 +1,64 @@
-import { headers, cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ADMIN_COOKIE_NAME } from "@/lib/admin-session";
 import { getSiteBrand } from "@/lib/site-settings";
-import { getAdminSession, canAccessRoute, type AdminRole } from "@/lib/admin-role";
+import { getAdminSession, canAccessRoute } from "@/lib/admin-role";
+import { endSession } from "@/lib/session";
+import { landingPath, type Role } from "@/lib/roles";
 import { SidebarShell, type NavItem } from "./_components/SidebarShell";
 
-const ALL_NAV: (NavItem & { roles: AdminRole[] })[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "editor", "author"] },
-  { href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "editor"] },
-  { href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "editor", "author"] },
-  { href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "editor"] },
-  { href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "editor"] },
-  { href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "editor"] },
-  { href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "editor"] },
-  { href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "editor", "author"] },
-  { href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "editor"] },
-  { href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "editor"] },
+// Menu per view. The active role (role switcher) picks the menu; access is
+// still checked against every role the user holds (canAccessRoute).
+const ALL_NAV: (NavItem & { roles: Role[] })[] = [
+  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "developer", "marketing"] },
+  { href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
+  { href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
+  { href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "developer"] },
+  { href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },
+  { href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "marketing"] },
+  { href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "marketing"] },
+  { href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "marketing"] },
+  { href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "marketing"] },
+  { href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "developer", "marketing"] },
+  { href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
+  { href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
   { href: "/admin/users", label: "Users", icon: "users", roles: ["admin"] },
-  { href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "editor"] },
+  { href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "marketing"] },
 ];
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const h = await headers();
-  const pathname =
-    h.get("x-pathname") ?? h.get("next-url") ?? h.get("x-invoke-path") ?? "";
-  const isLoginPage = pathname === "/admin/login" || pathname.endsWith("/admin/login");
-
-  if (isLoginPage)
-    return (
-      <div data-theme="dark" className="min-h-screen bg-(--color-bg) text-(--color-text)">
-        {children}
-      </div>
-    );
-
-  const cookieStore = await cookies();
-  const hasSessionCookie =
-    Boolean(cookieStore.get(ADMIN_COOKIE_NAME)?.value) ||
-    Boolean(cookieStore.get("__Secure-authjs.session-token")?.value) ||
-    Boolean(cookieStore.get("authjs.session-token")?.value);
-
-  if (!hasSessionCookie) {
-    redirect(`/admin/login?from=${encodeURIComponent(pathname || "/admin")}`);
-  }
+  const pathname = h.get("x-pathname") ?? h.get("next-url") ?? h.get("x-invoke-path") ?? "";
 
   const [brand, session] = await Promise.all([getSiteBrand(), getAdminSession()]);
   if (!session) {
-    redirect(`/admin/login?from=${encodeURIComponent(pathname || "/admin")}`);
-  }
-  const role: AdminRole = session.role;
-  const email = session.email;
-
-  // Per-role route enforcement (defense in depth — middleware should already
-  // handle this for non-admin routes, but the layout is the cleanest place
-  // to redirect on a page-level basis).
-  if (pathname && !canAccessRoute(role, pathname)) {
-    redirect("/admin");
+    redirect(`/adminlogin?from=${encodeURIComponent(pathname || "/admin")}`);
   }
 
-  const items: NavItem[] = ALL_NAV.filter((n) => n.roles.includes(role)).map(
-    ({ href, label, icon }) => ({ href, label, icon }),
-  );
+  if (pathname && !canAccessRoute(session.roles, pathname)) {
+    redirect(landingPath(session.role));
+  }
+
+  const items: NavItem[] = ALL_NAV.filter(
+    (n) => n.roles.includes(session.role) && canAccessRoute(session.roles, n.href),
+  ).map(({ href, label, icon }) => ({ href, label, icon }));
 
   async function signOutAction() {
     "use server";
-    const jar = await cookies();
-    jar.delete(ADMIN_COOKIE_NAME);
-    jar.delete("authjs.session-token");
-    jar.delete("__Secure-authjs.session-token");
-    redirect("/admin/login");
+    await endSession();
+    redirect("/adminlogin");
   }
 
   return (
     <div data-theme="dark" className="min-h-screen flex bg-(--color-bg) text-(--color-text)">
       <SidebarShell
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
-        email={email}
-        role={role}
+        email={session.email}
+        role={session.role}
+        roles={session.roles}
         items={items}
         signOutAction={signOutAction}
       />
-      <main className="flex-1 min-w-0 px-8 py-10">{children}</main>
+      <main className="flex-1 min-w-0 px-8 py-8">{children}</main>
     </div>
   );
 }

@@ -1,0 +1,298 @@
+import crypto from "node:crypto";
+import Link from "next/link";
+import bcrypt from "bcryptjs";
+import { notFound, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { classes, classMembers, courses, users } from "@/db/schema";
+import { requireStaff } from "@/lib/admin-role";
+import { CLASS_STATUSES, MEMBER_STATUSES, classRoster, plural } from "@/lib/lms";
+import { legacyRoleFor, normaliseRoles } from "@/lib/roles";
+import { ClassStatus, MemberStatus } from "@/components/portal/StatusText";
+import { SavedToast } from "@/app/admin/_components/SavedToast";
+
+export const dynamic = "force-dynamic";
+
+const ERRORS: Record<string, string> = {
+  email: "Enter a valid email address.",
+  name: "Enter the person’s name to create their account.",
+  url: "The live class link must start with https://.",
+  inuse: "This class has students or exam results; withdraw them before deleting, or mark the class cancelled.",
+};
+
+/** Give a user a role (when an admin enrols or approves them). */
+async function grantRole(userId: number, role: "student" | "teacher") {
+  const [u] = await db.select({ roles: users.roles }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!u) return;
+  const roles = normaliseRoles([...normaliseRoles(u.roles), role]);
+  await db.update(users).set({ roles, role: legacyRoleFor(roles) }).where(eq(users.id, userId));
+}
+
+export default async function ClassAdminPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ err?: string }>;
+}) {
+  await requireStaff(["admin"]);
+  const { id } = await params;
+  const sp = await searchParams;
+  const classId = Number(id);
+  const [row] = Number.isFinite(classId)
+    ? await db
+        .select({ c: classes, courseTitle: courses.title })
+        .from(classes)
+        .innerJoin(courses, eq(courses.id, classes.courseId))
+        .where(eq(classes.id, classId))
+        .limit(1)
+    : [];
+  if (!row) notFound();
+  const { c } = row;
+  const roster = await classRoster(classId);
+  const courseList = await db.select({ id: courses.id, title: courses.title }).from(courses).orderBy(asc(courses.title));
+  const self = `/admin/classes/${classId}`;
+
+  async function saveClass(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
+    const url = String(formData.get("meetingUrl") ?? "").trim();
+    if (url && !/^https?:\/\//i.test(url)) redirect(`${self}?err=url`);
+    const status = String(formData.get("status"));
+    await db
+      .update(classes)
+      .set({
+        courseId: Number(formData.get("courseId")) || c.courseId,
+        title: String(formData.get("title") ?? "").trim().slice(0, 500) || null,
+        startDate: date("startDate"),
+        endDate: date("endDate"),
+        schedule: String(formData.get("schedule") ?? "").trim().slice(0, 255) || null,
+        mode: formData.get("mode") === "physical" ? "physical" : "online",
+        venue: String(formData.get("venue") ?? "").trim().slice(0, 255) || null,
+        meetingUrl: url || null,
+        status: (CLASS_STATUSES as readonly string[]).includes(status) ? status : c.status,
+      })
+      .where(eq(classes.id, classId));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function addMember(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const name = String(formData.get("name") ?? "").trim().slice(0, 255);
+    const role = formData.get("role") === "teacher" ? "teacher" : "student";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(`${self}?err=email`);
+    let [u] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    if (!u) {
+      if (name.length < 2) redirect(`${self}?err=name`);
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+      [u] = await db.insert(users).values({ email, name, passwordHash, roles: [role], role: "author" }).returning();
+    }
+    await grantRole(u.id, role);
+    await db
+      .insert(classMembers)
+      .values({ classId, userId: u.id, role, status: "enrolled" })
+      .onConflictDoUpdate({ target: [classMembers.classId, classMembers.userId, classMembers.role], set: { status: "enrolled" } });
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function setMemberStatus(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const memberId = Number(formData.get("memberId"));
+    const status = String(formData.get("status"));
+    if (!(MEMBER_STATUSES as readonly string[]).includes(status)) return;
+    const [m] = await db
+      .update(classMembers)
+      .set({ status })
+      .where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)))
+      .returning();
+    // Approving a teacher (pending → enrolled) gives them the Teacher role.
+    if (m && status === "enrolled") await grantRole(m.userId, m.role === "teacher" ? "teacher" : "student");
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function removeMember(formData: FormData) {
+    "use server";
+    await requireStaff(["admin"]);
+    const memberId = Number(formData.get("memberId"));
+    await db.delete(classMembers).where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
+  async function deleteClass() {
+    "use server";
+    await requireStaff(["admin"]);
+    const members = await db.select({ id: classMembers.id }).from(classMembers).where(and(eq(classMembers.classId, classId), eq(classMembers.role, "student"))).limit(1);
+    if (members.length) redirect(`${self}?err=inuse`);
+    await db.delete(classes).where(eq(classes.id, classId));
+    revalidatePath("/admin/classes");
+    redirect("/admin/classes");
+  }
+
+  const pending = roster.filter((r) => r.status === "pending");
+
+  return (
+    <div className="grid gap-5">
+      <SavedToast />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link href="/admin/classes" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Classes</Link>
+          <h1 className="text-3xl font-bold truncate">{c.title ?? row.courseTitle}</h1>
+          <p className="mt-1 text-(--color-muted) meta-line">
+            <span className="font-mono">{c.runCode}</span>
+            <span>{row.courseTitle}</span>
+            <ClassStatus status={c.status} />
+          </p>
+        </div>
+        <Link href={`/lms/classes/${classId}`} className="admin-btn-ghost">Open class page</Link>
+      </div>
+
+      {sp.err && ERRORS[sp.err] && <p role="alert" className="text-red-300">{ERRORS[sp.err]}</p>}
+
+      {pending.length > 0 && (
+        <section className="glass p-5 border border-amber-400/30">
+          <h2 className="font-display text-lg font-semibold">Waiting for approval ({pending.length})</h2>
+          <ul className="mt-3 divide-y divide-white/5">
+            {pending.map((r) => (
+              <li key={r.memberId} className="py-2 flex flex-wrap items-center gap-3">
+                <span className="font-semibold">{r.name}</span>
+                <span className="text-(--color-muted)">{r.email}</span>
+                <span className="capitalize text-(--color-muted)">as {r.role}</span>
+                <form action={setMemberStatus} className="ml-auto flex gap-2">
+                  <input type="hidden" name="memberId" value={r.memberId} />
+                  <button name="status" value="enrolled" className="admin-btn">Approve</button>
+                  <button name="status" value="withdrawn" className="admin-btn-danger">Decline</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-5 2xl:grid-cols-[1fr_26rem] items-start">
+        <section className="glass rounded-xl overflow-x-auto">
+          <div className="px-5 py-3 border-b border-(--color-border) flex justify-between">
+            <h2 className="font-display text-lg font-semibold">Members</h2>
+            <span className="text-sm text-(--color-muted)">
+              {plural(roster.filter((r) => r.role === "student").length, "student")} · {plural(roster.filter((r) => r.role === "teacher").length, "teacher")}
+            </span>
+          </div>
+          <table className="admin-table">
+            <thead><tr><th>Name</th><th>Status</th><th>Role</th><th>Email</th><th className="text-right">Actions</th></tr></thead>
+            <tbody>
+              {roster.map((r) => (
+                <tr key={r.memberId}>
+                  <td className="font-semibold max-w-[14rem] truncate">{r.name}</td>
+                  <td><MemberStatus status={r.status} /></td>
+                  <td className="capitalize">{r.role}</td>
+                  <td className="max-w-[16rem] truncate"><a href={`mailto:${r.email}`} className="hover:text-(--color-cyan)">{r.email}</a></td>
+                  <td className="text-right">
+                    <div className="inline-flex gap-2">
+                      <form action={setMemberStatus} className="inline-flex gap-1">
+                        <input type="hidden" name="memberId" value={r.memberId} />
+                        <label htmlFor={`st-${r.memberId}`} className="sr-only">Status for {r.name}</label>
+                        <select id={`st-${r.memberId}`} name="status" defaultValue={r.status} className="admin-input !min-h-[34px] !py-1 w-32">
+                          {MEMBER_STATUSES.map((s) => <option key={s} value={s} className="capitalize">{s}</option>)}
+                        </select>
+                        <button className="admin-btn-ghost">Set</button>
+                      </form>
+                      <form action={removeMember}>
+                        <input type="hidden" name="memberId" value={r.memberId} />
+                        <button className="admin-btn-danger" aria-label={`Remove ${r.name}`}>Remove</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {roster.length === 0 && <tr><td colSpan={5} className="text-center text-(--color-muted) py-6">No members yet. Add them here, or share the Course Run ID {c.runCode} for self-registration.</td></tr>}
+            </tbody>
+          </table>
+          <form action={addMember} className="p-5 border-t border-(--color-border) grid gap-3 md:grid-cols-[1fr_1fr_9rem_auto] items-end">
+            <div>
+              <label htmlFor="m-email" className="admin-label">Email</label>
+              <input id="m-email" name="email" type="email" required className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="m-name" className="admin-label">Name (new accounts)</label>
+              <input id="m-name" name="name" className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="m-role" className="admin-label">As</label>
+              <select id="m-role" name="role" className="admin-input">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </div>
+            <button className="admin-btn">Add to class</button>
+          </form>
+        </section>
+
+        <section className="glass p-5">
+          <h2 className="font-display text-lg font-semibold">Class details</h2>
+          <form action={saveClass} className="mt-3 grid gap-3">
+            <div>
+              <label htmlFor="courseId" className="admin-label">Course</label>
+              <select id="courseId" name="courseId" defaultValue={c.courseId} className="admin-input">
+                {courseList.map((co) => <option key={co.id} value={co.id}>{co.title}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="title" className="admin-label">Class name</label>
+              <input id="title" name="title" defaultValue={c.title ?? ""} className="admin-input" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="startDate" className="admin-label">Start date</label>
+                <input id="startDate" name="startDate" type="date" defaultValue={c.startDate ?? ""} className="admin-input" />
+              </div>
+              <div>
+                <label htmlFor="endDate" className="admin-label">End date</label>
+                <input id="endDate" name="endDate" type="date" defaultValue={c.endDate ?? ""} className="admin-input" />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="schedule" className="admin-label">Schedule</label>
+              <input id="schedule" name="schedule" defaultValue={c.schedule ?? ""} className="admin-input" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="mode" className="admin-label">Mode</label>
+                <select id="mode" name="mode" defaultValue={c.mode} className="admin-input">
+                  <option value="online">Live online</option>
+                  <option value="physical">In person</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="status" className="admin-label">Status</label>
+                <select id="status" name="status" defaultValue={c.status} className="admin-input">
+                  {CLASS_STATUSES.map((s) => <option key={s} value={s} className="capitalize">{s}</option>)}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="meetingUrl" className="admin-label">Live class link</label>
+              <input id="meetingUrl" name="meetingUrl" type="url" defaultValue={c.meetingUrl ?? ""} placeholder="https://zoom.us/j/…" className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="venue" className="admin-label">Venue (in-person classes)</label>
+              <input id="venue" name="venue" defaultValue={c.venue ?? ""} className="admin-input" />
+            </div>
+            <button className="admin-btn">Save class</button>
+          </form>
+          <form action={deleteClass} className="mt-4 pt-4 border-t border-(--color-border) flex items-center justify-between gap-3">
+            <span className="text-sm text-(--color-muted)">Delete only a class created by mistake.</span>
+            <button className="admin-btn-danger">Delete class</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { syncAuthorized } from "@/lib/sync-auth";
 import { sql } from "drizzle-orm";
+import { ensureLmsTables } from "@/lib/ensure-lms-tables";
 
 /**
  * Idempotent schema migration runner. Re-applies the column/enum/table
@@ -111,6 +112,9 @@ export async function POST(req: Request) {
     END $$
   `);
   ran.push("lead_status: follow_up");
+
+  // LMS: multi-role users, classes, attendance, exams, sign-in codes
+  ran.push(...(await ensureLmsTables()));
 
   return NextResponse.json({ ok: true, ran });
 }

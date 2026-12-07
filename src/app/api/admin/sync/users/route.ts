@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { syncAuthorized } from "@/lib/sync-auth";
+import { ensureLmsTables } from "@/lib/ensure-lms-tables";
 
 /**
  * Sync admin users from local → remote.
@@ -16,6 +17,7 @@ const userSchema = z.object({
   email: z.string().email().max(255),
   name: z.string().min(1).max(255),
   role: z.enum(["admin", "editor"]).default("admin"),
+  roles: z.array(z.enum(["student", "teacher", "developer", "marketing", "admin"])).max(5).optional(),
   passwordHash: z.string().min(20).max(120), // bcrypt hashes are ~60 chars
 });
 
@@ -44,14 +46,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
+  await ensureLmsTables();
   let upserted = 0;
   for (const u of parsed.data.users) {
+    const roles = u.roles ?? (u.role === "admin" ? ["admin"] : ["marketing"]);
     await db
       .insert(users)
       .values({
         email: u.email,
         name: u.name,
         role: u.role,
+        roles,
         passwordHash: u.passwordHash,
       })
       .onConflictDoUpdate({
@@ -59,6 +64,7 @@ export async function POST(req: Request) {
         set: {
           name: u.name,
           role: u.role,
+          roles,
           passwordHash: u.passwordHash,
         },
       });

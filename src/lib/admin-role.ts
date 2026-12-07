@@ -1,109 +1,44 @@
 /**
- * Server-side helper to read the admin's role + email from the session JWT.
- * Mirrors admin-guard.ts: we decode the JWT directly with next-auth/jwt rather
- * than calling auth(), which has been flaky in our route handlers.
+ * Back-office (staff) session. Students and Teachers who are not also staff
+ * get null here, so every `isAdminRequest()` / `getAdminSession()` guard keeps
+ * them out of /admin and the admin APIs.
  *
- * Returns { role: "admin" | "editor" | "author", email } if a valid JWT is
- * present, else null. Treat null as "not signed in".
+ * `role` is the active staff view (from the role switcher); access checks
+ * should use `roles` via src/lib/roles.ts.
  */
-import { cookies } from "next/headers";
-import { getToken } from "next-auth/jwt";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionValue } from "@/lib/admin-session";
+import { getCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { canAccessAdminRoute, hasAnyRole, isStaff, STAFF_ROLES, type Role } from "@/lib/roles";
 
-export type AdminRole = "admin" | "editor" | "author";
+export type AdminRole = "developer" | "marketing" | "admin";
 
 export async function getAdminSession(): Promise<{
   role: AdminRole;
+  roles: Role[];
   email: string;
+  name: string;
   id: string;
 } | null> {
-  const jar = await cookies();
-
-  const custom = verifyAdminSessionValue(jar.get(ADMIN_COOKIE_NAME)?.value);
-  if (custom) {
-    const [user] = await db
-      .select({
-        id: users.id,
-        email: users.email,
-        role: users.role,
-      })
-      .from(users)
-      .where(eq(users.id, custom.userId))
-      .limit(1);
-    if (user && user.email === custom.email) {
-      return {
-        role: user.role,
-        email: user.email,
-        id: String(user.id),
-      };
-    }
-  }
-
-  const cookieHeader = jar
-    .getAll()
-    .map((c) => `${c.name}=${c.value}`)
-    .join("; ");
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) return null;
-  try {
-    const token = await getToken({
-      req: { headers: { cookie: cookieHeader } } as unknown as Request,
-      secret,
-      cookieName:
-        process.env.NODE_ENV === "production"
-          ? "__Secure-authjs.session-token"
-          : "authjs.session-token",
-    });
-    if (!token) return null;
-    const email = typeof token.email === "string" ? token.email : "";
-    const uid = typeof token.uid === "string" ? Number(token.uid) : NaN;
-    if (!email) return null;
-    const [user] = Number.isFinite(uid)
-      ? await db
-          .select({
-            id: users.id,
-            email: users.email,
-            role: users.role,
-          })
-          .from(users)
-          .where(eq(users.id, uid))
-          .limit(1)
-      : await db
-          .select({
-            id: users.id,
-            email: users.email,
-            role: users.role,
-          })
-          .from(users)
-          .where(eq(users.email, email))
-          .limit(1);
-    if (!user || user.email !== email) return null;
-    return {
-      role: user.role,
-      email: user.email,
-      id: String(user.id),
-    };
-  } catch {
-    return null;
-  }
+  const user = await getCurrentUser();
+  if (!user || !isStaff(user.roles)) return null;
+  const active =
+    user.activeRole && STAFF_ROLES.includes(user.activeRole)
+      ? (user.activeRole as AdminRole)
+      : (["admin", "developer", "marketing"] as const).find((r) => user.roles.includes(r))!;
+  return { role: active, roles: user.roles, email: user.email, name: user.name, id: String(user.id) };
 }
 
-export function canAccessRoute(role: AdminRole, pathname: string): boolean {
-  if (role === "admin") return true;
-  if (role === "editor") {
-    // Editor: same as admin except cannot manage users or credentials.
-    return !(
-      pathname.startsWith("/admin/users") ||
-      pathname.startsWith("/admin/settings/credentials")
-    );
-  }
-  // Author: only dashboard + own posts + media upload (for embedding images).
-  return (
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/posts") ||
-    pathname.startsWith("/admin/media")
-  );
+export function canAccessRoute(roles: readonly Role[], pathname: string): boolean {
+  return canAccessAdminRoute(roles, pathname);
+}
+
+/**
+ * Guard for admin pages and server actions (actions are callable directly, so
+ * each one must check again). Redirects when the user lacks every listed role.
+ */
+export async function requireStaff(roles: readonly Role[]) {
+  const session = await getAdminSession();
+  if (!session) redirect("/adminlogin");
+  if (!hasAnyRole(session.roles, roles)) redirect("/admin");
+  return session;
 }

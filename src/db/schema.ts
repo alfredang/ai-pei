@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 export const statusEnum = pgEnum("status", ["draft", "published", "archived"]);
 export const roleEnum = pgEnum("role", ["admin", "editor", "author"]);
@@ -30,7 +30,13 @@ export const users = pgTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: varchar("name", { length: 255 }).notNull(),
+  // Legacy single role, kept in step via legacyRoleFor(); `roles` is the source of truth.
   role: roleEnum("role").notNull().default("admin"),
+  // student | teacher | developer | marketing | admin — see src/lib/roles.ts
+  roles: text("roles").array().notNull().default(sql`'{}'::text[]`),
+  phone: varchar("phone", { length: 50 }),
+  active: boolean("active").notNull().default(true),
+  lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -152,6 +158,235 @@ export const courseModules = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("course_modules_course_idx").on(t.courseId)],
+);
+
+// ─── LMS ────────────────────────────────────────────────────────────────────
+// Course content (built by Developers) hangs off `courses`; a class is one run
+// of a course with its own Course Run ID, members, sessions and exams.
+
+export const courseLessons = pgTable(
+  "course_lessons",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 500 }).notNull(),
+    body: text("body"), // plain text / simple HTML notes
+    videoUrl: text("video_url"),
+    durationMinutes: integer("duration_minutes"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("course_lessons_course_idx").on(t.courseId)],
+);
+
+// audience: 'all' (students + teachers) | 'teacher' (teacher-only, e.g. lesson plan)
+export const courseMaterials = pgTable(
+  "course_materials",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 500 }).notNull(),
+    url: text("url").notNull(),
+    audience: varchar("audience", { length: 16 }).notNull().default("all"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("course_materials_course_idx").on(t.courseId)],
+);
+
+// status: scheduled | ongoing | completed | cancelled
+export const classes = pgTable(
+  "classes",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "restrict" }),
+    runCode: varchar("run_code", { length: 32 }).notNull(), // Course Run ID, e.g. C000123
+    title: varchar("title", { length: 500 }),
+    startDate: varchar("start_date", { length: 10 }), // YYYY-MM-DD
+    endDate: varchar("end_date", { length: 10 }),
+    schedule: varchar("schedule", { length: 255 }), // e.g. Mon, Wed, Fri 7–10 PM SGT
+    mode: varchar("mode", { length: 16 }).notNull().default("online"),
+    meetingUrl: text("meeting_url"),
+    venue: varchar("venue", { length: 255 }),
+    status: varchar("status", { length: 16 }).notNull().default("scheduled"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("classes_run_code_uq").on(t.runCode), index("classes_course_idx").on(t.courseId)],
+);
+
+// role: student | teacher ; status: enrolled | pending | withdrawn | completed
+export const classMembers = pgTable(
+  "class_members",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 16 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("enrolled"),
+    joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("class_members_uq").on(t.classId, t.userId, t.role),
+    index("class_members_user_idx").on(t.userId),
+  ],
+);
+
+export const classSessions = pgTable(
+  "class_sessions",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    sessionDate: varchar("session_date", { length: 10 }).notNull(), // YYYY-MM-DD
+    startTime: varchar("start_time", { length: 5 }), // HH:MM SGT
+    endTime: varchar("end_time", { length: 5 }),
+    title: varchar("title", { length: 255 }),
+  },
+  (t) => [index("class_sessions_class_idx").on(t.classId)],
+);
+
+// status: present | absent | late | excused
+export const attendance = pgTable(
+  "attendance",
+  {
+    id: serial("id").primaryKey(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => classSessions.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull(),
+    markedById: integer("marked_by_id").references(() => users.id, { onDelete: "set null" }),
+    markedAt: timestamp("marked_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("attendance_uq").on(t.sessionId, t.userId)],
+);
+
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    authorId: integer("author_id").references(() => users.id, { onDelete: "set null" }),
+    title: varchar("title", { length: 255 }).notNull(),
+    body: text("body").notNull(),
+    linkUrl: text("link_url"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("announcements_class_idx").on(t.classId)],
+);
+
+// An exam belongs to a course (written by a Developer) and is opened per class
+// by the Teacher. status: draft | published
+export const exams = pgTable(
+  "exams",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 500 }).notNull(),
+    instructions: text("instructions"),
+    durationMinutes: integer("duration_minutes"),
+    passMark: integer("pass_mark").notNull().default(50), // percent of total marks
+    status: varchar("status", { length: 16 }).notNull().default("draft"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [index("exams_course_idx").on(t.courseId)],
+);
+
+// kind: mcq | short. `answer` is the MCQ option index (as text) or a model
+// answer for short questions — never sent to students.
+export const examQuestions = pgTable(
+  "exam_questions",
+  {
+    id: serial("id").primaryKey(),
+    examId: integer("exam_id")
+      .notNull()
+      .references(() => exams.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 16 }).notNull().default("mcq"),
+    prompt: text("prompt").notNull(),
+    options: jsonb("options").$type<string[]>().notNull().default([]),
+    answer: text("answer"),
+    marks: integer("marks").notNull().default(1),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("exam_questions_exam_idx").on(t.examId)],
+);
+
+// Which exams are open in which class (the Teacher opens/closes them).
+export const classExams = pgTable(
+  "class_exams",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    examId: integer("exam_id")
+      .notNull()
+      .references(() => exams.id, { onDelete: "cascade" }),
+    isOpen: boolean("is_open").notNull().default(false),
+    openedAt: timestamp("opened_at"),
+  },
+  (t) => [uniqueIndex("class_exams_uq").on(t.classId, t.examId)],
+);
+
+// result: C (competent) | NYC (not yet competent) | null until graded
+export const examSubmissions = pgTable(
+  "exam_submissions",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    examId: integer("exam_id")
+      .notNull()
+      .references(() => exams.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").$type<Record<string, string>>().notNull().default({}),
+    autoScore: integer("auto_score"),
+    score: integer("score"),
+    totalMarks: integer("total_marks"),
+    result: varchar("result", { length: 8 }),
+    feedback: text("feedback"),
+    submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+    gradedById: integer("graded_by_id").references(() => users.id, { onDelete: "set null" }),
+    gradedAt: timestamp("graded_at"),
+  },
+  (t) => [uniqueIndex("exam_submissions_uq").on(t.classId, t.examId, t.userId)],
+);
+
+// One-time sign-in codes. `purpose` is login | register; a register code
+// carries the pending registration in `payload` until the code is confirmed.
+export const loginCodes = pgTable(
+  "login_codes",
+  {
+    id: serial("id").primaryKey(),
+    email: varchar("email", { length: 255 }).notNull(),
+    codeHash: varchar("code_hash", { length: 128 }).notNull(),
+    purpose: varchar("purpose", { length: 16 }).notNull().default("login"),
+    payload: jsonb("payload"),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at").notNull(),
+    usedAt: timestamp("used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("login_codes_email_idx").on(t.email, t.purpose)],
 );
 
 export const menus = pgTable("menus", {

@@ -27,7 +27,7 @@ export const authConfig: NextAuthConfig = {
       },
     },
   },
-  pages: { signIn: "/admin/login" },
+  pages: { signIn: "/adminlogin", error: "/adminlogin" },
   providers: [],
   callbacks: {
     async jwt({ token, user }) {

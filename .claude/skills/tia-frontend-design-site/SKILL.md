@@ -75,6 +75,8 @@ Fonts are loaded once in [layout.tsx](../../../src/app/layout.tsx) with `next/fo
 | `Container` | `src/components/layout/Container.tsx` | Page width. Defaults to `wide` (1600px) |
 | `Emph`, `KeywordFaqSection` | `src/components/sections/KeywordContent.tsx` | Bold SEO keywords and FAQ with schema |
 | `PostCover` | `src/components/blog/PostCover.tsx` | Every blog image |
+| `.portal-login*`, `.portal-*`, `.status-text`, `.admin-*`, `.role-switch-*` | `globals.css`, inside `@layer components` | Sign-in pages, the `/lms` portal, admin controls, the "View as" switcher |
+| `PortalLogin`, `PortalHeader`, `RoleSwitcher`, `StatusText` | `src/components/portal/` | The two sign-in pages, the LMS header, role switching, coloured status text in place of chips |
 
 The homepage runs in this order in [page.tsx](../../../src/app/page.tsx): `HomeHero`, `ValueProps`, `Programs`, `WhyChooseInstitute`, `CareersOutcomes`, `AdmissionsSection`, `ContactForm enquiry`, `FeaturedPosts`, `FaqSection`.
 
@@ -113,7 +115,14 @@ Show learners studying **online from their home country**, not arriving in Singa
 
 - **Navbar:** [Navbar.tsx](../../../src/components/layout/Navbar.tsx) and `MobileMenu.tsx`. Items come from the DB, with `FALLBACK` in the file. Renaming an item means changing the DB row, `FALLBACK` and `scripts/reset-header-menu.ts`.
 - **Footer:** [Footer.tsx](../../../src/components/layout/Footer.tsx). Compact three columns, with contact details from settings and a DB-driven menu. The Powered by credit is already there.
-- **Chat widget:** [WhatsAppWidget.tsx](../../../src/components/ui/WhatsAppWidget.tsx), using `/images/chat-avatar.svg`, the female course assistant with a headset and a WhatsApp badge. Hidden on `/admin`.
+- **Chat widget:** [WhatsAppWidget.tsx](../../../src/components/ui/WhatsAppWidget.tsx), using `/images/chat-avatar.svg`, the female course assistant with a headset and a WhatsApp badge. Hidden on `/admin`, `/lms`, `/learnerlogin` and `/adminlogin`.
+
+## Sign-in pages and LMS portal
+
+- **Sign-in** (`/learnerlogin`, `/adminlogin`, modelled on tertiarycourses.com.sg): full-screen split, no Navbar. A dark welcome panel on the left (learner: registration card with Course Run ID; staff: feature list) and the light sign-in card on the right: email code first, "Login with password instead", Google only on `/adminlogin`. On screens under 1024px the sign-in card comes first and carries the logo; the welcome panel's own logo is hidden there.
+- **Portal** (`/lms`): light, like the public site, with `PortalHeader`; the "Next live session" panel is the one dark scope. Status is coloured text with a symbol (`StatusText`), never a chip.
+- **CSS layering:** portal and admin component classes live in `@layer components` in `globals.css`. Unlayered CSS beats every Tailwind utility in Tailwind 4, so a class like `.admin-input { width: 100% }` outside the layer silently defeats `w-32` or `md:hidden` on the same element. Add new component classes inside that layer.
+- **Counts and dates:** use `plural()` from `src/lib/lms.ts` ("1 lesson"), and write dates as "7 Dec 2026", never `07/12/2026`, as learners come from many countries.
 
 ## Site exceptions
 

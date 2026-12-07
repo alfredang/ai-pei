@@ -19,7 +19,12 @@ import {
   HiArrowRightOnRectangle,
   HiChevronDoubleLeft,
   HiChevronDoubleRight,
+  HiCalendarDays,
+  HiClipboardDocumentCheck,
+  HiArrowTopRightOnSquare,
 } from "react-icons/hi2";
+import { RoleSwitcher } from "@/components/portal/RoleSwitcher";
+import { canUsePortal, ROLE_LABELS, type Role } from "@/lib/roles";
 
 const ICONS = {
   dashboard: HiSquares2X2,
@@ -34,6 +39,8 @@ const ICONS = {
   affiliates: HiLink,
   settings: HiCog6Tooth,
   users: HiUsers,
+  classes: HiCalendarDays,
+  exams: HiClipboardDocumentCheck,
 } as const;
 type IconKey = keyof typeof ICONS;
 
@@ -45,12 +52,14 @@ export function SidebarShell({
   brand,
   email,
   role,
+  roles,
   items,
   signOutAction,
 }: {
   brand: Brand;
   email: string;
-  role: string;
+  role: Role;
+  roles: Role[];
   items: NavItem[];
   signOutAction: () => Promise<void>;
 }) {
@@ -115,7 +124,7 @@ export function SidebarShell({
                 {brand.shortName}
               </div>
               <div className="text-[10px] text-white/45 font-mono uppercase truncate">
-                {role || email}
+                {ROLE_LABELS[role] ?? email}
               </div>
             </div>
           )}
@@ -156,6 +165,23 @@ export function SidebarShell({
         })}
       </nav>
 
+      {!collapsed && roles.length > 1 && (
+        <div className="sidebar-role px-2 mb-2">
+          <RoleSwitcher roles={roles} active={role} />
+        </div>
+      )}
+      {!collapsed && canUsePortal(roles) && (
+        <Link
+          href="/lms"
+          className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/85 transition"
+        >
+          <HiArrowTopRightOnSquare className="w-4 h-4 text-white/60 shrink-0" />
+          LMS class portal
+        </Link>
+      )}
+      <div className="px-3 pb-1 text-xs text-white/55 truncate" title={email}>
+        {!collapsed && email}
+      </div>
       <form action={signOutAction}>
         <button
           type="submit"

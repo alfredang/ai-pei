@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { ADMIN_COOKIE_NAME } from "@/lib/admin-session";
+import { endSession } from "@/lib/session";
 
 export async function POST() {
-  const jar = await cookies();
-  jar.delete(ADMIN_COOKIE_NAME);
+  await endSession();
   return NextResponse.json({ ok: true });
 }

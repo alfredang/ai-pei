@@ -29,6 +29,9 @@ const OWN_ROUTES = new Set([
   "/advanced-certificate-in-ai-security-analyst",
   "/advanced-certificate-in-artificial-intelligence",
   "/advanced-certificate-in-blockchain",
+  "/adminlogin",
+  "/learnerlogin",
+  "/lms",
   "/ai-agent-deployment",
   "/ai-chatbot-portfolio",
   "/ai-solutions",
@@ -52,7 +55,25 @@ const OWN_ROUTES = new Set([
 ]);
 
 // Route namespaces owned by this site (CMS pages, posts, courses, edtools).
-const OWN_PREFIXES = ["/blog/", "/courses/", "/edtools/"];
+const OWN_PREFIXES = ["/blog/", "/courses/", "/edtools/", "/lms/"];
+
+// The LMS portal and the two sign-in pages live on bare paths (no .html), like
+// /admin, because they are app screens rather than SEO pages.
+// "/admin" or "/admin/…" only: a bare startsWith("/admin") would also catch
+// "/adminlogin" and bounce the sign-in page to itself.
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function isAppPath(pathname: string): boolean {
+  return (
+    isAdminPath(pathname) ||
+    pathname === "/lms" ||
+    pathname.startsWith("/lms/") ||
+    pathname === "/learnerlogin" ||
+    pathname === "/adminlogin"
+  );
+}
 
 // The old Magento theme rendered Material-Icons ligatures as text, so Google
 // crawled many URLs with private-use codepoints (U+E000-U+F8FF) glued onto the
@@ -100,7 +121,7 @@ export default function middleware(req: NextRequest) {
   }
 
   const isPublicPageRequest =
-    !pathname.startsWith("/admin") &&
+    !isAppPath(pathname) &&
     !pathname.startsWith("/api") &&
     !pathname.startsWith("/_next") &&
     pathname !== "/robots.txt" &&
@@ -131,7 +152,7 @@ export default function middleware(req: NextRequest) {
   }
 
   const canRewriteHtml =
-    !pathname.startsWith("/admin") &&
+    !isAppPath(pathname) &&
     !pathname.startsWith("/api") &&
     !pathname.startsWith("/_next") &&
     (pathname === "/index.html" || pathname.endsWith(".html"));
@@ -156,7 +177,15 @@ export default function middleware(req: NextRequest) {
   const passthrough = () =>
     NextResponse.next({ request: { headers: requestHeaders } });
 
-  if (!pathname.startsWith("/admin") || pathname === "/admin/login") {
+  // The old staff sign-in URL moved to /adminlogin (as on tertiarycourses.com.sg).
+  if (pathname === "/admin/login") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/adminlogin";
+    return NextResponse.redirect(url, 301);
+  }
+
+  const isLms = pathname === "/lms" || pathname.startsWith("/lms/");
+  if (!isAdminPath(pathname) && !isLms) {
     return passthrough();
   }
   const hasSession = SESSION_COOKIE_NAMES.some(
@@ -165,15 +194,22 @@ export default function middleware(req: NextRequest) {
   if (hasSession) {
     return passthrough();
   }
+  if (isLms) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/learnerlogin";
+    url.search = "";
+    url.searchParams.set("next", `${pathname}${req.nextUrl.search}`);
+    return NextResponse.redirect(url);
+  }
   // Diagnostic: list every cookie name the request DID send so we can spot
   // whether the session cookie was renamed, dropped, or simply never issued.
   // Logs to the Next dev server console — does not leak to the browser.
   const cookieNames = req.cookies.getAll().map((c) => c.name);
   console.warn(
-    `[middleware] bouncing → /admin/login (path=${pathname}) — cookies present: [${cookieNames.join(", ") || "(none)"}]`,
+    `[middleware] bouncing → /adminlogin (path=${pathname}) — cookies present: [${cookieNames.join(", ") || "(none)"}]`,
   );
   const url = req.nextUrl.clone();
-  url.pathname = "/admin/login";
+  url.pathname = "/adminlogin";
   url.searchParams.set("from", pathname);
   return NextResponse.redirect(url);
 }

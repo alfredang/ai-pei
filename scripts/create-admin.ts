@@ -16,12 +16,12 @@ async function main() {
   const passwordHash = await bcrypt.hash(password, 10);
   const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing) {
-    await db.update(users).set({ passwordHash, name, role: "admin" }).where(eq(users.email, email));
+    await db.update(users).set({ passwordHash, name, role: "admin", roles: ["admin"] }).where(eq(users.email, email));
     console.log(`Updated existing user id=${existing.id} email=${email} (password reset, role=admin)`);
   } else {
     const [created] = await db
       .insert(users)
-      .values({ email, passwordHash, name, role: "admin" })
+      .values({ email, passwordHash, name, role: "admin", roles: ["admin"] })
       .returning({ id: users.id });
     console.log(`Created admin user id=${created.id} email=${email}`);
   }

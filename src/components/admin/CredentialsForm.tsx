@@ -17,7 +17,9 @@ type Key =
   | "r2_public_url"
   | "r2_endpoint"
   | "turnstile_site_key"
-  | "turnstile_secret";
+  | "turnstile_secret"
+  | "google_oauth_client_id"
+  | "google_oauth_client_secret";
 
 type Group = { title: string; description?: string; keys: Key[] };
 
@@ -101,6 +103,16 @@ const FIELDS: Record<
     hint: "Server-side key for verifying tokens. Shown once when the widget is created.",
     placeholder: "0x4AAAAAAA…",
   },
+  google_oauth_client_id: {
+    label: "Google sign-in — OAuth Client ID",
+    hint: "Google Cloud → APIs & Services → Credentials → OAuth client (Web application). Authorised redirect URI: https://www.tertiaryinfotech.edu.sg/api/auth/callback/google",
+    placeholder: "1234567890-abc….apps.googleusercontent.com",
+  },
+  google_oauth_client_secret: {
+    label: "Google sign-in — OAuth Client Secret",
+    hint: "The client secret of the same OAuth client.",
+    placeholder: "GOCSPX-…",
+  },
 };
 
 const GROUPS: Group[] = [
@@ -133,6 +145,12 @@ const GROUPS: Group[] = [
     description:
       "Invisible CAPTCHA on public lead forms. Leave blank to disable verification (forms still work).",
     keys: ["turnstile_site_key", "turnstile_secret"],
+  },
+  {
+    title: "Google sign-in (staff portal)",
+    description:
+      "Shows “Sign in with Google” on /adminlogin. Only emails that already have a staff account can sign in.",
+    keys: ["google_oauth_client_id", "google_oauth_client_secret"],
   },
 ];
 

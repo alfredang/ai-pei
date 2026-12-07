@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminRequest } from "@/lib/admin-guard";
+import { hasStaffRole } from "@/lib/admin-guard";
 import {
   getCredential,
   getCredentialSource,
@@ -25,6 +25,8 @@ const ALLOWED: CredentialKey[] = [
   "r2_endpoint",
   "turnstile_site_key",
   "turnstile_secret",
+  "google_oauth_client_id",
+  "google_oauth_client_secret",
 ];
 
 const payloadSchema = z.record(z.string(), z.string().min(1).max(2000));
@@ -44,7 +46,7 @@ function normalizeCredential(raw: string): string {
 
 /** GET ?key=<credential>&reveal=1 → returns decrypted value. Admin-only. */
 export async function GET(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const url = new URL(req.url);
@@ -58,7 +60,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -90,7 +92,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const key = new URL(req.url).searchParams.get("key") as CredentialKey | null;

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/admin-role";
 import { db } from "@/db";
 import { courses, courseModules } from "@/db/schema";
 import { asc, eq } from "drizzle-orm";
@@ -62,6 +63,7 @@ export default async function EditCourse({
 
   async function save(data: CourseFormData): Promise<{ slug: string }> {
     "use server";
+    await requireStaff(["developer", "admin"]);
     const base = slugify(data.slug || data.title) || "course";
     const slug = await freeCourseSlug(base, data.id);
     const wasPublished = c.status === "published";
