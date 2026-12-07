@@ -91,6 +91,7 @@ const STAFF_FEATURES = [
 function StaffWelcome() {
   return (
     <div className="relative">
+      <p className="portal-kicker mb-3">Staff portal</p>
       <h1 className="font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-bold leading-tight">
         Welcome to the <span className="gradient-text">staff portal</span>
       </h1>
@@ -116,6 +117,7 @@ function LearnerWelcome({ initialRunCode, initialEmail }: { initialRunCode: stri
   return (
     <div className="relative grid gap-6 xl:grid-cols-[1fr_15rem] items-start">
       <div>
+        <p className="portal-kicker mb-3">Learning management system</p>
         <h1 className="font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-bold leading-tight">
           Your <span className="gradient-text">live online classes</span>, in one place
         </h1>
@@ -302,6 +304,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
 
   return (
     <div className="w-full max-w-md">
+      <p className="portal-kicker mb-2">Welcome back</p>
       <h2 className="font-display text-[clamp(1.5rem,2.2vw,2rem)] font-bold">
         {isAdmin ? "Sign in to the staff portal" : "Sign in to the LMS"}
       </h2>
@@ -329,7 +332,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
             <input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Enter your email address" className="portal-input" />
           </Field>
           {error && <p role="alert" className="portal-error">{error}</p>}
-          <button type="submit" disabled={busy} className="portal-btn">{busy ? "Sending…" : "Send code"}</button>
+          <button type="submit" disabled={busy} className="portal-btn">{busy ? "Sending…" : "Send OTP"}</button>
         </form>
       )}
 

@@ -862,6 +862,15 @@ body::before {
 /* LMS portal, sign-in pages and admin controls. In a layer so Tailwind utilities
    on the same element (md:hidden, w-32, !min-h-…) win over these defaults. */
 @layer components {
+  /* Small caps label above sign-in headings ("Staff portal", "Welcome back"). */
+  .portal-kicker {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-cyan);
+  }
+
   /* ─── Role switcher ("View as") — shared by /admin (dark) and /lms (light) ─── */
   .role-switch-trigger {
     display: inline-flex;
