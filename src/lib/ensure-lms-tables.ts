@@ -22,6 +22,11 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS id_type varchar(16)`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS id_number varchar(32)`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS nationality varchar(64)`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_url text`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title varchar(120)`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS secondary_email varchar(255)`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS linkedin_url text`);
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text`);
 
   // One-time backfill from the legacy single role (admin → admin,
   // editor/author → marketing). Guarded by a settings flag so a user whose

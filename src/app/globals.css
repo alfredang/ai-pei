@@ -1055,6 +1055,8 @@ body:has([data-ui="backend"])::before { display: none; }
   .role-switch-option[aria-selected="true"] { color: var(--color-cyan); font-weight: 600; }
   .sidebar-role .role-switch-menu { left: 0; right: 0; bottom: 100%; margin-bottom: 0.35rem; }
   .sidebar-role .role-switch-trigger { width: 100%; }
+  .profile-role .role-switch-menu { left: 0; right: auto; }
+  .profile-role .relative { display: inline-block; }
 
   /* ─── Sign-in pages (/learnerlogin, /adminlogin) ──────────────────────────
      Two columns that fill the window under the navbar: a dark matrix-green

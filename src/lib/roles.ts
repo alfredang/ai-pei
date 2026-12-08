@@ -125,6 +125,7 @@ export function canAccessAdminRoute(roles: readonly Role[], pathname: string): b
   if (roles.includes("admin")) return true;
   if (!isStaff(roles)) return false;
   if (pathname === "/admin" || pathname === "/admin/") return true;
+  if (pathname.startsWith("/admin/profile")) return true; // everyone edits their own profile
   if (roles.includes("principal") && PRINCIPAL_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) return false;
   if (roles.includes("developer") && DEVELOPER_PREFIXES.some((p) => pathname.startsWith(p))) return true;

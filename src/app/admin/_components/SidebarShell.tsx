@@ -23,6 +23,7 @@ import {
   HiClipboardDocumentCheck,
   HiClipboardDocumentList,
   HiArrowTopRightOnSquare,
+  HiUserCircle,
   HiMegaphone,
   HiBuildingOffice2,
 } from "react-icons/hi2";
@@ -190,9 +191,19 @@ export function SidebarShell({
         </Link>
       )}
       {!collapsed && <ThemeSwitcher initial={theme} className="mx-3 mb-2" />}
-      <div className="px-3 pb-1 text-xs text-white/55 truncate" title={email}>
-        {!collapsed && email}
-      </div>
+      <Link
+        href="/admin/profile"
+        title={collapsed ? "My Profile" : email}
+        className={`flex items-center ${collapsed ? "justify-center" : "gap-3"} px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/85 transition min-w-0`}
+      >
+        <HiUserCircle className="w-4 h-4 text-white/60 shrink-0" />
+        {!collapsed && (
+          <span className="min-w-0">
+            <span className="block">My Profile</span>
+            <span className="block text-xs text-white/55 truncate">{email}</span>
+          </span>
+        )}
+      </Link>
       <form action={signOutAction}>
         <button
           type="submit"

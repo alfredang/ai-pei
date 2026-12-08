@@ -39,6 +39,12 @@ export const users = pgTable("users", {
   idType: varchar("id_type", { length: 16 }), // nric | fin | passport
   idNumber: varchar("id_number", { length: 32 }),
   nationality: varchar("nationality", { length: 64 }),
+  // My Profile (edited by the person themself)
+  photoUrl: text("photo_url"),
+  jobTitle: varchar("job_title", { length: 120 }),
+  secondaryEmail: varchar("secondary_email", { length: 255 }),
+  linkedinUrl: text("linkedin_url"),
+  bio: text("bio"),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
