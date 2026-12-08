@@ -4,10 +4,12 @@ import { asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { slugify } from "@/lib/slugify";
 import { TagsAdminTable } from "@/components/admin/TagsAdminTable";
+import { requireStaff } from "@/lib/admin-role";
 
 export const dynamic = "force-dynamic";
 
 export default async function TagsAdmin() {
+  await requireStaff(["admin", "marketing"]);
   const [list, counts] = await Promise.all([
     db.select().from(tags).orderBy(asc(tags.name)),
     db
@@ -25,6 +27,7 @@ export default async function TagsAdmin() {
 
   async function add(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     const name = String(formData.get("name") ?? "").trim();
     if (!name) return;
     await db.insert(tags).values({ name, slug: slugify(name) }).onConflictDoNothing();
@@ -32,6 +35,7 @@ export default async function TagsAdmin() {
   }
   async function remove(id: number) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     if (!id) return;
     await db.delete(tags).where(eq(tags.id, id));
     revalidatePath("/admin/tags");

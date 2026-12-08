@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { attendance, attendanceSignatures } from "@/db/schema";
 import { formatDate, getClassForUser, requirePortalUser } from "@/lib/lms";
@@ -53,18 +53,23 @@ export default async function CheckInPage({
     if (!image) redirect(`${path}?err=signature`);
     await db
       .insert(attendanceSignatures)
-      .values({ sessionId: s.id, userId: me.id, signerRole: role, image })
+      .values({ sessionId: s.id, userId: me.id, signerRole: role, image, signerName: me.name, capturedById: me.id })
       .onConflictDoUpdate({
         target: [attendanceSignatures.sessionId, attendanceSignatures.userId, attendanceSignatures.signerRole],
-        set: { image, signedAt: new Date() },
+        set: { image, signedAt: new Date(), signerName: me.name, capturedById: me.id },
       });
     if (role === "student") {
       const win = checkInWindow(s)!;
-      // A mark the teacher already made stands; check-in never overwrites it.
+      // A present or late mark stands. A student who was marked absent or
+      // excused and then signs in is here, so the mark follows the check-in.
       await db
         .insert(attendance)
         .values({ sessionId: s.id, userId: me.id, status: win.status, method: "qr", markedById: me.id })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [attendance.sessionId, attendance.userId],
+          set: { status: win.status, method: "qr", reason: null, markedById: me.id, markedAt: new Date() },
+          setWhere: inArray(attendance.status, ["absent", "excused"]),
+        });
     }
     redirect(`${path}?done=1`);
   }
@@ -120,6 +125,11 @@ export default async function CheckInPage({
             <dt className="text-(--color-muted)">Time (SGT)</dt>
             <dd>{session.startTime ? `${session.startTime}–${session.endTime ?? ""}` : "All day"}</dd>
           </dl>
+          <p className="text-sm text-(--color-muted)">
+            {signerRole === "teacher"
+              ? "By signing, I confirm that I am conducting this session."
+              : "By signing, I confirm that I am attending this session myself."}
+          </p>
           {existing && (
             <p className="text-sm status-text status-ok">
               Already signed at {existing.signedAt.toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Singapore" })}. Signing again replaces it.

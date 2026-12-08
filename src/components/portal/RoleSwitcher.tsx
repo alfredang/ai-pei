@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HiCheck, HiChevronDown } from "react-icons/hi2";
+import { HiCheck, HiChevronDown, HiEye } from "react-icons/hi2";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
 
 /**
@@ -12,10 +12,13 @@ export function RoleSwitcher({
   roles,
   active,
   compact = false,
+  pill = false,
 }: {
   roles: Role[];
   active: Role | null;
   compact?: boolean;
+  /** The top-bar look: a rounded pill with an eye icon. */
+  pill?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<Role | null>(null);
@@ -65,11 +68,12 @@ export function RoleSwitcher({
         aria-haspopup="listbox"
         aria-expanded={open}
         title="View as"
-        className="role-switch-trigger"
+        className={pill ? "role-switch-trigger view-as-pill" : "role-switch-trigger"}
       >
-        {!compact && <span className="role-switch-label">View as</span>}
+        {pill && <HiEye className="w-4 h-4" aria-hidden />}
+        {!compact && <span className={pill ? "role-switch-label hidden md:inline" : "role-switch-label"}>{pill ? "View As:" : "View as"}</span>}
         <span className="font-semibold">{active ? ROLE_LABELS[active] : "Choose"}</span>
-        <HiChevronDown className="w-4 h-4" aria-hidden />
+        <HiChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
         <ul role="listbox" aria-label="View as" className="role-switch-menu">

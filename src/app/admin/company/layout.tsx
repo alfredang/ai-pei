@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin-role";
 
-// Company Settings: the Principal edits their own details (the first tab);
-// every other tab is for Admins only.
+// Company Settings: the Principal edits their own details and the board
+// members and minutes (the first three tabs); every other tab is for Admins only.
 const tabs = [
   { href: "/admin/company", label: "Principal" },
+  { href: "/admin/company/boards", label: "Board Members" },
+  { href: "/admin/company/minutes", label: "Board Minutes" },
   { href: "/admin/company/integrations", label: "Integrations" },
   { href: "/admin/company/email-templates", label: "Email Templates" },
   { href: "/admin/settings/company", label: "Company Details ↗" },
@@ -13,16 +15,16 @@ const tabs = [
 
 export default async function CompanyLayout({ children }: { children: React.ReactNode }) {
   const session = await requireStaff(["admin", "principal"]);
-  const shown = session.roles.includes("admin") ? tabs : tabs.slice(0, 1);
+  const shown = session.roles.includes("admin") ? tabs : tabs.slice(0, 3);
   return (
     <div>
-      <div className="mb-8">
+      <div className="mb-8 print:hidden">
         <h1 className="text-3xl font-bold font-display">Company Settings</h1>
         <p className="text-sm text-(--color-muted) mt-1">
           The academy&apos;s Principal, connected services and the emails the system sends.
         </p>
       </div>
-      <nav className="flex flex-wrap gap-1 border-b border-white/10 mb-8 -mx-8 px-8">
+      <nav className="flex flex-wrap gap-1 border-b border-white/10 mb-8 -mx-8 px-8 print:hidden">
         {shown.map((t) => (
           <Link
             key={t.href}

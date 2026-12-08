@@ -65,6 +65,7 @@ export default async function EditPost({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireStaff(["admin", "marketing"]);
   const { id } = await params;
   const postId = Number(id);
   if (!Number.isFinite(postId)) notFound();

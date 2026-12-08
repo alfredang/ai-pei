@@ -5,7 +5,7 @@
  */
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminRequest } from "@/lib/admin-guard";
+import { hasStaffRole } from "@/lib/admin-guard";
 import { getR2Config } from "@/lib/r2";
 import { renderAndUploadCover } from "@/lib/post-cover";
 
@@ -16,7 +16,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin", "marketing"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const parsed = schema.safeParse(await req.json().catch(() => null));

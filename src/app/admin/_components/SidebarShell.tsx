@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   HiSquares2X2,
@@ -16,21 +16,18 @@ import {
   HiLink,
   HiCog6Tooth,
   HiUsers,
-  HiArrowRightOnRectangle,
   HiChevronDoubleLeft,
   HiChevronDoubleRight,
   HiCalendarDays,
   HiClipboardDocumentCheck,
   HiClipboardDocumentList,
-  HiArrowTopRightOnSquare,
-  HiUserCircle,
   HiMegaphone,
   HiBuildingOffice2,
+  HiPencilSquare,
+  HiUserGroup,
+  HiDocumentCheck,
+  HiFingerPrint,
 } from "react-icons/hi2";
-import { RoleSwitcher } from "@/components/portal/RoleSwitcher";
-import { ThemeSwitcher } from "@/components/portal/ThemeSwitcher";
-import type { ThemePref } from "@/lib/ui-theme";
-import { canUsePortal, ROLE_LABELS, type Role } from "@/lib/roles";
 
 const ICONS = {
   dashboard: HiSquares2X2,
@@ -50,30 +47,18 @@ const ICONS = {
   exams: HiClipboardDocumentCheck,
   marketing: HiMegaphone,
   company: HiBuildingOffice2,
+  attendance: HiFingerPrint,
+  grading: HiPencilSquare,
+  boards: HiUserGroup,
+  minutes: HiDocumentCheck,
 } as const;
 type IconKey = keyof typeof ICONS;
 
-export type NavItem = { href: string; label: string; icon: IconKey };
+export type NavItem = { group: string; href: string; label: string; icon: IconKey };
 
-type Brand = { shortName: string; logoUrl: string | null };
-
-export function SidebarShell({
-  brand,
-  email,
-  role,
-  roles,
-  items,
-  theme,
-  signOutAction,
-}: {
-  brand: Brand;
-  email: string;
-  role: Role;
-  roles: Role[];
-  items: NavItem[];
-  theme: ThemePref;
-  signOutAction: () => Promise<void>;
-}) {
+/** The staff menu, under the top bar. Collapses to an icon rail. */
+export function SidebarShell({ items, version }: { items: NavItem[]; version: string }) {
+  const pathname = usePathname();
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -95,127 +80,62 @@ export function SidebarShell({
     });
   }
 
-  const initials = (brand.shortName || "TI")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
+  // The longest matching link is the current one (Board Minutes, not Company Settings).
+  const activeHref = items
+    .filter(({ href }) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`)))
+    .sort((a, z) => z.href.length - a.href.length)[0]?.href;
+  const groups = items.reduce<{ name: string; items: NavItem[] }[]>((acc, it) => {
+    const last = acc[acc.length - 1];
+    if (last && last.name === it.group) last.items.push(it);
+    else acc.push({ name: it.group, items: [it] });
+    return acc;
+  }, []);
 
   return (
     <aside
       className={`${
-        collapsed ? "w-16" : "w-64"
-      } shrink-0 bg-(--color-bg-elevated) border-r border-(--color-border) min-h-screen p-3 flex flex-col transition-[width] duration-200`}
+        collapsed ? "w-14" : "w-64"
+      } bo-sidebar shrink-0 hidden md:flex flex-col transition-[width] duration-200 print:hidden`}
       // Avoid hydration mismatch flicker: keep server-rendered width until hydrated.
       style={!hydrated ? { width: "16rem" } : undefined}
     >
-      <div className="flex items-center justify-between mb-6 px-2">
-        <Link
-          href="/admin"
-          className="flex items-center gap-2 min-w-0"
-          title={brand.shortName}
-        >
-          {brand.logoUrl ? (
-            <Image
-              src={brand.logoUrl}
-              alt={brand.shortName}
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-md object-cover shrink-0"
-            />
-          ) : (
-            <span className="w-8 h-8 shrink-0 rounded-md bg-gradient-to-br from-(--color-purple) to-(--color-cyan) shadow-[var(--shadow-glow-cyan)] grid place-items-center text-xs font-mono font-bold">
-              {initials || "TI"}
-            </span>
-          )}
-          {!collapsed && (
-            <div className="min-w-0">
-              <div className="font-display font-bold leading-tight truncate text-sm">
-                {brand.shortName}
-              </div>
-              <div className="text-[10px] text-white/45 font-mono uppercase truncate">
-                {ROLE_LABELS[role] ?? email}
-              </div>
-            </div>
-          )}
-        </Link>
+      <div className={`flex ${collapsed ? "justify-center" : "justify-end"} border-b border-(--color-border) p-2`}>
         <button
           type="button"
           onClick={toggle}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
           title={collapsed ? "Expand" : "Collapse"}
-          className={`${
-            collapsed ? "ml-0 mt-2" : "ml-2"
-          } shrink-0 p-1.5 rounded-md text-white/60 hover:text-white hover:bg-white/5 transition`}
+          className="portal-icon-btn w-9! h-9!"
         >
-          {collapsed ? (
-            <HiChevronDoubleRight className="w-4 h-4" />
-          ) : (
-            <HiChevronDoubleLeft className="w-4 h-4" />
-          )}
+          {collapsed ? <HiChevronDoubleRight className="w-4 h-4" /> : <HiChevronDoubleLeft className="w-4 h-4" />}
         </button>
       </div>
 
-      <nav className="flex-1 space-y-0.5">
-        {items.map(({ href, label, icon }) => {
-          const Icon = ICONS[icon];
-          return (
-            <Link
-              key={href}
-              href={href}
-              title={collapsed ? label : undefined}
-              className={`flex items-center ${
-                collapsed ? "justify-center" : "gap-3"
-              } px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/85 hover:text-white transition`}
-            >
-              <Icon className="w-4 h-4 text-white/60 shrink-0" />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto p-3 space-y-4" aria-label="Staff menu">
+        {groups.map((g) => (
+          <div key={g.name || "top"} className="space-y-0.5">
+            {g.name && !collapsed && <p className="bo-nav-group">{g.name}</p>}
+            {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
+            {g.items.map(({ href, label, icon }) => {
+              const Icon = ICONS[icon];
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  title={collapsed ? label : undefined}
+                  aria-current={href === activeHref ? "page" : undefined}
+                  className={`bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                  {collapsed && <span className="sr-only">{label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
-
-      {!collapsed && roles.length > 1 && (
-        <div className="sidebar-role px-2 mb-2">
-          <RoleSwitcher roles={roles} active={role} />
-        </div>
-      )}
-      {!collapsed && canUsePortal(roles) && (
-        <Link
-          href="/lms"
-          className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/85 transition"
-        >
-          <HiArrowTopRightOnSquare className="w-4 h-4 text-white/60 shrink-0" />
-          LMS class portal
-        </Link>
-      )}
-      {!collapsed && <ThemeSwitcher initial={theme} className="mx-3 mb-2" />}
-      <Link
-        href="/admin/profile"
-        title={collapsed ? "My Profile" : email}
-        className={`flex items-center ${collapsed ? "justify-center" : "gap-3"} px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/85 transition min-w-0`}
-      >
-        <HiUserCircle className="w-4 h-4 text-white/60 shrink-0" />
-        {!collapsed && (
-          <span className="min-w-0">
-            <span className="block">My Profile</span>
-            <span className="block text-xs text-white/55 truncate">{email}</span>
-          </span>
-        )}
-      </Link>
-      <form action={signOutAction}>
-        <button
-          type="submit"
-          title={collapsed ? "Sign out" : undefined}
-          className={`w-full text-left flex items-center ${
-            collapsed ? "justify-center" : "gap-3"
-          } px-3 py-2 rounded-md hover:bg-white/5 text-sm text-white/65 transition`}
-        >
-          <HiArrowRightOnRectangle className="w-4 h-4 shrink-0" />
-          {!collapsed && "Sign out"}
-        </button>
-      </form>
+      {!collapsed && <p className="bo-version border-t border-(--color-border) px-4 py-2">version {version}</p>}
     </aside>
   );
 }

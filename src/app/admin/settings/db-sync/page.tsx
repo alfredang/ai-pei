@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { saveDbSync, runSyncNow } from "./actions";
+import { requireStaff } from "@/lib/admin-role";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function DbSyncSettings({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireStaff(["admin"]);
   const params = await searchParams;
   const flag =
     typeof params.ran === "string" ? params.ran : typeof params.saved === "string" ? "saved" : "";

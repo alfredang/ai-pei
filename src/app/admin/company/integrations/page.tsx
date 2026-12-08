@@ -41,7 +41,7 @@ const INTEGRATIONS: { name: string; usedFor: string; keys: CredentialKey[] }[] =
   },
   {
     name: "Claude (subscription token)",
-    usedFor: "The website chatbot and AI Assist buttons.",
+    usedFor: "The AI Assist buttons in the editors.",
     keys: ["anthropic_auth_token"],
   },
   { name: "Firecrawl", usedFor: "Web research for AI-written posts.", keys: ["firecrawl_api_key"] },

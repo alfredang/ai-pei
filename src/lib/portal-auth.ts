@@ -116,7 +116,13 @@ export function decideAccess(
         reason: "This account has no staff access. Students and teachers sign in at the LMS login.",
       };
     }
-    const activeRole: Role = roles.includes("admin") ? "admin" : roles.includes("developer") ? "developer" : "marketing";
+    const activeRole: Role = roles.includes("admin")
+      ? "admin"
+      : roles.includes("principal")
+        ? "principal"
+        : roles.includes("developer")
+          ? "developer"
+          : "marketing";
     const wanted = safeNext(next, "");
     const redirect =
       wanted.startsWith("/admin") && canAccessAdminRoute(roles, wanted) ? wanted : landingPath(activeRole);
@@ -129,7 +135,13 @@ export function decideAccess(
     return { ok: true, activeRole, redirect: wanted.startsWith("/lms") ? wanted : landingPath(activeRole) };
   }
   if (isStaff(roles)) {
-    const activeRole: Role = roles.includes("admin") ? "admin" : roles.includes("developer") ? "developer" : "marketing";
+    const activeRole: Role = roles.includes("admin")
+      ? "admin"
+      : roles.includes("principal")
+        ? "principal"
+        : roles.includes("developer")
+          ? "developer"
+          : "marketing";
     return { ok: true, activeRole, redirect: landingPath(activeRole) };
   }
   return {

@@ -8,7 +8,7 @@
 import { NextResponse } from "next/server";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { isAdminRequest } from "@/lib/admin-guard";
+import { hasStaffRole } from "@/lib/admin-guard";
 import { db } from "@/db";
 import { media } from "@/db/schema";
 import { getR2Config, uploadToR2 } from "@/lib/r2";
@@ -32,12 +32,15 @@ const ALLOWED_LOGO_MIME_TYPES = new Set([
 ]);
 
 export async function POST(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin", "marketing", "developer"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const url = new URL(req.url);
   const asLogo = url.searchParams.get("as-logo") === "1";
+  if (asLogo && !(await hasStaffRole(["admin", "marketing"]))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const form = await req.formData();
   const file = form.get("file");

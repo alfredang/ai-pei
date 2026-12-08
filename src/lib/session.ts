@@ -26,6 +26,7 @@ export type CurrentUser = {
   phone: string | null;
   roles: Role[];
   activeRole: Role | null;
+  photoUrl: string | null;
 };
 
 const userCols = {
@@ -35,6 +36,7 @@ const userCols = {
   phone: users.phone,
   roles: users.roles,
   active: users.active,
+  photoUrl: users.photoUrl,
 };
 
 async function loadUser(by: { id?: number; email?: string }) {
@@ -86,6 +88,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     phone: row.phone,
     roles,
     activeRole: resolveActiveRole(roles, jar.get(ACTIVE_ROLE_COOKIE)?.value),
+    photoUrl: row.photoUrl,
   };
 }
 

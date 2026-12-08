@@ -1,5 +1,6 @@
 import { getCredential, getCredentialSource, type CredentialKey } from "@/lib/secrets";
 import { CredentialsForm } from "@/components/admin/CredentialsForm";
+import { requireStaff } from "@/lib/admin-role";
 
 const KEYS: CredentialKey[] = [
   "anthropic_auth_token",
@@ -43,6 +44,7 @@ function maskPreview(value: string | null, key: CredentialKey): string {
 }
 
 export default async function CredentialsPage() {
+  await requireStaff(["admin"]);
   const entries = await Promise.all(
     KEYS.map(async (k) => {
       const [source, value] = await Promise.all([

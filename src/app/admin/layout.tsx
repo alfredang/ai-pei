@@ -2,31 +2,44 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSiteBrand } from "@/lib/site-settings";
 import { getAdminSession, canAccessRoute } from "@/lib/admin-role";
-import { endSession } from "@/lib/session";
-import { landingPath, type Role } from "@/lib/roles";
+import { canUsePortal, landingPath, type Role } from "@/lib/roles";
+import { PortalHeader, type HeaderLink } from "@/components/portal/PortalHeader";
+import { APP_VERSION, BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
 import { SidebarShell, type NavItem } from "./_components/SidebarShell";
 import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
 
-// Menu per view. The active role (role switcher) picks the menu; access is
-// still checked against every role the user holds (canAccessRoute).
+// Menu per view, grouped by function as in the group's LMS. The active role
+// (View As) picks the menu; access is still checked against every role the
+// user holds (canAccessRoute).
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
-  { href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin", "principal"] },
-  { href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin", "principal"] },
-  { href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
-  { href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
-  { href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },
-  { href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "marketing"] },
-  { href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "marketing"] },
-  { href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "marketing"] },
-  { href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "marketing"] },
-  { href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "developer", "marketing"] },
-  { href: "/admin/marketing", label: "Marketing", icon: "marketing", roles: ["admin", "marketing"] },
-  { href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
-  { href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
-  { href: "/admin/users", label: "Users", icon: "users", roles: ["admin"] },
-  { href: "/admin/company", label: "Company Settings", icon: "company", roles: ["admin", "principal"] },
-  { href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "marketing"] },
+  { group: "", href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
+
+  { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin", "principal"] },
+  { group: "Class Management", href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin", "principal"] },
+  { group: "Class Management", href: "/lms/attendance", label: "E-Attendance", icon: "attendance", roles: ["admin", "principal"] },
+  { group: "Class Management", href: "/lms/grading", label: "Exam Grading", icon: "grading", roles: ["admin", "principal"] },
+
+  { group: "Course Management", href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
+  { group: "Course Management", href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
+  { group: "Course Management", href: "/admin/media", label: "Media", icon: "media", roles: ["developer"] },
+
+  { group: "Academic Governance", href: "/admin/company/boards", label: "Board Members", icon: "boards", roles: ["admin", "principal"] },
+  { group: "Academic Governance", href: "/admin/company/minutes", label: "Board Minutes", icon: "minutes", roles: ["admin", "principal"] },
+
+  { group: "Website", href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "marketing"] },
+
+  { group: "Marketing", href: "/admin/marketing", label: "Marketing", icon: "marketing", roles: ["admin", "marketing"] },
+  { group: "Marketing", href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
+  { group: "Marketing", href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
+
+  { group: "Administration", href: "/admin/users", label: "Users", icon: "users", roles: ["admin"] },
+  { group: "Administration", href: "/admin/company", label: "Company Settings", icon: "company", roles: ["admin", "principal"] },
+  { group: "Administration", href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "marketing"] },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -43,14 +56,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const items: NavItem[] = ALL_NAV.filter(
-    (n) => n.roles.includes(session.role) && canAccessRoute(session.roles, n.href),
-  ).map(({ href, label, icon }) => ({ href, label, icon }));
+    (n) => n.roles.includes(session.role) && (n.href.startsWith("/lms") ? canUsePortal(session.roles) : canAccessRoute(session.roles, n.href)),
+  ).map(({ group, href, label, icon }) => ({ group, href, label, icon }));
 
-  async function signOutAction() {
-    "use server";
-    await endSession();
-    redirect("/adminlogin");
-  }
+  const headerNav: HeaderLink[] = [
+    ...(canUsePortal(session.roles) ? [{ href: "/lms", label: "LMS class portal" }] : []),
+    { href: "/", label: "View site", external: true },
+  ];
 
   const theme = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
 
@@ -60,19 +72,29 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       data-theme={theme === "dark" ? "dark" : "light"}
       data-theme-pref={theme}
       suppressHydrationWarning
-      className="min-h-screen flex bg-(--color-bg) text-(--color-text)"
+      className="min-h-screen flex flex-col bg-(--color-bg) text-(--color-text)"
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-      <SidebarShell
+      <PortalHeader
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
-        email={session.email}
-        role={session.role}
+        homeHref="/admin"
+        nav={headerNav}
+        mobileNav={items.map(({ href, label }) => ({ href, label }))}
+        name={session.name}
+        photoUrl={session.photoUrl}
         roles={session.roles}
-        items={items}
+        activeRole={session.role}
         theme={theme}
-        signOutAction={signOutAction}
+        profileHref="/admin/profile"
+        loginHref="/adminlogin"
       />
-      <main className="flex-1 min-w-0 px-8 py-8">{children}</main>
+      <div className="flex flex-1 min-w-0">
+        <SidebarShell items={items} version={APP_VERSION} />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <main className="flex-1 min-w-0 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+          <BackOfficeFooter company={brand.shortName} />
+        </div>
+      </div>
     </div>
   );
 }

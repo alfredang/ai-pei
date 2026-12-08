@@ -319,6 +319,40 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS student_contracts_user_idx ON student_contracts (user_id)`);
   ran.push("student_contracts");
 
+  // ── Academic and Examination Board minutes ─────────────────────────────
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS board_minutes (
+      id serial PRIMARY KEY,
+      ref_no varchar(32) NOT NULL,
+      board varchar(16) NOT NULL DEFAULT 'joint',
+      meeting_date varchar(10) NOT NULL,
+      start_time varchar(5),
+      end_time varchar(5),
+      venue varchar(255),
+      chair varchar(255),
+      attendees text,
+      absent text,
+      items jsonb NOT NULL DEFAULT '[]'::jsonb,
+      status varchar(16) NOT NULL DEFAULT 'draft',
+      signature text,
+      signed_name varchar(255),
+      signed_title varchar(255),
+      signed_at timestamp,
+      signed_by_id integer REFERENCES users(id) ON DELETE SET NULL,
+      created_by_id integer REFERENCES users(id) ON DELETE SET NULL,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS board_minutes_ref_uq ON board_minutes (ref_no)`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS board_minutes_date_idx ON board_minutes (meeting_date)`);
+  ran.push("board_minutes");
+
+  // ── attendance signatures: who signed, as signed ───────────────────────
+  await db.execute(sql`ALTER TABLE attendance_signatures ADD COLUMN IF NOT EXISTS signer_name varchar(255)`);
+  await db.execute(
+    sql`ALTER TABLE attendance_signatures ADD COLUMN IF NOT EXISTS captured_by_id integer REFERENCES users(id) ON DELETE SET NULL`,
+  );
+
   // ── sign-in codes ──────────────────────────────────────────────────────
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS login_codes (

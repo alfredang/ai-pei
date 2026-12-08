@@ -5,12 +5,14 @@ import { pages } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { PostEditorForm, type PostFormData } from "@/components/admin/PostEditorForm";
 import type { JSONContent } from "@tiptap/react";
+import { requireStaff } from "@/lib/admin-role";
 
 export default async function EditPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireStaff(["admin", "marketing"]);
   const { id } = await params;
   const pageId = Number(id);
   if (!Number.isFinite(pageId)) notFound();
@@ -36,6 +38,7 @@ export default async function EditPage({
 
   async function save(data: PostFormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     await db
       .update(pages)
       .set({

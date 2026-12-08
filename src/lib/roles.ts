@@ -80,7 +80,6 @@ export function landingPath(role: Role | null): string {
     case "developer":
       return "/admin/courses";
     case "principal":
-      return "/admin/classes";
     case "marketing":
     case "admin":
       return "/admin";

@@ -4,6 +4,8 @@ import { getSiteBrand } from "@/lib/site-settings";
 import { requirePortalUser } from "@/lib/lms";
 import { isStaff } from "@/lib/roles";
 import { PortalHeader } from "@/components/portal/PortalHeader";
+import { portalNav } from "@/lib/portal-nav";
+import { BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
 import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
 
 export const dynamic = "force-dynamic";
@@ -25,18 +27,23 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
       data-theme={theme === "dark" ? "dark" : "light"}
       data-theme-pref={theme}
       suppressHydrationWarning
-      className="min-h-screen bg-(--color-bg) text-(--color-text)"
+      className="min-h-screen flex flex-col bg-(--color-bg) text-(--color-text)"
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       <PortalHeader
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
+        homeHref="/lms"
+        nav={[...portalNav(user.activeRole), ...(isStaff(user.roles) ? [{ href: "/admin", label: "Staff portal" }] : [])]}
         name={user.name}
+        photoUrl={user.photoUrl}
         roles={user.roles}
         activeRole={user.activeRole}
-        isStaff={isStaff(user.roles)}
         theme={theme}
+        profileHref="/lms/profile"
+        loginHref="/learnerlogin"
       />
-      <main className="portal-shell py-6">{children}</main>
+      <main className="portal-shell py-6 flex-1">{children}</main>
+      <BackOfficeFooter company={brand.shortName} showVersion />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { SOCIAL_DEFAULTS, type SocialLink } from "@/lib/site-settings";
 import { LogoUploader } from "@/components/admin/LogoUploader";
+import { requireStaff } from "@/lib/admin-role";
 
 const FIELDS: Array<{
   key: string;
@@ -57,6 +58,7 @@ const PLATFORMS: SocialLink["platform"][] = [
 const MAX_SOCIAL_SLOTS = 6;
 
 export default async function CompanyInfoPage() {
+  await requireStaff(["admin", "marketing"]);
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((s) => [s.key, s.value]));
 
@@ -70,6 +72,7 @@ export default async function CompanyInfoPage() {
 
   async function save(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     for (const f of FIELDS) {
       const v = String(formData.get(f.key) ?? "").trim();
       await db

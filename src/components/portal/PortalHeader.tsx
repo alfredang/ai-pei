@@ -1,89 +1,115 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { HiArrowRightOnRectangle, HiBars3, HiXMark } from "react-icons/hi2";
-import { RoleSwitcher } from "./RoleSwitcher";
-import { ThemeSwitcher } from "./ThemeSwitcher";
+import { HiArrowTopRightOnSquare, HiBars3, HiXMark } from "react-icons/hi2";
+import { HeaderTools } from "./HeaderTools";
 import type { ThemePref } from "@/lib/ui-theme";
 import type { Role } from "@/lib/roles";
-import { isNavActive, portalNav } from "@/lib/portal-nav";
+import { isNavActive } from "@/lib/portal-nav";
 
+export type HeaderLink = { href: string; label: string; external?: boolean };
+
+/**
+ * The back-office top bar, shared by the staff pages (/admin) and the LMS
+ * (/lms): brand on the left, the view's links in the middle, and on the right
+ * the theme toggle, "View As", the account avatar and the Singapore clock.
+ */
 export function PortalHeader({
   brand,
+  homeHref,
+  nav,
+  mobileNav = [],
   name,
+  photoUrl,
   roles,
   activeRole,
-  isStaff,
   theme,
+  profileHref,
+  loginHref,
 }: {
   brand: { shortName: string; logoUrl: string | null };
+  homeHref: string;
+  nav: HeaderLink[];
+  /** Extra links for the small-screen menu only (the staff sidebar is hidden there). */
+  mobileNav?: HeaderLink[];
   name: string;
+  photoUrl: string | null;
   roles: Role[];
   activeRole: Role | null;
-  isStaff: boolean;
   theme: ThemePref;
+  profileHref: string;
+  loginHref: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  async function signOut() {
-    await fetch("/api/session/logout", { method: "POST" });
-    window.location.href = "/learnerlogin";
-  }
-
-  const NAV = [...portalNav(activeRole), { href: "/lms/profile", label: "Profile" }];
-  const isActive = (href: string) => isNavActive(href, pathname);
+  const link = (n: HeaderLink, onClick?: () => void) =>
+    n.external ? (
+      <a key={n.href} href={n.href} target="_blank" rel="noopener noreferrer" className="portal-nav-link" onClick={onClick}>
+        {n.label}
+        <HiArrowTopRightOnSquare className="w-3.5 h-3.5 opacity-60" aria-hidden />
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    ) : (
+      <Link
+        key={n.href}
+        href={n.href}
+        onClick={onClick}
+        aria-current={n.href.startsWith("/lms") && isNavActive(n.href, pathname) ? "page" : undefined}
+        className="portal-nav-link"
+      >
+        {n.label}
+      </Link>
+    );
 
   return (
     <header className="portal-header print:hidden">
-      <div className="portal-shell flex h-16 items-center gap-3">
-        <Link href="/lms" className="flex items-center gap-2 min-w-0">
+      <div className="flex h-14 sm:h-16 items-center gap-3 px-3 sm:px-4 lg:px-6">
+        <Link href={homeHref} className="flex items-center gap-2.5 min-w-0 shrink-0">
           {brand.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logoUrl} alt="" className="w-9 h-9 rounded-md object-contain shrink-0" />
+            <img src={brand.logoUrl} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
           ) : (
-            <span data-theme="dark" className="w-9 h-9 rounded-lg bg-gradient-to-br from-(--color-purple) to-(--color-cyan) grid place-items-center text-xs font-mono font-bold shrink-0">TI</span>
+            <span className="bo-brand-mark" aria-hidden>
+              {brand.shortName.slice(0, 1).toUpperCase()}
+            </span>
           )}
-          <span className="min-w-0">
-            <span className="block font-display font-bold leading-tight truncate">{brand.shortName}</span>
-            <span className="block text-xs text-(--color-muted) leading-tight">Learning Management System</span>
-          </span>
+          <span className="hidden sm:block font-bold text-lg lg:text-xl leading-tight truncate">{brand.shortName}</span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-1 ml-4 min-w-0" aria-label="Portal">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className="portal-nav-link">
-              {n.label}
-            </Link>
-          ))}
-          {isStaff && (
-            <Link href="/admin" className="portal-nav-link">Staff portal</Link>
-          )}
+        <nav className="hidden xl:flex flex-1 items-center justify-center gap-1 min-w-0" aria-label="Main">
+          {nav.map((n) => link(n))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeSwitcher initial={theme} className="hidden md:inline-flex" />
-          <RoleSwitcher roles={roles} active={activeRole} />
-          <span className="hidden lg:block text-sm text-(--color-muted) max-w-[12rem] truncate" title={name}>{name}</span>
-          <button type="button" onClick={signOut} className="portal-icon-btn" aria-label="Sign out" title="Sign out">
-            <HiArrowRightOnRectangle className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => setOpen((v) => !v)} className="portal-icon-btn xl:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
-            {open ? <HiXMark className="w-5 h-5" /> : <HiBars3 className="w-5 h-5" />}
-          </button>
+        <div className="ml-auto xl:ml-0 flex items-center gap-2">
+          <HeaderTools
+            theme={theme}
+            roles={roles}
+            activeRole={activeRole}
+            name={name}
+            photoUrl={photoUrl}
+            profileHref={profileHref}
+            loginHref={loginHref}
+          />
+          {nav.length + mobileNav.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className={`portal-icon-btn ${nav.length ? "xl:hidden" : "md:hidden"}`}
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+            >
+              {open ? <HiXMark className="w-5 h-5" /> : <HiBars3 className="w-5 h-5" />}
+            </button>
+          )}
         </div>
       </div>
       {open && (
-        <nav className="xl:hidden border-t border-(--color-border) portal-shell py-2 grid" aria-label="Portal (mobile)">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={isActive(n.href) ? "page" : undefined} className="portal-nav-link">
-              {n.label}
-            </Link>
-          ))}
-          {isStaff && <Link href="/admin" className="portal-nav-link">Staff portal</Link>}
-          <ThemeSwitcher initial={theme} className="md:hidden my-2 justify-self-start" />
+        <nav className="xl:hidden border-t border-(--color-border) px-3 sm:px-4 py-2 grid" aria-label="Main (mobile)">
+          <div className="grid md:hidden">{mobileNav.map((n) => link(n, () => setOpen(false)))}</div>
+          {nav.map((n) => link(n, () => setOpen(false)))}
         </nav>
       )}
     </header>

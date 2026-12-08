@@ -34,6 +34,7 @@ import {
 import { AttendanceStatus, ClassStatus, ExamResult, MemberStatus } from "@/components/portal/StatusText";
 import { CHECKIN_OPENS_BEFORE, LATE_AFTER, checkInWindow, checkinPath, validateSignature } from "@/lib/attendance";
 import { SignaturePad } from "@/components/portal/SignaturePad";
+import { AttendanceLive } from "@/components/portal/AttendanceLive";
 import { googleCalendarUrl, normaliseWhatsappUrl } from "@/lib/class-links";
 import { FEEDBACK_QUESTIONS, RATING_LABELS } from "@/lib/feedback";
 import { requestOrigin } from "@/lib/request-origin";
@@ -236,10 +237,10 @@ export default async function ClassPage({
     if (!image) redirect(`${base}?tab=attendance&session=${sessionId}&err=signature`);
     await db
       .insert(attendanceSignatures)
-      .values({ sessionId, userId: user.id, signerRole: "teacher", image })
+      .values({ sessionId, userId: user.id, signerRole: "teacher", image, signerName: user.name, capturedById: user.id })
       .onConflictDoUpdate({
         target: [attendanceSignatures.sessionId, attendanceSignatures.userId, attendanceSignatures.signerRole],
-        set: { image, signedAt: new Date() },
+        set: { image, signedAt: new Date(), signerName: user.name, capturedById: user.id },
       });
     revalidatePath(base);
     redirect(`${base}?tab=attendance&session=${sessionId}&saved=1`);
@@ -849,6 +850,22 @@ async function TeacherAttendance({
                   </h2>
                   <button className="portal-btn-sm">Save attendance</button>
                 </div>
+                <div className="px-5 py-2 border-b border-(--color-border) flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm">
+                    {ATTENDANCE_STATUSES.map((s) => (
+                      <span key={s} className="mr-3">
+                        {s[0].toUpperCase() + s.slice(1)} <strong className="tabular-nums">{marks.filter((m) => m.status === s && roster.some((r) => r.userId === m.userId)).length}</strong>
+                      </span>
+                    ))}
+                    <span className="mr-3">
+                      Unmarked <strong className="tabular-nums">{roster.filter((r) => !byUser.has(r.userId)).length}</strong>
+                    </span>
+                    <span>
+                      Signed <strong className="tabular-nums">{roster.filter((r) => studentSig.has(r.userId)).length}</strong> of {roster.length}
+                    </span>
+                  </p>
+                  <AttendanceLive />
+                </div>
                 <div className="overflow-x-auto">
                   <table className="portal-table">
                     <thead>
@@ -857,7 +874,7 @@ async function TeacherAttendance({
                     <tbody>
                       {roster.map((r) => {
                         const m = byUser.get(r.userId);
-                        const current = m?.status ?? "present";
+                        const current = m?.status ?? null; // unmarked until saved or checked in
                         const sig = studentSig.get(r.userId);
                         return (
                           <tr key={r.userId}>
@@ -894,7 +911,11 @@ async function TeacherAttendance({
                     </tbody>
                   </table>
                 </div>
-                {marks.length === 0 && <p className="px-5 py-3 text-sm text-(--color-muted)">Not saved yet: everyone starts as present.</p>}
+                {roster.some((r) => !byUser.has(r.userId)) && (
+                  <p className="px-5 py-3 text-sm text-(--color-muted)">
+                    A student stays unmarked until they check in with the QR or you choose a mark and save.
+                  </p>
+                )}
               </form>
             )}
           </section>
@@ -919,6 +940,9 @@ async function TeacherAttendance({
               {selected.sessionDate <= today && (
                 <form action={sign} className="grid gap-2">
                   <input type="hidden" name="sessionId" value={selected.id} />
+                  <p className="text-sm text-(--color-muted)">
+                    I certify that the students marked present or late attended this session.
+                  </p>
                   <SignaturePad submitLabel={mySig ? "Sign again" : "Sign as teacher"} />
                 </form>
               )}

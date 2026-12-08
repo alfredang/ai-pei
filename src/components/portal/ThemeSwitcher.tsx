@@ -17,6 +17,13 @@ function apply(pref: ThemePref) {
   });
 }
 
+/** Save and apply a theme choice; every switcher on the page follows it. */
+export function chooseTheme(next: ThemePref) {
+  document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+  apply(next);
+  window.dispatchEvent(new CustomEvent<ThemePref>("ti-theme", { detail: next }));
+}
+
 export function ThemeSwitcher({ initial, className = "" }: { initial: ThemePref; className?: string }) {
   const [pref, setPref] = useState<ThemePref>(initial);
 
@@ -29,16 +36,16 @@ export function ThemeSwitcher({ initial, className = "" }: { initial: ThemePref;
     return () => mq.removeEventListener("change", onChange);
   }, [pref]);
 
-  function choose(next: ThemePref) {
-    setPref(next);
-    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-    apply(next);
-  }
+  useEffect(() => {
+    const onTheme = (e: Event) => setPref((e as CustomEvent<ThemePref>).detail);
+    window.addEventListener("ti-theme", onTheme);
+    return () => window.removeEventListener("ti-theme", onTheme);
+  }, []);
 
   return (
     <div role="radiogroup" aria-label="Theme" className={`theme-switch ${className}`}>
       {OPTIONS.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={pref === o.value} onClick={() => choose(o.value)}>
+        <button key={o.value} type="button" role="radio" aria-checked={pref === o.value} onClick={() => chooseTheme(o.value)}>
           {o.label}
         </button>
       ))}

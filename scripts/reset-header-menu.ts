@@ -6,6 +6,7 @@ const ITEMS = [
   { label: "Home", href: "/" },
   { label: "PEI Advanced Certificate", href: "/courses" },
   { label: "Study in Singapore", href: "/study-in-singapore" },
+  { label: "Academic Board", href: "/academic-and-examination-board" },
   { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/#contact" },
 ];

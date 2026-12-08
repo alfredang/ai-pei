@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireStaff } from "@/lib/admin-role";
 
 const tabs = [
   { href: "/admin/settings", label: "General" },
@@ -6,13 +7,14 @@ const tabs = [
   { href: "/admin/settings/homepage", label: "Homepage" },
   { href: "/admin/settings/service-pages", label: "Service Pages" },
   { href: "/admin/settings/lead-email", label: "Lead Email" },
-  { href: "/admin/settings/chatbot", label: "Chatbot" },
   { href: "/admin/settings/blog-schedule", label: "Blog Schedule" },
-  { href: "/admin/settings/db-sync", label: "DB Sync" },
-  { href: "/admin/settings/credentials", label: "Credentials" },
+  { href: "/admin/settings/db-sync", label: "DB Sync", adminOnly: true },
+  { href: "/admin/settings/credentials", label: "Credentials", adminOnly: true },
 ];
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const session = await requireStaff(["admin", "marketing"]);
+  const isAdmin = session.roles.includes("admin");
   return (
     <div>
       <div className="mb-8">
@@ -22,7 +24,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         </p>
       </div>
       <nav className="flex gap-1 border-b border-white/10 mb-8 -mx-8 px-8">
-        {tabs.map((t) => (
+        {tabs.filter((t) => isAdmin || !("adminOnly" in t)).map((t) => (
           <Link
             key={t.href}
             href={t.href}

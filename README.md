@@ -14,7 +14,7 @@
 [![License](https://img.shields.io/badge/License-Proprietary-red)](#license)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-tertiaryinfotech.edu.sg-22D3EE?logo=vercel&logoColor=white)](https://www.tertiaryinfotech.edu.sg/)
 
-**Customizable frontend and backend, AI-driven content generation, a self-running weekly auto-blog scheduler, a self-improving Nemo lead-gen chatbot, and SEO + lead-generation built into every page — powered by Claude Code. No vendor lock-in.**
+**Customizable frontend and backend, AI-driven content generation, a self-running weekly auto-blog scheduler, and SEO + lead-generation built into every page — powered by Claude Code. No vendor lock-in.**
 
 🌐 **Live demo:** [https://www.tertiaryinfotech.edu.sg/](https://www.tertiaryinfotech.edu.sg/)
 
@@ -26,9 +26,9 @@
 
 ## About
 
-AI-Powered CMS is a production-grade marketing platform built on Next.js 16, engineered for **organic traffic and lead capture**. Every public route ships with full SEO metadata (canonical, OG, Twitter) and JSON-LD structured data (`Organization`, `Article`, `LocalBusiness`, `Service`, `FAQPage`, `HowTo`, `BreadcrumbList`). Every page is a lead funnel: dedicated service landing pages with visual timelines, sticky lead forms, an AI chatbot that converts, and a Gmail-OAuth lead-notification pipeline that delivers submissions to your sales inbox within seconds.
+AI-Powered CMS is a production-grade marketing platform built on Next.js 16, engineered for **organic traffic and lead capture**. Every public route ships with full SEO metadata (canonical, OG, Twitter) and JSON-LD structured data (`Organization`, `Article`, `LocalBusiness`, `Service`, `FAQPage`, `HowTo`, `BreadcrumbList`). Every page is a lead funnel: dedicated service landing pages with visual timelines, sticky lead forms, and a Gmail-OAuth lead-notification pipeline that delivers submissions to your sales inbox within seconds.
 
-Frontend and backend are fully **customizable** from the admin — hero copy, KPI cards, section headings, service-page content, FAQs, menu, social links, brand identity — all editable without redeploys. AI-driven content generation is built in: admin **AI Assist** drafts, rewrites, summarizes and proposes SEO metadata; the public **AI chatbot** answers visitor questions with your FAQ as authoritative context. All AI is powered by your **Claude subscription OAuth token** through the official Claude Agent SDK — **no metered API billing, no vendor lock-in**.
+Frontend and backend are fully **customizable** from the admin — hero copy, KPI cards, section headings, service-page content, FAQs, menu, social links, brand identity — all editable without redeploys. AI-driven content generation is built in: admin **AI Assist** drafts, rewrites, summarizes and proposes SEO metadata. All AI is powered by your **Claude subscription OAuth token** through the official Claude Agent SDK — **no metered API billing, no vendor lock-in**.
 
 The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL as its only database.
 
@@ -68,21 +68,9 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 - **Portfolio / Bespoke-Apps pages** — split page-vs-blog categories, a dedicated Portfolio category, lead-gen project pages auto-populated from `alfredang/<repo>` GitHub repos, each carrying a live GitHub repo badge and a lead form
 - **Local ⇄ Remote DB sync** — push menus, settings, pages, posts, taxonomy from local to production via a bearer-token API (preserving `createdAt`); pull leads from production back to local (`scripts/pull-leads.ts`); idempotent prod-side schema migration runner at `POST /api/admin/sync/migrate`
 
-### AI built in — Nemo self-improving lead-gen chatbot + Admin AI Assist
+### AI built in — Admin AI Assist
 - **Floating WhatsApp widget** on every public page ([src/components/ui/WhatsAppWidget.tsx](src/components/ui/WhatsAppWidget.tsx)) — a pulsing click-to-chat launcher, shown as a cute female course-assistant avatar ([public/images/chat-avatar.svg](public/images/chat-avatar.svg), blinking-eyes SVG) with a WhatsApp badge, that opens a WhatsApp conversation (`wa.me/6588666375`) with a pre-filled course enquiry, routing visitors straight to a human
-- **Nemo AI chatbot engine** — still powers the `/api/chat` endpoint and Admin AI Assist via the Claude Agent SDK; answers visitor questions with your FAQ + live CMS as context and can be re-surfaced as an in-page widget
-- **Self-improving loop** ([src/lib/nemo-reflect.ts](src/lib/nemo-reflect.ts)) — after every captured lead, Nemo replays the transcript through the Claude Agent SDK, extracts ONE concrete tactical lesson (or skips if already optimal), and appends it to the `chat:nemo_lessons` DB row. The next visitor's system prompt includes the growing lessons list, so each new conversation is coached toward a higher lead score. Capped at 25 lessons, deduped, fire-and-forget so the chat response stays snappy.
-- **Mission file at the repo root** ([NEMO.md](NEMO.md)) — mission, five qualification signals (interest / use-case / budget / timeline / implementation), and curated seed lessons. Loaded into the system prompt verbatim every turn.
-- **Knowledge base + live CMS awareness** — a curated [src/lib/chatbot-knowledge.md](src/lib/chatbot-knowledge.md) covers the AI + SSG service lines with indicative pricing, and `getCmsKnowledgeSnippet()` injects up to 40 published pages + 20 most recent blog posts (5-min TTL) so Nemo can cite and link to live on-site content
-- **Nemo doubles as a lead magnet** — an in-chat qualifying-details step (need / timeline / budget) runs *before* asking for Name → Email → Phone, producing a richer, higher-scoring lead; `source=nemo` submissions are labelled **"Nemo Chatbot"** in lead emails and the admin inbox
-- **Lead score 1-10 with qualification factors** ([src/lib/lead-score.ts](src/lib/lead-score.ts)) — base + length + keenness keywords + contact-detail bonuses, plus five regex-based qualification factors (specific service named, use-case clarity, budget intent, timeline urgency, implementation interest) capped at +3. Every signal Nemo elicits compounds the score the reflection loop is optimising for.
-- **Instant product-catalog answers** — common service/pricing questions are answered from a deterministic catalog before the LLM spawns, and SDK auth errors are suppressed so the widget never shows a stack trace
-- **Lightweight harness system** ([src/lib/chatbot-harness.ts](src/lib/chatbot-harness.ts)) — sub-millisecond fast paths before the LLM ever spawns:
-  - **Greeting matcher** — `hi`, `hello`, `good morning` etc. → instant canned reply, zero LLM cost
-  - **FAQ matcher** — substring + 60% token-overlap match against admin-configured FAQ → instant DB lookup
-  - **Agent SDK fallback** — anything not matched falls through to Claude with `maxTurns: 1` and tools disabled
-- **System prompt + FAQ editable in `/admin/settings/chatbot`** with `{COMPANY_NAME}`, `{COMPANY_EMAIL}`, `{COMPANY_UEN}` placeholders auto-resolved at chat time
-- **Hidden on `/admin/*` routes** — Nemo is a customer-facing widget; it never appears in the back office
+- **Lead score 1-10 with qualification factors** ([src/lib/lead-score.ts](src/lib/lead-score.ts)) — base + length + keenness keywords + contact-detail bonuses, plus five regex-based qualification factors (specific service named, use-case clarity, budget intent, timeline urgency, implementation interest) capped at +3.
 - **Admin AI Assist** — `Draft post`, `Rewrite`, `Summarize`, `Suggest SEO meta` powered by the same Claude Agent SDK
 - **Subscription-only — no metered API**: the only LLM path in the codebase is `@anthropic-ai/claude-agent-sdk` authenticated with a `sk-ant-oat-*` OAuth subscription token. No `sk-ant-api-*` keys, no `https://api.anthropic.com` calls — see [CLAUDE.md](CLAUDE.md) for the policy
 - **Production-safe SDK bundling** — `next.config.ts` force-includes `node_modules/@anthropic-ai/**` via `outputFileTracingIncludes` so the native CLI binary (linux-x64 / arm64) ships in the standalone Docker image
@@ -114,6 +102,9 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 - **Classes**: Course Run ID, members, a generated timetable (one session per lesson), the virtual class link, a WhatsApp group link with QR, announcements, courseware, exams (MCQ auto-marked, short answers graded C/NYC), module and final certificates, invoices and teacher payouts
 - **E-attendance**: one signed check-in QR per class; students sign with a finger and are marked present or late, the teacher signs as trainer on the same QR; printable signed attendance sheet and CSV export
 - **Calendar**: "Add to Google Calendar" on every session and a private iCalendar feed that Google Calendar, Apple and Outlook can subscribe to; with a calendar chosen in Settings → Credentials, every class session is also written to the academy's Google Calendar with the class members as guests
+- **Role-based back office**: one top bar (theme, "View As", profile, Singapore time) and a sidebar grouped by function that shows only what the active role may open; every page, server action and API route checks the role again on the server
+- **Analytics dashboard**: the Principal and Admin open on interactive academy analytics (enrolments, attendance, assessment results, feedback, contracts, enquiries; course fees for Admins), filtered by period and course, with CSV export
+- **Academic and Examination Board**: public page `/academic-and-examination-board` with each member's photo, summary and LinkedIn, edited in Company Settings; board minutes are generated from the LMS records of a period, edited, signed on screen by the Principal and saved as a PDF
 - **Course feedback**: a QR to a three-question form (learning objectives, trainer, training environment) with per-question averages for the teacher
 - **Student enrolment and the PEI-Student Contract**: `/admin/enrolments` creates the student's account, class place and a draft Standard PEI-Student Contract (version 4.0, Schedules A to E) with the Form 12 Advisory Note, pre-filled from the class and the course proposal, with checks on the instalment limit and totals. The contract is emailed to the student, who acknowledges Form 12 and signs online at `/lms/contracts/<id>`, then prints it or saves it as a PDF. Numbered step visuals guide each side: applicants on `/apply`, the student's own progress on `/lms`, and the admin process with live counts on `/admin/enrolments`
 
@@ -137,8 +128,7 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 | **Language** | TypeScript 5 (strict) |
 | **Database** | PostgreSQL 16 via Drizzle ORM 0.36 + drizzle-kit 0.30 |
 | **Auth** | Auth.js v5 (credentials provider + bcrypt, JWT sessions) |
-| **AI (public chatbot)** | Anthropic **Claude Agent SDK** — `CLAUDE_CODE_OAUTH_TOKEN` |
-| **AI (admin assist)** | Anthropic **Claude Agent SDK** — same OAuth token, no per-call billing |
+| **AI (admin assist)** | Anthropic **Claude Agent SDK** — OAuth subscription token, no per-call billing |
 | **Editor** | TipTap 2 with image upload + slash commands |
 | **Email** | Gmail OAuth2 (via `googleapis`), with SMTP (Nodemailer) as the alternative and fallback |
 | **Encryption** | AES-256-GCM (Node `crypto`) for credentials at rest |
@@ -152,7 +142,6 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 ┌────────────────────────────────────────────────────────────────────┐
 │                       Public site (Next.js)                        │
 │   Globe hero · Programmes · Careers · Admissions · Blog · Leads    │
-│   AI chatbot widget (Claude Agent SDK · OAuth subscription)      │
 └────────────────────────────┬───────────────────────────────────────┘
                              │
 ┌────────────────────────────▼───────────────────────────────────────┐
@@ -196,14 +185,10 @@ Visit:
 - `http://localhost:3068` — public site
 - `http://localhost:3068/admin` — admin (redirects to `/admin/login`)
 
-## Configuring AI Chatbot (public chatbot)
+## Configuring AI Assist
 
 1. Generate a Claude OAuth subscription token: `claude setup-token`
 2. In the admin, go to **Settings → Credentials** and paste the `sk-ant-oat-…` token
-3. Open **Settings → Chatbot** and edit the **system prompt** and **FAQ** entries
-4. The widget on the public site uses `query()` from `@anthropic-ai/claude-agent-sdk`, authenticated via `CLAUDE_CODE_OAUTH_TOKEN`
-
-> The AI chatbot uses the bundled native Claude binary shipped with the Agent SDK, so no separate `claude` CLI install is required.
 
 ## Folder Layout
 
@@ -229,12 +214,10 @@ src/
       settings/
         page.tsx              General (site title, tagline, contact email)
         company/              Brand identity (short name, full name, logo)
-        chatbot/              AI Chatbot system prompt + FAQ editor
         credentials/          Encrypted credentials vault
     api/
       auth/[...nextauth]/     NextAuth handlers
       contact/                Lead form + Gmail OAuth2 email
-      chat/                   AI Chatbot — Claude Agent SDK
       ai/assist/              Admin AI Assist — Claude Agent SDK
       credentials/            Encrypted credentials CRUD
       upload/                 Media upload
@@ -244,12 +227,10 @@ src/
     layout/                   Navbar, Footer (DB-driven menus), Container
     sections/                 HomeHero · FiberGlobe · Programs · FaqSection · CourseRegisterForm · KeywordContent · FeaturedPosts · ContactForm · …
     admin/                    Editor, PostEditorForm, AIAssistButton, MediaUploader, CredentialsForm
-    ui/                       ChatBot (AI Chatbot)
   db/                         Drizzle schema + connection
   lib/
     auth.ts                   Auth.js v5 setup
     anthropic-auth.ts         buildClaudeEnv() for the Agent SDK subprocess
-    chatbot-settings.ts       AI Chatbot system prompt + FAQ read/write
     secrets.ts                AES-256-GCM credentials vault
     site-content.ts           Static feature copy
     globe-land.ts             Base64 2° land mask (Natural Earth 110m) for the hero globe
@@ -299,7 +280,7 @@ Standard Next.js `standalone` build — the same `Dockerfile` runs on any contai
 
 - **Credentials at rest**: every value stored in the credentials vault is encrypted with AES-256-GCM, keyed off `AUTH_SECRET` (SHA-256). Plaintext is never returned to the browser once saved.
 - **Admin auth**: `/admin/*` is protected by Auth.js middleware; non-`/admin/login` requests without a session redirect to login.
-- **AI Chatbot**: the chatbot never sees the OAuth token client-side — the token is read server-side and injected into the Agent SDK subprocess env.
+- **AI Assist**: the OAuth token is read server-side and injected into the Agent SDK subprocess env; it never reaches the browser.
 
 ## License
 

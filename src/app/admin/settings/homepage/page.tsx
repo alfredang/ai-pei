@@ -8,6 +8,7 @@ import {
   HERO_KPI_DEFAULTS,
   type HeroKpi,
 } from "@/lib/site-settings";
+import { requireStaff } from "@/lib/admin-role";
 
 const MAX_KPIS = 4;
 
@@ -75,6 +76,7 @@ const GROUPS: Array<{ id: Field["group"]; title: string; description: string }> 
 ];
 
 export default async function HomepageCopyPage() {
+  await requireStaff(["admin", "marketing"]);
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((s) => [s.key, s.value]));
 
@@ -86,6 +88,7 @@ export default async function HomepageCopyPage() {
 
   async function save(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     for (const f of FIELDS) {
       const v = String(formData.get(f.key) ?? "").trim();
       await db

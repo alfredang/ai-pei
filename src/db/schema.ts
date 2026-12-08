@@ -404,6 +404,9 @@ export const attendanceSignatures = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     signerRole: varchar("signer_role", { length: 16 }).notNull(),
+    // Kept as signed: the name at the time, and who was signed in when it was captured.
+    signerName: varchar("signer_name", { length: 255 }),
+    capturedById: integer("captured_by_id").references(() => users.id, { onDelete: "set null" }),
     image: text("image").notNull(),
     signedAt: timestamp("signed_at").defaultNow().notNull(),
   },
@@ -502,6 +505,37 @@ export const studentContracts = pgTable(
     uniqueIndex("student_contracts_member_uq").on(t.classId, t.userId),
     index("student_contracts_user_idx").on(t.userId),
   ],
+);
+
+// Minutes of an Academic Board / Examination Board meeting. `items` are the
+// numbered discussion items. Signing by the Principal freezes the minutes.
+// board: academic | examination | joint ; status: draft | signed
+export type MinuteItem = { title: string; discussion: string; action: string; owner: string; due: string };
+export const boardMinutes = pgTable(
+  "board_minutes",
+  {
+    id: serial("id").primaryKey(),
+    refNo: varchar("ref_no", { length: 32 }).notNull(),
+    board: varchar("board", { length: 16 }).notNull().default("joint"),
+    meetingDate: varchar("meeting_date", { length: 10 }).notNull(), // YYYY-MM-DD
+    startTime: varchar("start_time", { length: 5 }),
+    endTime: varchar("end_time", { length: 5 }),
+    venue: varchar("venue", { length: 255 }),
+    chair: varchar("chair", { length: 255 }),
+    attendees: text("attendees"), // one per line
+    absent: text("absent"), // one per line
+    items: jsonb("items").$type<MinuteItem[]>().notNull().default([]),
+    status: varchar("status", { length: 16 }).notNull().default("draft"),
+    signature: text("signature"), // PNG data URL
+    signedName: varchar("signed_name", { length: 255 }),
+    signedTitle: varchar("signed_title", { length: 255 }),
+    signedAt: timestamp("signed_at"),
+    signedById: integer("signed_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdById: integer("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("board_minutes_ref_uq").on(t.refNo), index("board_minutes_date_idx").on(t.meetingDate)],
 );
 
 // Student billing (recorded by an admin). status: unpaid | paid | void

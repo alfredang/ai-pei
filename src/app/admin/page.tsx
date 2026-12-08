@@ -3,6 +3,9 @@ import { db } from "@/db";
 import { pages, posts, leads, tags, postTags } from "@/db/schema";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { htmlPath } from "@/lib/html-url";
+import { getAdminSession } from "@/lib/admin-role";
+import { getAnalyticsFacts } from "@/lib/analytics";
+import { AnalyticsDashboard } from "@/components/admin/analytics/AnalyticsDashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +14,51 @@ function shortDate(d: Date | string) {
   return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
 }
 
+/**
+ * The staff dashboard. The Principal and Admin views open on the academy's
+ * analytics; the Admin, Marketing and Developer views also see the website
+ * panels. Course fees are shown to Admins only.
+ */
 export default async function AdminDashboard() {
+  const session = await getAdminSession();
+  const academic = session?.role === "principal" || session?.role === "admin";
+  const website = session?.role !== "principal";
+  const isAdmin = !!session?.roles.includes("admin");
+  const all = academic ? await getAnalyticsFacts() : null;
+  // Course fees are for Admins only: the rows never leave the server otherwise.
+  const facts = all && !isAdmin ? { ...all, invoices: [] } : all;
+
+  if (!website) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Academy Analytics</h1>
+        {facts && <AnalyticsDashboard facts={facts} showFees={false} />}
+      </div>
+    );
+  }
+
+  // The Developer view has no website content or leads: courses and exams only.
+  if (session?.role === "developer") {
+    const links = [
+      { label: "Courses", note: "Modules, lessons and materials", href: "/admin/courses" },
+      { label: "Exams", note: "Question papers and marking", href: "/admin/exams" },
+      { label: "Media", note: "Images and files", href: "/admin/media" },
+    ];
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Course Development</h1>
+        <div className="grid sm:grid-cols-3 gap-4">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="glass rounded-xl p-6 block">
+              <div className="text-lg font-semibold">{l.label}</div>
+              <div className="text-sm text-(--color-muted) mt-1">{l.note}</div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const [
     [pagesCount],
     [postsCount],
@@ -73,7 +120,9 @@ export default async function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Dashboard</h1>
+      <h1 className="text-3xl font-bold">{facts ? "Academy Analytics" : "Dashboard"}</h1>
+      {facts && <AnalyticsDashboard facts={facts} showFees={isAdmin} />}
+      {facts && <h2 className="text-2xl font-bold pt-2">Website</h2>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {stats.map((s) => (
@@ -172,32 +221,6 @@ export default async function AdminDashboard() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="glass rounded-xl p-6 opacity-70">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold">Top 5 Most Popular Posts</h2>
-            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-(--color-amber)/30 bg-(--color-amber)/10 text-(--color-amber)">
-              soon
-            </span>
-          </div>
-          <p className="text-sm text-white/50">
-            Requires view-count tracking on the blog routes — queued, ships in the next bundle.
-          </p>
-        </section>
-
-        <section className="glass rounded-xl p-6 opacity-70 lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold">Top 5 Highest-Score Leads</h2>
-            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-(--color-amber)/30 bg-(--color-amber)/10 text-(--color-amber)">
-              soon
-            </span>
-          </div>
-          <p className="text-sm text-white/50">
-            Requires the lead-scoring algorithm (message length + keenness signals) wired into{" "}
-            <code className="font-mono text-xs">/api/contact</code> plus a backfill across existing
-            leads. Coming in the next bundle.
-          </p>
         </section>
       </div>
     </div>

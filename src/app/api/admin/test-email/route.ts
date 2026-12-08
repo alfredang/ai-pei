@@ -5,12 +5,12 @@
  * SMTP failure so an admin can fix it.
  */
 import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/admin-guard";
+import { hasStaffRole } from "@/lib/admin-guard";
 import { sendLeadEmail } from "@/lib/email";
 import { getLeadEmailConfig } from "@/lib/site-settings";
 
 export async function POST() {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   let recipient: string | null = null;
@@ -28,7 +28,6 @@ export async function POST() {
     return NextResponse.json({ ok: true, sentTo: recipient });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    const stack = err instanceof Error ? err.stack?.split("\n").slice(0, 5).join("\n") : undefined;
-    return NextResponse.json({ ok: false, recipient, error: message, stack }, { status: 500 });
+    return NextResponse.json({ ok: false, recipient, error: message }, { status: 500 });
   }
 }

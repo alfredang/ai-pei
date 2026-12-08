@@ -18,6 +18,7 @@ export default async function EditCourse({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await requireStaff(["developer", "admin"]);
   const { slug: routeSlug } = await params;
 
   const [c] = await db

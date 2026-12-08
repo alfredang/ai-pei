@@ -36,6 +36,7 @@ export default async function PostsList({
 }: {
   searchParams: Promise<Search>;
 }) {
+  await requireStaff(["admin", "marketing"]);
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const status = sp.status ?? "";

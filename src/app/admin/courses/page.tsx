@@ -7,6 +7,7 @@ import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
 import { requireStaff } from "@/lib/admin-role";
 
 export default async function CoursesList() {
+  await requireStaff(["developer", "admin"]);
   const list = await db
     .select()
     .from(courses)

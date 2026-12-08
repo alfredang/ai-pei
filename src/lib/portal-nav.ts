@@ -4,7 +4,7 @@
  */
 import type { Role } from "@/lib/roles";
 
-export type PortalNavItem = { href: string; label: string };
+export type PortalNavItem = { href: string; label: string; external?: boolean };
 
 const STUDENT: PortalNavItem[] = [
   { href: "/lms", label: "My Classes" },
@@ -21,6 +21,9 @@ const TEACHER: PortalNavItem[] = [
   { href: "/lms/attendance", label: "E-Attendance" },
   { href: "/lms/grading", label: "Exam Grading" },
   { href: "/lms/payouts", label: "Payouts" },
+  // Classroom tools, as in the group's LMS: they open in a new tab.
+  { href: "https://alfredang.github.io/musical-timer-countdown/", label: "Break Timer", external: true },
+  { href: "https://alfredang.github.io/whiteboard/", label: "Whiteboard", external: true },
 ];
 
 const OVERSIGHT: PortalNavItem[] = [

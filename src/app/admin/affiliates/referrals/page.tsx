@@ -4,6 +4,7 @@ import { desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { ensureAffiliateTables, REFERRAL_STATUSES } from "@/lib/ensure-affiliate-tables";
+import { requireStaff } from "@/lib/admin-role";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function ReferralsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireStaff(["admin", "marketing"]);
   const params = await searchParams;
   await ensureAffiliateTables();
 
@@ -36,6 +38,7 @@ export default async function ReferralsPage({
 
   async function setStatus(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     const id = Number(formData.get("id"));
     const status = String(formData.get("status") ?? "");
     if (!id || !REFERRAL_STATUSES.some((s) => s.value === status)) return;

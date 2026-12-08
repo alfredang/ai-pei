@@ -82,7 +82,7 @@ export function computeLeadScore(input: LeadScoreInput): number {
   score += keenHits;
 
   // Qualification-signal bonuses — each distinct factor surfaced in the
-  // transcript adds +1 (cap +3). Mirrors the five factors Nemo probes for:
+  // transcript adds +1 (cap +3). The five qualification factors:
   // interest, use-case, budget, timeline, implementation.
   const QUALIFICATION_FACTORS: Array<RegExp> = [
     /\b(lms|tms|cms|hrms|ato|tpqa|wsq|agent|chatbot|n8n|claude|openclaw|hermes|nebula)\b/, // interest in solution

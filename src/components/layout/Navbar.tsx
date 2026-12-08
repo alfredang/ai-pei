@@ -13,6 +13,7 @@ const FALLBACK = [
   { label: "Home", href: "/" },
   { label: "PEI Advanced Certificate", href: "/courses.html" },
   { label: "Study in Singapore", href: "/study-in-singapore.html" },
+  { label: "Academic Board", href: "/academic-and-examination-board.html" },
   { label: "Blog", href: "/blog.html" },
   { label: "Contact", href: "/#contact" },
 ];

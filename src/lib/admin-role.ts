@@ -18,6 +18,7 @@ export async function getAdminSession(): Promise<{
   email: string;
   name: string;
   id: string;
+  photoUrl: string | null;
 } | null> {
   const user = await getCurrentUser();
   if (!user || !isStaff(user.roles)) return null;
@@ -25,7 +26,7 @@ export async function getAdminSession(): Promise<{
     user.activeRole && STAFF_ROLES.includes(user.activeRole)
       ? (user.activeRole as AdminRole)
       : (STAFF_ORDER.find((r) => user.roles.includes(r)) as AdminRole);
-  return { role: active, roles: user.roles, email: user.email, name: user.name, id: String(user.id) };
+  return { role: active, roles: user.roles, email: user.email, name: user.name, id: String(user.id), photoUrl: user.photoUrl };
 }
 
 export function canAccessRoute(roles: readonly Role[], pathname: string): boolean {

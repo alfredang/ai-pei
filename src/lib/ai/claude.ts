@@ -107,13 +107,13 @@ async function runWithPrompt(
   label: string,
 ): Promise<string> {
 
-  // Mirror /api/chat (Nemo)'s SDK options exactly — that path works on live,
+  // Keep these SDK options exactly — this combination works on live,
   // this one was failing with 401 because `permissionMode: "bypassPermissions"`
   // triggers a different auth path that doesn't accept the OAuth subscription
   // token. The combination below (maxTurns 1, allowedTools [], disallowedTools
-  // listing every potentially-auth-requiring tool) is what the chatbot uses.
+  // listing every potentially-auth-requiring tool) is the one that works.
   // Log the fingerprint of the token actually being used so we can confirm
-  // it matches the one Nemo uses on live (which works). Never the full token.
+  // it is the one saved in Settings → Credentials. Never the full token.
   const tokenFp = `${token.slice(0, 12)}…${token.slice(-4)}(len=${token.length})`;
   console.log(`[ai/assist] mode=${label} token=${tokenFp} promptLen=${userContext.length}`);
 
@@ -124,7 +124,7 @@ async function runWithPrompt(
   // 401 "Invalid bearer token" on prod whenever an explicit model is
   // specified, even for models the subscription nominally supports. The
   // SDK without `model` uses whatever the bearer is authorized for
-  // (typically Sonnet), which is what /api/chat (Nemo) does and that
+  // (typically Sonnet), and that
   // works on prod. maxTurns: 4 gives the SDK headroom to absorb a tool-
   // call-attempt cycle (each attempt counts as a turn even with all tools
   // disabled).

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ensureAffiliateTables } from "@/lib/ensure-affiliate-tables";
 import { slugify } from "@/lib/slugify";
 import { CopyButton } from "@/components/admin/CopyButton";
+import { requireStaff } from "@/lib/admin-role";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function AffiliatesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireStaff(["admin", "marketing"]);
   const params = await searchParams;
   await ensureAffiliateTables();
 
@@ -42,6 +44,7 @@ export default async function AffiliatesPage({
 
   async function add(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     await ensureAffiliateTables();
     const name = String(formData.get("name") ?? "").trim();
     const custom = slugify(String(formData.get("code") ?? "")).slice(0, 64);
@@ -69,6 +72,7 @@ export default async function AffiliatesPage({
 
   async function toggleActive(formData: FormData) {
     "use server";
+    await requireStaff(["admin", "marketing"]);
     const id = Number(formData.get("id"));
     const active = formData.get("active") === "1";
     if (id) await db.update(affiliates).set({ active }).where(eq(affiliates.id, id));

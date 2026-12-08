@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminRequest } from "@/lib/admin-guard";
+import { hasStaffRole } from "@/lib/admin-guard";
 import { runClaudeAssist } from "@/lib/ai/claude";
 import { db } from "@/db";
 import { categories, tags } from "@/db/schema";
@@ -40,7 +40,7 @@ ${userContext}`;
 }
 
 export async function POST(req: Request) {
-  if (!(await isAdminRequest())) {
+  if (!(await hasStaffRole(["admin", "marketing", "developer"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
