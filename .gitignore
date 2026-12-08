@@ -58,3 +58,6 @@ secrets.json
 
 # Search Console coverage exports (local analysis only)
 tertiaryinfotech.edu.sg-Coverage-*.xlsx
+
+# PEI registration skill: imported for local use; it holds client correspondence, so it is not published
+.claude/skills/pei-application/

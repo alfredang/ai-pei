@@ -5,6 +5,8 @@ import { classSessions } from "@/db/schema";
 import { dateRange, formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lms";
 import { ROLE_LABELS } from "@/lib/roles";
 import { ClassStatus } from "@/components/portal/StatusText";
+import { ProcessSteps } from "@/components/portal/ProcessSteps";
+import { studentEnrolmentSteps } from "@/lib/enrolment-steps";
 
 export default async function MyClassesPage() {
   const user = await requirePortalUser("/lms");
@@ -22,6 +24,7 @@ export default async function MyClassesPage() {
     : [];
   const nextClass = nextSession ? current.find((c) => c.id === nextSession.classId) : null;
   const viewLabel = user.activeRole ? ROLE_LABELS[user.activeRole] : "";
+  const enrolment = user.activeRole === "student" ? await studentEnrolmentSteps(Number(user.id)) : null;
   const firstName = user.name.split(/\s+/)[0];
 
   return (
@@ -61,6 +64,14 @@ export default async function MyClassesPage() {
           </div>
         </div>
       </div>
+
+      {enrolment && (
+        <section className="portal-panel p-5" aria-labelledby="enrolment-steps">
+          <h2 id="enrolment-steps" className="font-display text-lg font-semibold">Your enrolment</h2>
+          <p className="mt-1 mb-4 text-sm text-(--color-muted)">{enrolment.course}</p>
+          <ProcessSteps label="Your enrolment steps" steps={enrolment.steps} />
+        </section>
+      )}
 
       <ClassTable title="Current classes" rows={current} empty="No current classes." />
       {past.length > 0 && <ClassTable title="Past classes" rows={past} empty="" />}

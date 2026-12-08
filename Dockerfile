@@ -33,6 +33,8 @@ RUN addgroup -S app \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# The server writes its image and fetch cache here as the unprivileged user.
+RUN mkdir -p .next/cache && chown app:app .next/cache
 USER app
 EXPOSE 3000
 CMD ["node", "server.js"]

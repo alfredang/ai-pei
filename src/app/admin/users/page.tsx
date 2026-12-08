@@ -11,11 +11,24 @@ import { SavedToast } from "@/app/admin/_components/SavedToast";
 
 export const dynamic = "force-dynamic";
 
+/** True when deleting the user would also delete student or class records (kept for five years). */
+async function hasRecords(userId: number): Promise<boolean> {
+  const result = await db.execute(sql`
+    SELECT EXISTS (SELECT 1 FROM class_members WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM student_contracts WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM attendance WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM exam_submissions WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM invoices WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM certificates WHERE user_id = ${userId}) AS found`);
+  return (result.rows[0] as { found?: boolean } | undefined)?.found === true;
+}
+
 const ERRORS: Record<string, string> = {
   invalid: "Enter an email, a name, and a password of at least 8 characters (or leave the password blank).",
   duplicate: "A user with that email already exists.",
   password: "Passwords need at least 8 characters.",
   self: "You cannot delete your own account.",
+  records: "This person has class, contract, attendance, exam, fee or certificate records, which a PEI keeps for five years. Switch the account off (untick Active) instead of deleting it.",
   selfadmin: "You cannot remove your own Admin role or switch yourself off.",
 };
 
@@ -121,6 +134,7 @@ export default async function UsersPage({
     const id = Number(formData.get("id"));
     if (!id) redirect("/admin/users?err=invalid");
     if (String(id) === session.id) redirect("/admin/users?err=self");
+    if (await hasRecords(id)) redirect("/admin/users?err=records");
     await db.delete(users).where(eq(users.id, id));
     revalidatePath("/admin/users");
     redirect("/admin/users?saved=1");

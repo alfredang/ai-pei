@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, courses, studentContracts, users } from "@/db/schema";
+import { affiliateReferrals, classes, courses, invoices, studentContracts, users } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { ID_TYPES, enrolStudent } from "@/lib/enrolment";
 import { dateRange } from "@/lib/lms";
@@ -12,6 +12,7 @@ import { requestOrigin } from "@/lib/request-origin";
 import { syncClassCalendar } from "@/lib/google-calendar";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { ContractStatusText } from "./ContractStatusText";
+import { ProcessSteps } from "@/components/portal/ProcessSteps";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Enrolments" };
@@ -43,6 +44,18 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
       .innerJoin(users, eq(users.id, studentContracts.userId))
       .orderBy(desc(studentContracts.createdAt)),
   ]);
+
+  const [[{ applications }], [{ unpaid }]] = await Promise.all([
+    db.select({ applications: sql<number>`count(*)::int` }).from(affiliateReferrals).where(eq(affiliateReferrals.status, "new")),
+    db.select({ unpaid: sql<number>`count(*)::int` }).from(invoices).where(eq(invoices.status, "unpaid")),
+  ]);
+  const count = (status: string) => contracts.filter((x) => x.c.status === status).length;
+  const NEXT: Record<string, string> = {
+    draft: "Check the Schedules, then release",
+    sent: "Waiting for the student to sign",
+    signed: "Invoice the fees on the class page",
+    void: "",
+  };
 
   async function enrol(formData: FormData) {
     "use server";
@@ -86,6 +99,22 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
         </p>
       </div>
       {sp.err && ERRORS[sp.err] && <p role="alert" className="text-red-300">{ERRORS[sp.err]}</p>}
+
+      <section className="glass p-5" aria-labelledby="enrol-process">
+        <h2 id="enrol-process" className="font-display text-lg font-semibold mb-4">The enrolment process</h2>
+        <ProcessSteps
+          label="Enrolment process"
+          steps={[
+            { title: "Application", text: "A student applies on the website; check the entry requirements.", badge: `${applications} new`, href: "/admin/affiliates", action: "Applications" },
+            { title: "Class", text: "Create the class (Course Run ID) and generate its timetable.", badge: `${open.length} open`, href: "/admin/classes", action: "Classes" },
+            { title: "Enrol", text: "Use the form below: it creates the account, the class place and a draft contract.", badge: `${count("draft")} draft` },
+            { title: "Release", text: "Check Schedules A to D, then release. The student is emailed the link.", badge: `${count("sent")} to sign` },
+            { title: "Signed", text: "The student acknowledges Form 12 and signs online; the contract is then frozen.", badge: `${count("signed")} signed` },
+            { title: "Fees", text: "Invoice on the class page. Collect no more than two months of fees at a time unless the fees are insured.", badge: `${unpaid} unpaid` },
+            { title: "Class starts", text: "Students check in by QR, and the sessions are on the calendar.", href: "/admin/classes", action: "Classes" },
+          ]}
+        />
+      </section>
 
       <div className="grid gap-5 2xl:grid-cols-[26rem_1fr] items-start">
         <form action={enrol} className="glass p-5 grid gap-3">
@@ -137,7 +166,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
             <h2 className="font-display text-lg font-semibold">Student contracts ({contracts.length})</h2>
           </div>
           <table className="admin-table">
-            <thead><tr><th>Contract no.</th><th>Student</th><th>Course</th><th>Status</th><th>Signed</th><th className="text-right">Actions</th></tr></thead>
+            <thead><tr><th>Contract no.</th><th>Student</th><th>Course</th><th>Status</th><th>Next step</th><th>Signed</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
               {contracts.map(({ c, runCode, courseTitle, name, email }) => (
                 <tr key={c.id}>
@@ -148,6 +177,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
                   </td>
                   <td className="max-w-[18rem] truncate" title={courseTitle}><span className="font-mono">{runCode}</span> · {courseTitle}</td>
                   <td><ContractStatusText status={c.status} /></td>
+                  <td className="text-sm text-(--color-muted)">{NEXT[c.status] ?? ""}</td>
                   <td>{c.signedAt ? c.signedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" }) : ""}</td>
                   <td className="text-right">
                     <div className="inline-flex gap-2">
@@ -157,7 +187,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
                   </td>
                 </tr>
               ))}
-              {contracts.length === 0 && <tr><td colSpan={6} className="text-center text-(--color-muted) py-6">No contracts yet. Enrol the first student to draft one.</td></tr>}
+              {contracts.length === 0 && <tr><td colSpan={7} className="text-center text-(--color-muted) py-6">No contracts yet. Enrol the first student to draft one.</td></tr>}
             </tbody>
           </table>
         </section>

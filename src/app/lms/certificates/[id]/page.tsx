@@ -61,7 +61,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
       >
         {/* Header band */}
         <div className="absolute inset-x-0 top-0 h-[11%] flex items-center justify-end pr-[3%]" style={{ background: NAVY }}>
-          <span className="text-[#fff] text-[clamp(1rem,3.2vw,2.3rem)]">{brand.shortName}</span>
+          <span className="text-[#fff] text-[clamp(1rem,3.2vw,2.3rem)]">{brand.fullName}</span>
         </div>
 
         {/* Frame lines */}
@@ -75,7 +75,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
           <div className="font-bold uppercase tracking-tight text-[clamp(1.1rem,3.4vw,2.5rem)] leading-none text-[#3b4650]">{row.holder}</div>
         </div>
         <div className="absolute left-[9.5%] right-[42%] top-[33%] text-center text-[clamp(.75rem,1.7vw,1.25rem)] leading-snug text-[#3b4650]">
-          {isFinal ? "has successfully completed the requirements to be recognized as" : "has successfully completed the module"}
+          {isFinal ? "is hereby awarded the" : "has successfully completed the module"}
         </div>
         <div className="absolute left-[7%] right-[42%] top-[50%] text-center font-bold text-[clamp(1.05rem,3vw,2.3rem)] leading-tight">
           {split ? (

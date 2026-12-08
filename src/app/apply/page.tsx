@@ -6,6 +6,7 @@ import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ApplyForm } from "@/components/sections/ApplyForm";
+import { ProcessSteps } from "@/components/portal/ProcessSteps";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,19 @@ export default async function ApplyPage({
               <p className="mt-4 text-xs font-mono text-white/50">[ Referral code: {refCode} ]</p>
             )}
           </div>
+          <section aria-labelledby="how-to-enrol" className="glass p-5 md:p-6 mb-6">
+            <h2 id="how-to-enrol" className="font-display text-xl font-bold mb-4">How enrolment works</h2>
+            <ProcessSteps
+              label="Enrolment steps"
+              steps={[
+                { title: "Apply online", text: "Choose your programme and preferred intake on the form below." },
+                { title: "Admissions check", text: "We check the entry requirements and confirm your class and start date by email." },
+                { title: "Read and sign", text: "You receive the Advisory Note (Form 12) and the PEI-Student Contract, and sign them online." },
+                { title: "Pay your course fees", text: "We invoice you. Fees are paid in the instalments set out in your contract." },
+                { title: "Start learning", text: "Sign in to the LMS with an email code: timetable, live online class link and class group." },
+              ]}
+            />
+          </section>
           <ApplyForm programs={programs} refCode={refCode} />
         </Container>
       </main>
