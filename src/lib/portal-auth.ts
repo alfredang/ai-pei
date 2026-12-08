@@ -2,8 +2,8 @@
  * The one access rule for every sign-in path (email code, password, Google,
  * registration): who may enter which portal, and where they land.
  *
- * - "learner" portal (/learnerlogin): students and teachers. Staff who sign in
- *   here are let through to their staff view, as on tertiarycourses.com.sg.
+ * - "learner" portal (/learnerlogin, the public "Log in"): students and teachers
+ *   only. A staff-only account is refused here and must use /adminlogin.
  * - "admin" portal (/adminlogin): developer, marketing and admin only.
  */
 import crypto from "node:crypto";
@@ -135,14 +135,10 @@ export function decideAccess(
     return { ok: true, activeRole, redirect: wanted.startsWith("/lms") ? wanted : landingPath(activeRole) };
   }
   if (isStaff(roles)) {
-    const activeRole: Role = roles.includes("admin")
-      ? "admin"
-      : roles.includes("principal")
-        ? "principal"
-        : roles.includes("developer")
-          ? "developer"
-          : "marketing";
-    return { ok: true, activeRole, redirect: landingPath(activeRole) };
+    return {
+      ok: false,
+      reason: "This login is for students and teachers only. Staff, please use the staff sign-in page.",
+    };
   }
   return {
     ok: false,

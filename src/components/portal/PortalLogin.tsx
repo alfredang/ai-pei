@@ -395,7 +395,6 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
         ) : (
           <>
             <span className="flex items-center justify-center gap-2"><HiAcademicCap className="w-4 h-4" aria-hidden /> Classes are live online: study from anywhere.</span>
-            <span>Staff? <Link href="/adminlogin" className="portal-link">Staff sign-in</Link></span>
           </>
         )}
         <span className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1">
