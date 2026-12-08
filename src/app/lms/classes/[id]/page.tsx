@@ -113,6 +113,15 @@ export default async function ClassPage({
   const tabs = TABS.filter((t) => !("teacherOnly" in t) || teaching);
   const tab: TabKey = (tabs.find((t) => t.key === sp.tab)?.key ?? "overview") as TabKey;
   const base = `/lms/classes/${classId}`;
+  // The role this page is seen as, for the header and the class details.
+  const roleLabel =
+    view === "student"
+      ? "Student"
+      : view === "teacher"
+        ? "Teacher"
+        : user.activeRole === "principal" || (user.activeRole !== "admin" && !user.roles.includes("admin"))
+          ? "Principal"
+          : "Admin";
 
   // ── server actions (teacher) ─────────────────────────────────────────
   async function saveMeetingUrl(formData: FormData) {
@@ -319,14 +328,7 @@ export default async function ClassPage({
             {cls.schedule && <span>{cls.schedule}</span>}
             <span>{cls.mode === "online" ? "Live online" : cls.venue ?? "In person"}</span>
             <span>
-              Viewing as{" "}
-              {view === "student"
-                ? "Student"
-                : view === "teacher"
-                  ? "Teacher"
-                  : user.roles.includes("admin")
-                    ? "Admin"
-                    : "Principal"}
+              Viewing as {roleLabel}
             </span>
           </p>
         </div>
@@ -352,7 +354,7 @@ export default async function ClassPage({
         <Overview
           cls={cls}
           course={course}
-          view={view}
+          roleLabel={roleLabel}
           teaching={teaching}
           timeline={
             <ModuleTimeline
@@ -404,7 +406,7 @@ export default async function ClassPage({
 async function Overview({
   cls,
   course,
-  view,
+  roleLabel,
   teaching,
   timeline,
   saveMeetingUrl,
@@ -414,7 +416,7 @@ async function Overview({
 }: {
   cls: typeof classes.$inferSelect;
   course: typeof courses.$inferSelect;
-  view: string;
+  roleLabel: string;
   teaching: boolean;
   timeline: ReactNode;
   saveMeetingUrl: (f: FormData) => Promise<void>;
@@ -529,7 +531,7 @@ async function Overview({
             <dt className="text-(--color-muted)">{teachers.length > 1 ? "Teachers" : "Teacher"}</dt>
             <dd className="text-right font-semibold">{teachers.map((t) => t.name).join(", ") || "To be assigned"}</dd>
             <dt className="text-(--color-muted)">Your role</dt>
-            <dd className="text-right font-semibold">{view === "student" ? "Student" : view === "teacher" ? "Teacher" : "Oversight"}</dd>
+            <dd className="text-right font-semibold">{roleLabel}</dd>
           </dl>
           <nav aria-label="Class sections" className="mt-4 pt-3 border-t border-(--color-border) grid">
             {quickLinks.map(({ tab, label, Icon }) => (
