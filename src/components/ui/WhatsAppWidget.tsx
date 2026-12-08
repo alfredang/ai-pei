@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { FaWhatsapp } from "react-icons/fa6";
@@ -14,6 +14,20 @@ const AVATAR = "/images/chat-avatar.svg";
 export function WhatsAppWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [formInView, setFormInView] = useState(false);
+
+  useEffect(() => {
+    if (!pathname?.startsWith("/courses/")) return;
+    const registration = document.getElementById("register");
+    if (!registration) return;
+
+    const observer = new IntersectionObserver(([entry]) => setFormInView(entry.isIntersecting));
+    observer.observe(registration);
+    return () => {
+      observer.disconnect();
+      setFormInView(false);
+    };
+  }, [pathname]);
 
   // Customer-facing widget — never render on /admin pages.
   // Nor on the sign-in pages or inside the LMS portal (app screens).
@@ -27,7 +41,7 @@ export function WhatsAppWidget() {
     return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+    <div className={`fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 ${formInView && !open ? "max-sm:hidden" : ""}`}>
       {open && (
         <div className="glass w-[min(88vw,300px)] rounded-2xl border border-white/15 overflow-hidden shadow-[var(--shadow-glow-blue-lg)]">
           <header className="flex items-center gap-3 bg-[#075E54] px-4 py-3">

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { HiArrowDownTray, HiCheckCircle } from "react-icons/hi2";
+import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck } from "react-icons/hi2";
 import { Container } from "@/components/layout/Container";
 import {
   AI_GOVERNANCE_BROCHURE,
@@ -49,7 +49,7 @@ export function AIGovernanceHero({
               </p>
               <p className="mt-1 text-sm text-(--color-muted)">
                 {formatFee(status === "ended" ? standard.excl : offer.beforeGst)} before GST
-                {status !== "ended" && <span> · 1 Jan to 31 Dec 2027</span>}
+                {status !== "ended" && <span> · {offer.dates}</span>}
               </p>
               {status !== "ended" && (
                 <p className="mt-1.5 text-sm text-(--color-muted)">
@@ -139,6 +139,67 @@ export function AIGovernanceStory() {
               </li>
             ))}
           </ol>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+const securityPillars = [
+  {
+    title: "LLM Security",
+    icon: HiShieldCheck,
+    detail: "Recognise risks to large language models and choose controls for inputs, outputs and sensitive data.",
+    modules: "Modules 2 and 3",
+  },
+  {
+    title: "AI APIs and MCP",
+    icon: HiLink,
+    detail: "Assess AI APIs and Model Context Protocol integrations for access, permissions and supplier risk.",
+    modules: "Modules 2 and 3",
+  },
+  {
+    title: "Agentic AI",
+    icon: HiCpuChip,
+    detail: "Set boundaries for AI agents, decide which actions need human approval, and monitor what agents do.",
+    modules: "Modules 1 and 3",
+  },
+  {
+    title: "Vibe Coding",
+    icon: HiCodeBracketSquare,
+    detail: "Review AI-generated code and define the checks it needs before release.",
+    modules: "Modules 1 and 3",
+  },
+];
+
+export function AIGovernancePillars() {
+  return (
+    <section id="ai-security-pillars" aria-labelledby="ai-security-pillars-heading" className="border-t border-(--color-border)">
+      <Container width="default">
+        <div className="overflow-hidden rounded-xl border border-(--color-border) bg-(--color-bg-elevated) lg:grid lg:grid-cols-[0.75fr_1.25fr]">
+          <div data-theme="dark" className="bg-(--color-bg-elevated) p-5 text-(--color-text) sm:p-6">
+            <h2 id="ai-security-pillars-heading" className="font-display text-[clamp(1.65rem,3vw,2.5rem)] leading-tight font-extrabold">
+              The 4 Pillars of AI Security
+            </h2>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-(--color-muted)">
+              The course covers all four pillars across its three modules, from protecting language models to reviewing AI-generated code.
+            </p>
+            <a href="https://www.youtube.com/watch?v=ND0BE7GFCO8&t=266s" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
+              Watch Hack With Zach’s framework overview <HiArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+            </a>
+          </div>
+          <ul className="grid gap-px bg-(--color-border) sm:grid-cols-2">
+            {securityPillars.map(({ title, icon: Icon, detail, modules }) => (
+              <li key={title} className="grid grid-cols-[auto_1fr] gap-3 bg-(--color-bg-elevated) p-4 sm:p-5">
+                <Icon aria-hidden className="mt-0.5 size-6 text-(--color-cyan)" />
+                <div>
+                  <h3 className="font-display text-lg font-bold text-(--color-text)">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-(--color-muted)">{detail}</p>
+                  <p className="mt-2 text-xs font-semibold text-(--color-cyan)">{modules}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </Container>
     </section>

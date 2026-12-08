@@ -16,6 +16,7 @@ export const AI_GOVERNANCE_OFFER = {
   instalment: includingGst / 2,
   startsOn: "2027-01-01",
   endsOn: "2027-12-31",
+  dates: "1 Jan to 31 Dec 2027",
 };
 
 export function aiGovernanceOfferStatus(now = Date.now()) {

@@ -5,7 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
+import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernancePillars, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
 import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import { CourseCareersAndTrainers, type CareerPathway, type CourseTrainer } from "@/components/sections/CourseCareersAndTrainers";
 import styles from "./CoursePage.module.css";
@@ -864,6 +864,7 @@ export default async function CourseDetail({
         )}
 
         {isAIGovernance && <AIGovernanceStory />}
+        {isAIGovernance && <AIGovernancePillars />}
         {isAIGovernance && <AIGovernanceCurriculum modules={modules} outcomes={outcomeItems} />}
 
         {/* Overview */}
@@ -1084,6 +1085,14 @@ export default async function CourseDetail({
           </Container>
         </section>
 
+        {/* Register */}
+        <CourseRegisterForm
+          courseTitle={c.title}
+          courseSlug={c.slug}
+          preferredIntake={intake}
+          promotion={isAIGovernance && offerStatus !== "ended" ? AI_GOVERNANCE_OFFER : undefined}
+        />
+
         {extras && (
           <>
             <section className="py-12">
@@ -1194,13 +1203,7 @@ export default async function CourseDetail({
         {/* International student support */}
         {!isAIGovernance && <InternationalStudentSupport />}
 
-        {/* Register */}
-        <CourseRegisterForm
-          courseTitle={c.title}
-          courseSlug={c.slug}
-          modules={modules.map((m) => m.title)}
-          preferredIntake={intake}
-        />
+
       </main>
       <Footer />
     </>
