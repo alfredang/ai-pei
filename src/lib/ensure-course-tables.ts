@@ -43,6 +43,7 @@ export async function ensureCourseTables(): Promise<void> {
   await db.execute(
     sql`CREATE UNIQUE INDEX IF NOT EXISTS courses_slug_uq ON courses (slug);`,
   );
+  await db.execute(sql`ALTER TABLE courses ADD COLUMN IF NOT EXISTS gobusiness_application_ref varchar(64)`);
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS course_modules (
       id serial PRIMARY KEY,

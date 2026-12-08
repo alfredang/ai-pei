@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../src/db";
 import { courses, courseModules } from "../src/db/schema";
+import { AI_GOVERNANCE_COURSE_CODE, AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF, AI_GOVERNANCE_SLUG } from "../src/lib/ai-governance-intake";
 
 /**
  * Seeds the "Advanced Certificate in AI Security and Governance Management" into
@@ -12,11 +13,13 @@ import { courses, courseModules } from "../src/db/schema";
  * Run: set -a; source .env; set +a; npx tsx scripts/seed-course-advanced-certificate-in-ai-security-and-governance-management.ts
  */
 
-const SLUG = "advanced-certificate-in-ai-security-and-governance-management";
+const SLUG = AI_GOVERNANCE_SLUG;
 
 const COURSE = {
   slug: SLUG,
   title: "Advanced Certificate in AI Security and Governance Management",
+  courseCode: AI_GOVERNANCE_COURSE_CODE,
+  gobusinessApplicationRef: AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF,
   status: "published" as const,
   fundingTags: ["PEI"],
   summary:

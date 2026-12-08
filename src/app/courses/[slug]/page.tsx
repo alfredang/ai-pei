@@ -800,7 +800,7 @@ export default async function CourseDetail({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
         />
 
-        {isAIGovernance && <AIGovernanceHero title={c.title} status={offerStatus} intake={intake} />}
+        {isAIGovernance && <AIGovernanceHero title={c.title} courseCode={c.courseCode} status={offerStatus} intake={intake} />}
         {!isAIGovernance && (
         <section className="relative pt-10 pb-12 overflow-hidden">
           <div className="grid-bg opacity-50" />

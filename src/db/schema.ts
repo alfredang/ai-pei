@@ -131,6 +131,7 @@ export const courses = pgTable(
     slug: varchar("slug", { length: 255 }).notNull(),
     title: varchar("title", { length: 500 }).notNull(),
     courseCode: varchar("course_code", { length: 64 }),
+    gobusinessApplicationRef: varchar("gobusiness_application_ref", { length: 64 }),
     certificate: text("certificate"), // certification awarded
     summary: text("summary"), // short blurb for listing cards
     overview: text("overview"), // "What's This Course About"

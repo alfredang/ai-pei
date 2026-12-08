@@ -20,6 +20,7 @@ const courseSchema = z.object({
   slug: z.string().min(1).max(255),
   title: z.string().min(1).max(500),
   courseCode: z.string().max(64).optional().nullable(),
+  gobusinessApplicationRef: z.string().trim().max(64).optional().nullable(),
   certificate: z.string().max(20000).optional().nullable(),
   summary: z.string().max(5000).optional().nullable(),
   overview: z.string().max(50000).optional().nullable(),
@@ -62,6 +63,9 @@ export async function POST(req: Request) {
       slug: c.slug,
       title: c.title,
       courseCode: c.courseCode ?? null,
+      ...(c.gobusinessApplicationRef !== undefined
+        ? { gobusinessApplicationRef: c.gobusinessApplicationRef || null }
+        : {}),
       certificate: c.certificate ?? null,
       summary: c.summary ?? null,
       overview: c.overview ?? null,
@@ -151,6 +155,8 @@ export async function GET(req: Request) {
     .select({
       slug: courses.slug,
       title: courses.title,
+      courseCode: courses.courseCode,
+      gobusinessApplicationRef: courses.gobusinessApplicationRef,
       status: courses.status,
       updatedAt: courses.updatedAt,
     })

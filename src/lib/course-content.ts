@@ -3,7 +3,8 @@
  *
  * `ensureCourseContent()` runs at every server boot and only ever adds:
  * a missing course (as a draft), modules for a course that has none, and
- * lessons for a course that has none. It never rewrites what is there.
+ * lessons for a course that has none. Recorded course identifiers are
+ * backfilled once where needed.
  * `alignCourseWithProposal()` is the explicit admin action that replaces a
  * course's modules and lessons with the proposal's.
  */
@@ -11,6 +12,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, courseLessons, courseModules, courses } from "@/db/schema";
 import { COURSE_PROPOSALS, moduleTitle, proposalFor, proposalLessons, type CourseProposal, type ProposalModule } from "@/lib/course-proposals";
+import { AI_GOVERNANCE_COURSE_CODE, AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF, AI_GOVERNANCE_SLUG } from "@/lib/ai-governance-intake";
 
 const SEEDED_KEY = "lms:course_content_seeded";
 
@@ -84,6 +86,26 @@ export async function ensureCourseContent(): Promise<string[]> {
       ran.push(`modules added: ${p.slug}`);
     }
   }
+
+  const identifiersKey = `course-identifiers:${AI_GOVERNANCE_SLUG}:2026-12`;
+  await db.execute(sql`
+    WITH backfilled AS (
+      UPDATE courses
+      SET course_code = CASE
+            WHEN NULLIF(BTRIM(course_code), '') IS NULL OR course_code = ${AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF}
+              THEN ${AI_GOVERNANCE_COURSE_CODE}
+            ELSE course_code
+          END,
+          gobusiness_application_ref = COALESCE(NULLIF(BTRIM(gobusiness_application_ref), ''), ${AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF}),
+          updated_at = now()
+      WHERE slug = ${AI_GOVERNANCE_SLUG}
+        AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ${identifiersKey})
+      RETURNING id
+    )
+    INSERT INTO settings (key, value)
+    SELECT ${identifiersKey}, 'true'::jsonb FROM backfilled
+    ON CONFLICT (key) DO NOTHING
+  `);
 
   // 2. Every course with modules gets its lessons once. A course is seeded a
   // single time, so lessons a Developer deletes afterwards stay deleted.

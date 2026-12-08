@@ -5,7 +5,6 @@ import {
   AI_GOVERNANCE_BROCHURE,
   AI_GOVERNANCE_IMAGE,
   AI_GOVERNANCE_OFFER,
-  AI_GOVERNANCE_PERMISSION,
   AI_GOVERNANCE_PERMISSION_DIRECTORY,
   aiGovernanceOfferStatus,
 } from "@/lib/ai-governance-intake";
@@ -17,10 +16,12 @@ const formatFee = (amount: number) => `S$${money.format(amount)}`;
 
 export function AIGovernanceHero({
   title,
+  courseCode,
   status,
   intake,
 }: {
   title: string;
+  courseCode: string | null;
   status: ReturnType<typeof aiGovernanceOfferStatus>;
   intake?: string;
 }) {
@@ -96,9 +97,11 @@ export function AIGovernanceHero({
             </div>
           )}
           <div className="mt-3 rounded-lg border border-(--color-border) bg-(--color-bg-elevated) px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sm text-(--color-muted)">
-              SSG / SWDA course permission reference <strong className="text-(--color-text)">{AI_GOVERNANCE_PERMISSION}</strong>
-            </p>
+            {courseCode && (
+              <p className="text-sm text-(--color-muted)">
+                Course Code: <strong className="text-(--color-text)">{courseCode}</strong>
+              </p>
+            )}
             <div>
               <a href={AI_GOVERNANCE_PERMISSION_DIRECTORY} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline underline-offset-4 sm:min-h-0">
                 Verify in TPGateway’s permitted courses directory <HiArrowUpRight aria-hidden className="size-3.5 shrink-0" />

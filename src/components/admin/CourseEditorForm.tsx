@@ -18,6 +18,7 @@ export type CourseFormData = {
   title: string;
   slug: string;
   courseCode: string;
+  gobusinessApplicationRef: string;
   status: "draft" | "published" | "archived";
   summary: string;
   certificate: string;
@@ -152,13 +153,26 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
             />
           </div>
           <div>
-            <label className={labelCls}>Course code</label>
+            <label htmlFor="course-code" className={labelCls}>Course code</label>
             <input
+              id="course-code"
               value={data.courseCode}
               onChange={(e) => update("courseCode", e.target.value)}
               placeholder="TGS-2025060519"
               className={`${inputCls} font-mono`}
             />
+          </div>
+          <div>
+            <label htmlFor="gobusiness-application-ref" className={labelCls}>GoBusiness application reference</label>
+            <input
+              id="gobusiness-application-ref"
+              value={data.gobusinessApplicationRef}
+              onChange={(e) => update("gobusinessApplicationRef", e.target.value)}
+              maxLength={64}
+              aria-describedby="gobusiness-application-ref-help"
+              className={`${inputCls} font-mono`}
+            />
+            <p id="gobusiness-application-ref-help" className="mt-1 text-xs text-white/50">Staff use only</p>
           </div>
         </div>
 

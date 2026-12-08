@@ -288,6 +288,7 @@ async function pushCourses() {
     slug: c.slug,
     title: c.title,
     courseCode: c.courseCode,
+    gobusinessApplicationRef: c.gobusinessApplicationRef,
     certificate: c.certificate,
     summary: c.summary,
     overview: c.overview,
