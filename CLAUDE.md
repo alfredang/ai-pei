@@ -64,6 +64,8 @@ Credential lookup pattern, used for Gmail OAuth, Anthropic OAuth, Firecrawl, Tav
 
 When adding a new secret, **prefer DB-stored** (extend `CredentialKey`, add an `/admin/settings/credentials` field). Only fall back to env if the value is needed before the DB is reachable (e.g. `DATABASE_URL` itself, `AUTH_SECRET`, `SYNC_API_TOKEN`). The `.env` file should stay minimal — boot-time vars only. Operational config (Gmail, lead-notification email, AI tokens) lives in `/admin/settings`.
 
+**Outbound email** ([src/lib/email.ts](src/lib/email.ts)) has two transports: Gmail OAuth (`gmail_*`, tried first) and SMTP (`smtp_host`, `smtp_port`, `smtp_user`, `smtp_password`, `smtp_from`; env fallbacks `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`). SMTP is used when Gmail OAuth is not set and as the fallback when a Gmail send fails. Sign-in codes fail with a 502 when neither works; the reason is logged as `[login-codes] email not sent`.
+
 ### Local → Remote DB sync
 
 The production DB isn't directly reachable. To push local CMS data (menus, settings, pages, posts, taxonomy) to production, use the dedicated sync layer:

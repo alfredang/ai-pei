@@ -140,7 +140,7 @@ Originally built to replace a legacy WordPress site for Tertiary Infotech Pte Lt
 | **AI (public chatbot)** | Anthropic **Claude Agent SDK** — `CLAUDE_CODE_OAUTH_TOKEN` |
 | **AI (admin assist)** | Anthropic **Claude Agent SDK** — same OAuth token, no per-call billing |
 | **Editor** | TipTap 2 with image upload + slash commands |
-| **Email** | Nodemailer + Gmail OAuth2 (via `googleapis`) |
+| **Email** | Gmail OAuth2 (via `googleapis`), with SMTP (Nodemailer) as the alternative and fallback |
 | **Encryption** | AES-256-GCM (Node `crypto`) for credentials at rest |
 | **UI** | Tailwind CSS 4 (light green theme + dark matrix hero) · Canvas 2D hero globe · Framer Motion 12 · react-icons · custom design tokens |
 | **Validation** | Zod 3 |
@@ -184,7 +184,7 @@ cd ai-pei
 
 cp .env.example .env
 # Fill DATABASE_URL, AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD,
-# GMAIL_* (optional), ANTHROPIC_AUTH_TOKEN (optional — can also set in admin UI)
+# GMAIL_* or SMTP_* (optional), ANTHROPIC_AUTH_TOKEN (optional — can also set in admin UI)
 
 npm install
 npm run db:push       # create tables from src/db/schema.ts

@@ -55,3 +55,6 @@ output/
 *.pfx
 credentials.json
 secrets.json
+
+# Search Console coverage exports (local analysis only)
+tertiaryinfotech.edu.sg-Coverage-*.xlsx

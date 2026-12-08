@@ -1,8 +1,13 @@
 import { google } from "googleapis";
+import nodemailer from "nodemailer";
 import { getLeadEmailConfig, getLeadSourceLabels, resolveSourceLabel } from "./site-settings";
 import { getCredential } from "./secrets";
 
 const OAuth2 = google.auth.OAuth2;
+
+type Mail = { to: string; cc?: string[]; replyTo?: string; subject: string; html: string };
+
+const FROM_NAME = "Tertiary Infotech Academy";
 
 async function loadGmailCreds() {
   const [user, clientId, clientSecret, refreshToken] = await Promise.all([
@@ -11,16 +16,26 @@ async function loadGmailCreds() {
     getCredential("gmail_client_secret"),
     getCredential("gmail_refresh_token"),
   ]);
-  if (!user || !clientId || !clientSecret || !refreshToken) {
-    throw new Error(
-      "Gmail OAuth credentials are not configured. Set gmail_user, gmail_client_id, gmail_client_secret, gmail_refresh_token in Settings → Credentials.",
-    );
-  }
+  if (!user || !clientId || !clientSecret || !refreshToken) return null;
   return { user, clientId, clientSecret, refreshToken };
 }
 
-async function getGmailClient() {
-  const creds = await loadGmailCreds();
+async function loadSmtp() {
+  const [host, port, user, password, from] = await Promise.all([
+    getCredential("smtp_host"),
+    getCredential("smtp_port"),
+    getCredential("smtp_user"),
+    getCredential("smtp_password"),
+    getCredential("smtp_from"),
+  ]);
+  if (!host || !user || !password) return null;
+  return { host, port: Number(port) || 587, user, password, from: from || user };
+}
+
+type GmailCreds = NonNullable<Awaited<ReturnType<typeof loadGmailCreds>>>;
+type SmtpConfig = NonNullable<Awaited<ReturnType<typeof loadSmtp>>>;
+
+async function sendViaGmail(creds: GmailCreds, mail: Mail) {
   const oauth2Client = new OAuth2(
     creds.clientId,
     creds.clientSecret,
@@ -28,7 +43,55 @@ async function getGmailClient() {
   );
   oauth2Client.setCredentials({ refresh_token: creds.refreshToken });
   const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-  return { gmail, user: creds.user };
+  const raw = buildRawMessage({
+    from: `"${FROM_NAME}" <${creds.user}>`,
+    to: mail.to,
+    cc: mail.cc,
+    replyTo: mail.replyTo || creds.user,
+    subject: mail.subject,
+    html: mail.html,
+  });
+  await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+}
+
+async function sendViaSmtp(cfg: SmtpConfig, mail: Mail) {
+  const transporter = nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.port === 465, // 465 = implicit TLS; 587 upgrades with STARTTLS
+    auth: { user: cfg.user, pass: cfg.password },
+  });
+  await transporter.sendMail({
+    from: { name: FROM_NAME, address: cfg.from },
+    to: mail.to,
+    cc: mail.cc,
+    replyTo: mail.replyTo || cfg.from,
+    subject: mail.subject,
+    html: mail.html,
+  });
+}
+
+/**
+ * Send one email: Gmail OAuth when it is set, otherwise SMTP. SMTP is also the
+ * fallback when the Gmail send fails (a refresh token dies whenever the
+ * mailbox password changes).
+ */
+async function deliver(mail: Mail) {
+  const [gmail, smtp] = await Promise.all([loadGmailCreds(), loadSmtp()]);
+  if (!gmail && !smtp) {
+    throw new Error(
+      "No email transport is configured. Set Gmail OAuth or SMTP in Settings → Credentials.",
+    );
+  }
+  if (gmail) {
+    try {
+      return await sendViaGmail(gmail, mail);
+    } catch (err) {
+      if (!smtp) throw err;
+      console.warn(`[email] Gmail OAuth send failed (${(err as Error).message}); using SMTP`);
+    }
+  }
+  await sendViaSmtp(smtp!, mail);
 }
 
 function buildRawMessage(opts: {
@@ -85,12 +148,7 @@ export async function sendLeadEmail(lead: {
   message: string;
   source?: string;
 }) {
-  const [cfg, labels, gmailClient] = await Promise.all([
-    getLeadEmailConfig(),
-    getLeadSourceLabels(),
-    getGmailClient(),
-  ]);
-  const { gmail, user: fromUser } = gmailClient;
+  const [cfg, labels] = await Promise.all([getLeadEmailConfig(), getLeadSourceLabels()]);
 
   const vars: Record<string, string> = {
     NAME: lead.name,
@@ -109,19 +167,7 @@ export async function sendLeadEmail(lead: {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const raw = buildRawMessage({
-    from: `"Tertiary Infotech Academy" <${fromUser}>`,
-    to: cfg.to,
-    cc,
-    replyTo: lead.email,
-    subject,
-    html,
-  });
-
-  await gmail.users.messages.send({
-    userId: "me",
-    requestBody: { raw },
-  });
+  await deliver({ to: cfg.to, cc, replyTo: lead.email, subject, html });
 }
 
 // Fixed recipients for international-student applications (/apply.html).
@@ -139,7 +185,6 @@ export async function sendApplicationEmail(app: {
   message?: string | null;
   affiliate: string; // e.g. "Jane Tan (jane-tan-x7k2)" or "Direct (no affiliate)"
 }) {
-  const { gmail, user: fromUser } = await getGmailClient();
   const rows: [string, string][] = [
     ["Affiliate", app.affiliate],
     ["Name", app.name],
@@ -162,15 +207,13 @@ ${rows
 </table>
 <p style="font-size:12px;color:#666">Next steps: confirm the batch, then send the student contract. The student has acknowledged that the start date is tentative and that physical classes are only for applicants already living in Singapore on a pass that allows study (our part-time programmes do not lead to a Student&#39;s Pass). If they chose Physical, confirm their pass before enrolling.</p>`;
 
-  const raw = buildRawMessage({
-    from: `"Tertiary Infotech Academy" <${fromUser}>`,
+  await deliver({
     to: APPLICATION_TO,
     cc: APPLICATION_CC,
     replyTo: app.email,
     subject: `[Student Application] ${app.name} — ${app.program}, ${app.mode} (${app.affiliate})`,
     html,
   });
-  await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
 }
 
 function escape(s: string) {
@@ -179,13 +222,5 @@ function escape(s: string) {
 
 /** A transactional email from the academy (sign-in codes, LMS notices). */
 export async function sendSystemEmail(opts: { to: string; subject: string; html: string }) {
-  const { gmail, user: fromUser } = await getGmailClient();
-  const raw = buildRawMessage({
-    from: `"Tertiary Infotech Academy" <${fromUser}>`,
-    to: opts.to,
-    replyTo: fromUser,
-    subject: opts.subject,
-    html: opts.html,
-  });
-  await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+  await deliver(opts);
 }

@@ -10,6 +10,11 @@ type Key =
   | "gmail_client_id"
   | "gmail_client_secret"
   | "gmail_refresh_token"
+  | "smtp_host"
+  | "smtp_port"
+  | "smtp_user"
+  | "smtp_password"
+  | "smtp_from"
   | "r2_account_id"
   | "r2_access_key_id"
   | "r2_secret_access_key"
@@ -62,6 +67,32 @@ const FIELDS: Record<
     label: "Gmail — OAuth Refresh Token",
     hint: "Long-lived refresh token from OAuth Playground or your own consent flow. Used to mint short-lived access tokens for SMTP.",
     placeholder: "1//04…",
+  },
+  smtp_host: {
+    label: "SMTP — Host",
+    hint: "The mail server, for example smtp.gmail.com.",
+    placeholder: "smtp.gmail.com",
+  },
+  smtp_port: {
+    label: "SMTP — Port",
+    hint: "587 (STARTTLS, the default) or 465 (SSL).",
+    placeholder: "587",
+  },
+  smtp_user: {
+    label: "SMTP — Username",
+    hint: "Usually the full mailbox address.",
+    placeholder: "you@yourdomain.com",
+  },
+  smtp_password: {
+    label: "SMTP — Password",
+    hint: "For Gmail or Google Workspace, a 16-character app password (the account needs 2-Step Verification).",
+    placeholder: "abcd efgh ijkl mnop",
+  },
+  smtp_from: {
+    label: "SMTP — From address",
+    hint: "Optional. The address emails are sent from; leave blank to use the username.",
+    placeholder: "you@yourdomain.com",
+    type: "email",
   },
   r2_account_id: {
     label: "Cloudflare R2 — Account ID",
@@ -122,10 +153,16 @@ const GROUPS: Group[] = [
     keys: ["anthropic_auth_token", "firecrawl_api_key", "tavily_api_key"],
   },
   {
-    title: "Gmail OAuth (lead notification email)",
+    title: "Email — Gmail OAuth",
     description:
-      "Credentials for sending lead notifications via Gmail SMTP using OAuth 2.0 (no app password).",
+      "Sends sign-in codes, lead notifications and other system emails through the Gmail API using OAuth 2.0 (no app password). Tried first when set.",
     keys: ["gmail_user", "gmail_client_id", "gmail_client_secret", "gmail_refresh_token"],
+  },
+  {
+    title: "Email — SMTP",
+    description:
+      "The alternative to Gmail OAuth: used when Gmail OAuth is not set, and as the fallback when a Gmail send fails. Host, username and password are required.",
+    keys: ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
   },
   {
     title: "Cloudflare R2 (image / file storage)",

@@ -38,6 +38,11 @@ export type CredentialKey =
   | "gmail_client_id"
   | "gmail_client_secret"
   | "gmail_refresh_token"
+  | "smtp_host"
+  | "smtp_port"
+  | "smtp_user"
+  | "smtp_password"
+  | "smtp_from"
   | "r2_account_id"
   | "r2_access_key_id"
   | "r2_secret_access_key"
@@ -74,6 +79,11 @@ export async function getCredential(key: CredentialKey): Promise<string | null> 
     gmail_client_id: process.env.GMAIL_CLIENT_ID,
     gmail_client_secret: process.env.GMAIL_CLIENT_SECRET,
     gmail_refresh_token: process.env.GMAIL_REFRESH_TOKEN,
+    smtp_host: process.env.SMTP_HOST,
+    smtp_port: process.env.SMTP_PORT,
+    smtp_user: process.env.SMTP_USER,
+    smtp_password: process.env.SMTP_PASS,
+    smtp_from: process.env.SMTP_FROM,
     r2_account_id: process.env.R2_ACCOUNT_ID,
     r2_access_key_id: process.env.R2_ACCESS_KEY_ID,
     r2_secret_access_key: process.env.R2_SECRET_ACCESS_KEY,
@@ -134,6 +144,11 @@ export async function getCredentialSource(key: CredentialKey): Promise<Credentia
     gmail_client_id: process.env.GMAIL_CLIENT_ID,
     gmail_client_secret: process.env.GMAIL_CLIENT_SECRET,
     gmail_refresh_token: process.env.GMAIL_REFRESH_TOKEN,
+    smtp_host: process.env.SMTP_HOST,
+    smtp_port: process.env.SMTP_PORT,
+    smtp_user: process.env.SMTP_USER,
+    smtp_password: process.env.SMTP_PASS,
+    smtp_from: process.env.SMTP_FROM,
     r2_account_id: process.env.R2_ACCOUNT_ID,
     r2_access_key_id: process.env.R2_ACCESS_KEY_ID,
     r2_secret_access_key: process.env.R2_SECRET_ACCESS_KEY,

@@ -15,6 +15,11 @@ const INTEGRATIONS: { name: string; usedFor: string; keys: CredentialKey[] }[] =
     keys: ["gmail_user", "gmail_client_id", "gmail_client_secret", "gmail_refresh_token"],
   },
   {
+    name: "SMTP",
+    usedFor: "The same emails when Gmail (OAuth) is not set, and the fallback when a Gmail send fails.",
+    keys: ["smtp_host", "smtp_user", "smtp_password"],
+  },
+  {
     name: "Sign in with Google",
     usedFor: "The “Sign in with Google” button on /adminlogin.",
     keys: ["google_oauth_client_id", "google_oauth_client_secret"],

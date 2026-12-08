@@ -91,6 +91,7 @@ export async function deliverCode(email: string, code: string, purpose: CodePurp
       console.warn(`[login-codes] email not sent (${(err as Error).message}); DEV code for ${email}: ${code}`);
       return;
     }
+    console.error(`[login-codes] email not sent: ${(err as Error).message}`);
     throw err;
   }
 }
