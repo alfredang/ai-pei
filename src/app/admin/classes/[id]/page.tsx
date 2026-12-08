@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import Link from "next/link";
 import bcrypt from "bcryptjs";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,6 +10,8 @@ import { generateCertificates } from "@/lib/certificates";
 import { classes, classMembers, classSessions, courseLessons, courseModules, courses, studentContracts, users } from "@/db/schema";
 import { normaliseWhatsappUrl } from "@/lib/class-links";
 import { ensureContract } from "@/lib/contracts";
+import { calendarSyncOn, syncClassCalendar } from "@/lib/google-calendar";
+import { requestOrigin } from "@/lib/request-origin";
 import { requireStaff } from "@/lib/admin-role";
 import { CLASS_STATUSES, MEMBER_STATUSES, classRoster, plural } from "@/lib/lms";
 import { legacyRoleFor, normaliseRoles } from "@/lib/roles";
@@ -29,8 +32,18 @@ const ERRORS: Record<string, string> = {
   sessions: "This class already has sessions. Add or change single sessions on the class page (Attendance tab).",
   timetable: "Choose a start date, at least one weekday and the session times.",
   nolessons: "The course has no lessons yet. Add them under Courses → Lessons first.",
+  calendar: "Google Calendar did not accept the sync. Check the Gmail OAuth account (its token needs the Calendar scope) and the calendar under Settings → Credentials; the reason is in the server log.",
+  "calendar-off": "Google Calendar sync is off. Choose a calendar under Settings → Credentials → Google Calendar.",
   inuse: "This class has students or exam results; withdraw them before deleting, or mark the class cancelled.",
 };
+
+/** Bring the class's Google Calendar events up to date once the response is sent. */
+async function calendarLater(classId: number) {
+  const origin = await requestOrigin();
+  after(async () => {
+    await syncClassCalendar(classId, origin);
+  });
+}
 
 /** Give a user a role (when an admin enrols or approves them). */
 async function grantRole(userId: number, role: "student" | "teacher") {
@@ -45,7 +58,7 @@ export default async function ClassAdminPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ err?: string }>;
+  searchParams: Promise<{ err?: string; cal?: string }>;
 }) {
   const staff = await requireStaff(["admin", "principal"]);
   const { id } = await params;
@@ -92,6 +105,7 @@ export default async function ClassAdminPage({
       .where(eq(classes.id, classId));
     // Completing a class issues every module certificate and the final one.
     if (status === "completed" && c.status !== "completed") await generateCertificates(classId, Number(staff.id) || null);
+    await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -114,6 +128,7 @@ export default async function ClassAdminPage({
       .insert(classMembers)
       .values({ classId, userId: u.id, role, status: "enrolled" })
       .onConflictDoUpdate({ target: [classMembers.classId, classMembers.userId, classMembers.role], set: { status: "enrolled" } });
+    await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -154,8 +169,18 @@ export default async function ClassAdminPage({
         schedule: c.schedule ?? `${[...days].sort().map((x) => names[x]).join(", ")} ${startTime}–${endTime} SGT`,
       })
       .where(eq(classes.id, classId));
+    await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
+  }
+
+  async function syncCalendar() {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const result = await syncClassCalendar(classId, await requestOrigin());
+    if (result.status === "off") redirect(`${self}?err=calendar-off`);
+    if (result.status === "error") redirect(`${self}?err=calendar`);
+    redirect(`${self}?cal=${result.saved}`);
   }
 
   async function openContract(formData: FormData) {
@@ -185,6 +210,7 @@ export default async function ClassAdminPage({
       .returning();
     // Approving a teacher (pending → enrolled) gives them the Teacher role.
     if (m && status === "enrolled") await grantRole(m.userId, m.role === "teacher" ? "teacher" : "student");
+    await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -194,6 +220,7 @@ export default async function ClassAdminPage({
     await requireStaff(["admin", "principal"]);
     const memberId = Number(formData.get("memberId"));
     await db.delete(classMembers).where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)));
+    await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -209,6 +236,7 @@ export default async function ClassAdminPage({
   }
 
   const pending = roster.filter((r) => r.status === "pending");
+  const calendarOn = await calendarSyncOn();
   const [{ sessionCount }] = await db.select({ sessionCount: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
   const contracts = new Map(
     (await db.select({ userId: studentContracts.userId, status: studentContracts.status }).from(studentContracts).where(eq(studentContracts.classId, classId))).map((x) => [x.userId, x.status]),
@@ -234,6 +262,9 @@ export default async function ClassAdminPage({
       </div>
 
       {sp.err && ERRORS[sp.err] && <p role="alert" className="text-red-300">{ERRORS[sp.err]}</p>}
+      {sp.cal && /^\d+$/.test(sp.cal) && (
+        <p role="status" className="text-(--color-green)">Google Calendar is up to date: {plural(Number(sp.cal), "session")} on the calendar.</p>
+      )}
 
       {pending.length > 0 && (
         <section className="glass p-5 border border-amber-400/30">
@@ -392,6 +423,16 @@ export default async function ClassAdminPage({
               : "Create one session for every lesson of the course, on the weekdays the class meets. Check-in QR, attendance and the calendar all use these sessions."}
           </p>
         </div>
+        {sessionCount > 0 && (
+          <form action={syncCalendar} className="flex flex-wrap items-center gap-3">
+            <button className="admin-btn-ghost" disabled={!calendarOn}>Sync to Google Calendar</button>
+            <span className="text-sm text-(--color-muted)">
+              {calendarOn
+                ? "Sessions are written to the academy’s Google Calendar whenever the class changes; use this to do it now."
+                : "Google Calendar sync is off. Choose a calendar under Settings → Credentials → Google Calendar."}
+            </span>
+          </form>
+        )}
         {sessionCount === 0 && (
           <form action={generateTimetable} className="grid gap-3 md:grid-cols-[11rem_1fr_8rem_8rem_auto] items-end">
             <div>

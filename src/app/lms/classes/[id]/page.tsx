@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -36,6 +37,7 @@ import { SignaturePad } from "@/components/portal/SignaturePad";
 import { googleCalendarUrl, normaliseWhatsappUrl } from "@/lib/class-links";
 import { FEEDBACK_QUESTIONS, RATING_LABELS } from "@/lib/feedback";
 import { requestOrigin } from "@/lib/request-origin";
+import { syncClassCalendar } from "@/lib/google-calendar";
 import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
 import { FINAL, certificatesForClass, classAwards, generateCertificates, revokeCertificates, studentCertificates } from "@/lib/certificates";
 
@@ -158,6 +160,10 @@ export default async function ClassPage({
         title: String(formData.get("title") ?? "").trim().slice(0, 255) || null,
       })
       .returning();
+    const origin = await requestOrigin();
+    after(async () => {
+      await syncClassCalendar(classId, origin);
+    });
     revalidatePath(base);
     redirect(`${base}?tab=attendance&session=${s.id}`);
   }

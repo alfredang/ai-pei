@@ -25,6 +25,11 @@ const INTEGRATIONS: { name: string; usedFor: string; keys: CredentialKey[] }[] =
     keys: ["google_oauth_client_id", "google_oauth_client_secret"],
   },
   {
+    name: "Google Calendar",
+    usedFor: "Class sessions as calendar events, with the live class link and the class members as guests.",
+    keys: ["google_calendar_id", "gmail_client_id", "gmail_client_secret", "gmail_refresh_token"],
+  },
+  {
     name: "Cloudflare R2 storage",
     usedFor: "Uploaded media, logos and class materials.",
     keys: ["r2_account_id", "r2_access_key_id", "r2_secret_access_key", "r2_bucket", "r2_public_url"],

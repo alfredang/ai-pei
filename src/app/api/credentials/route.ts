@@ -32,6 +32,7 @@ const ALLOWED: CredentialKey[] = [
   "turnstile_secret",
   "google_oauth_client_id",
   "google_oauth_client_secret",
+  "google_calendar_id",
 ];
 
 const payloadSchema = z.record(z.string(), z.string().min(1).max(2000));

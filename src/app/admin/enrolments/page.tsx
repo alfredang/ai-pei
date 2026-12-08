@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -8,6 +9,7 @@ import { requireStaff } from "@/lib/admin-role";
 import { ID_TYPES, enrolStudent } from "@/lib/enrolment";
 import { dateRange } from "@/lib/lms";
 import { requestOrigin } from "@/lib/request-origin";
+import { syncClassCalendar } from "@/lib/google-calendar";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { ContractStatusText } from "./ContractStatusText";
 
@@ -50,6 +52,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
     const classId = Number(formData.get("classId"));
     if (!Number.isInteger(classId) || classId <= 0) redirect("/admin/enrolments?err=class");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(`/admin/enrolments?err=email&class=${classId}`);
+    const origin = await requestOrigin();
     const result = await enrolStudent(
       {
         classId,
@@ -61,9 +64,13 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
         nationality: text("nationality", 64),
       },
       Number(staff.id) || null,
-      await requestOrigin(),
+      origin,
     );
     if (!result.ok) redirect(`/admin/enrolments?err=${result.reason}&class=${classId}`);
+    // The new student becomes a guest of the class's calendar events.
+    after(async () => {
+      await syncClassCalendar(classId, origin);
+    });
     revalidatePath("/admin/enrolments");
     redirect(`/admin/enrolments/${result.contractId}?saved=1${result.emailed ? "" : "&note=welcome-email"}`);
   }

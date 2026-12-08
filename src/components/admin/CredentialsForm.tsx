@@ -24,7 +24,8 @@ type Key =
   | "turnstile_site_key"
   | "turnstile_secret"
   | "google_oauth_client_id"
-  | "google_oauth_client_secret";
+  | "google_oauth_client_secret"
+  | "google_calendar_id";
 
 type Group = { title: string; description?: string; keys: Key[] };
 
@@ -144,6 +145,11 @@ const FIELDS: Record<
     hint: "The client secret of the same OAuth client.",
     placeholder: "GOCSPX-…",
   },
+  google_calendar_id: {
+    label: "Google Calendar — Calendar",
+    hint: "The calendar class sessions are written to: its ID (Calendar settings → Integrate calendar), a share link containing ?cid=, or “primary” for the Gmail OAuth account's own calendar. Leave blank to keep calendar sync off.",
+    placeholder: "primary",
+  },
 };
 
 const GROUPS: Group[] = [
@@ -188,6 +194,12 @@ const GROUPS: Group[] = [
     description:
       "Shows “Sign in with Google” on /adminlogin. Only emails that already have a staff account can sign in.",
     keys: ["google_oauth_client_id", "google_oauth_client_secret"],
+  },
+  {
+    title: "Google Calendar (class sessions)",
+    description:
+      "Writes every class session to a Google Calendar, with the live class link and the class's teachers and students as guests. Uses the Gmail OAuth account above, whose refresh token must include the Calendar scope.",
+    keys: ["google_calendar_id"],
   },
 ];
 
