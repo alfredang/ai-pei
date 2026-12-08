@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { db } from "@/db";
 import { courses, courseLessons } from "@/db/schema";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CoursesBrowser, type CourseCardRow } from "@/components/admin/CoursesBrowser";
 import { requireStaff } from "@/lib/admin-role";
 import { moduleSummaries, type ModuleSummary } from "@/lib/course-module-summaries";
+import { APP_REVIEW_COURSE_SLUG } from "@/lib/review-login";
 
 async function deleteCourse(id: number) {
   "use server";
@@ -23,6 +24,7 @@ export default async function CoursesList() {
   const list = await db
     .select()
     .from(courses)
+    .where(ne(courses.slug, APP_REVIEW_COURSE_SLUG))
     .orderBy(asc(courses.sortOrder), desc(courses.updatedAt));
 
   const modules = await moduleSummaries();

@@ -12,6 +12,7 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { ClassStatus } from "@/components/portal/StatusText";
 import { ProcessSteps } from "@/components/portal/ProcessSteps";
 import { studentEnrolmentSteps } from "@/lib/enrolment-steps";
+import { COVER_VERSION } from "@/components/admin/CardParts";
 
 type Row = Awaited<ReturnType<typeof listMyClasses>>[number];
 type Phase = "current" | "upcoming" | "past";
@@ -370,7 +371,7 @@ function ClassCard({ c }: { c: Unit }) {
     <li className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) overflow-hidden flex flex-col hover:border-(--color-cyan) transition-colors">
       <Link href={href} tabIndex={-1} aria-hidden className="relative block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/course-cover/${encodeURIComponent(c.courseSlug)}?style=midnight`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
+        <img src={`/api/course-cover/${encodeURIComponent(c.courseSlug)}?style=midnight${c.moduleNo != null ? `&module=${c.moduleNo}` : ""}&v=${COVER_VERSION}`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
         {c.moduleNo != null && (
           <span className="absolute right-3 top-3 rounded-full bg-[#fff] px-3 py-1 text-xs font-bold text-[#0f1d47] shadow">
             Module {c.moduleNo} of {c.moduleCount}

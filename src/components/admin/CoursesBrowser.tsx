@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { HiOutlineMagnifyingGlass, HiOutlineSquares2X2, HiOutlineBars3 } from "react-icons/hi2";
 import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
+import { CardCover, CardFooter, CardRows, COVER_VERSION } from "@/components/admin/CardParts";
 import type { ModuleSummary } from "@/lib/course-module-summaries";
 
 export type CourseCardRow = {
@@ -177,7 +178,7 @@ function Actions({ c, onDelete }: { c: CourseCardRow; onDelete: (id: number) => 
 }
 
 function CourseCard({ c, onDelete }: { c: CourseCardRow; onDelete: (id: number) => Promise<void> }) {
-  // A course opens on its modules; the course details are under "Edit".
+  // A course opens on its modules; the course details are under "Edit Course".
   const open = `/admin/courses/${c.slug}/lms`;
   const rows: [string, ReactNode][] = [
     ["Course Code", c.courseCode ? <span className="font-mono">{c.courseCode}</span> : "—"],
@@ -190,26 +191,16 @@ function CourseCard({ c, onDelete }: { c: CourseCardRow; onDelete: (id: number) 
   ];
   return (
     <li className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) overflow-hidden flex flex-col hover:border-(--color-cyan) transition-colors">
-      <Link href={open} tabIndex={-1} aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/course-cover/${encodeURIComponent(c.slug)}?style=midnight`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
-      </Link>
-      <div className="p-5 flex-1 grid content-start gap-3">
-        <Link href={open} className="font-display text-lg font-semibold leading-snug hover:text-(--color-cyan)">
+      <CardCover href={open} src={`/api/course-cover/${encodeURIComponent(c.slug)}?style=midnight&v=${COVER_VERSION}`} />
+      <div className="px-5 pt-5 pb-3 flex-1 grid content-start gap-3">
+        <Link href={open} className="font-display text-lg font-bold leading-snug hover:text-(--color-cyan)">
           {c.title}
         </Link>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-sm items-center">
-          {rows.map(([k, v]) => (
-            <Fragment key={k}>
-              <dt className="py-1.5 border-b border-(--ui-row-line) text-(--color-muted)">{k}:</dt>
-              <dd className="py-1.5 border-b border-(--ui-row-line) text-right font-semibold">{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
+        <CardRows rows={rows} />
       </div>
-      <div className="px-5 py-3 border-t border-(--color-border) flex flex-wrap items-center justify-end gap-2">
-        <Actions c={c} onDelete={onDelete} />
-      </div>
+      <CardFooter view={open} viewLabel="View Course" edit={`/admin/courses/${c.slug}/edit`} editLabel="Edit Course">
+        <DeleteCourseButton compact title={c.title} onConfirm={onDelete.bind(null, c.id)} />
+      </CardFooter>
     </li>
   );
 }

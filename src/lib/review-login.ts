@@ -13,6 +13,13 @@ import { settings } from "@/db/schema";
 
 const KEY = "app_review_login";
 
+/**
+ * The reviewers' demo course (draft) and its class C900001, kept on production
+ * for the App Store and Google Play reviews. It is left out of the admin
+ * course catalogue; delete it only once the apps no longer need a review login.
+ */
+export const APP_REVIEW_COURSE_SLUG = "demo-course-app-review";
+
 export function reviewCodeHash(email: string, code: string): string {
   const secret = process.env.AUTH_SECRET;
   if (!secret) throw new Error("AUTH_SECRET is required for the review sign-in");

@@ -58,6 +58,7 @@ import { FEEDBACK_QUESTIONS, RATING_LABELS } from "@/lib/feedback";
 import { requestOrigin } from "@/lib/request-origin";
 import { syncClassCalendar } from "@/lib/google-calendar";
 import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
+import { COVER_VERSION } from "@/components/admin/CardParts";
 import { FINAL, certificatesForClass, classAwards, generateCertificates, revokeCertificates, studentCertificates } from "@/lib/certificates";
 
 const TABS = [
@@ -533,7 +534,7 @@ async function Overview({
           <h2 id="course-details" className="font-display text-lg font-semibold">Course details</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`/api/course-cover/${encodeURIComponent(course.slug)}?style=midnight`}
+            src={`/api/course-cover/${encodeURIComponent(course.slug)}?style=midnight&v=${COVER_VERSION}`}
             alt=""
             width={1200}
             height={630}

@@ -12,6 +12,8 @@ export const AI_GOVERNANCE_IMAGE = {
   alt: "Illustration of an AI governance lead reviewing a system in a Singapore office",
 };
 export const AI_GOVERNANCE_BROCHURE = "/brochures/ai-security-and-governance-january-2027.pdf";
+/** "AI security" keyword link (owner, 8 Dec 2026), also used in the 2027 promotion blog post. */
+export const WSQ_AI_SECURITY_PROFESSIONAL = "https://www.tertiarycourses.com.sg/wsq-ai-security-professional.html";
 
 /** Class format (owner, 8 Dec 2026). 39 sessions of 3 hours = 13 weeks of 3 evenings. */
 export const AI_GOVERNANCE_CLASSES = {

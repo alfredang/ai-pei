@@ -7,6 +7,7 @@ import {
   AI_GOVERNANCE_IMAGE,
   AI_GOVERNANCE_OFFER,
   AI_GOVERNANCE_PERMISSION_DIRECTORY,
+  WSQ_AI_SECURITY_PROFESSIONAL,
   aiGovernanceOfferStatus,
 } from "@/lib/ai-governance-intake";
 import { courseFee } from "@/lib/course-fee";
@@ -39,7 +40,11 @@ export function AIGovernanceHero({
               Your team is about to launch an AI system. Would you sign off?
             </p>
             <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-(--color-muted) sm:text-base">
-              Learn how AI security engineers assess AI cyber security risk and decide which safeguards an organisation needs before launch.
+              Learn how{" "}
+              <a href={WSQ_AI_SECURITY_PROFESSIONAL} target="_blank" rel="noopener noreferrer" className="font-semibold text-(--color-cyan) underline underline-offset-4 hover:no-underline">
+                AI security
+              </a>{" "}
+              engineers assess AI cyber security risk and decide which safeguards an organisation needs before launch.
             </p>
             <ul aria-label="How the classes run" className="mt-4 grid max-w-lg gap-2 text-sm sm:grid-cols-3">
               {[

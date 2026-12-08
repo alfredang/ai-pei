@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { HiOutlineTrash } from "react-icons/hi2";
 
 /**
  * Delete button with a confirmation modal. `onConfirm` is a server action
@@ -9,9 +10,12 @@ import { useState, useTransition } from "react";
 export function DeleteCourseButton({
   title,
   onConfirm,
+  compact = false,
 }: {
   title: string;
   onConfirm: () => Promise<void>;
+  /** A trash icon only (course cards); the full "Delete" button otherwise. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -29,8 +33,10 @@ export function DeleteCourseButton({
         type="button"
         onClick={() => setOpen(true)}
         className="admin-btn-danger"
+        aria-label={compact ? `Delete ${title}` : undefined}
+        title={compact ? "Delete course" : undefined}
       >
-        Delete
+        {compact ? <HiOutlineTrash aria-hidden className="h-4 w-4" /> : "Delete"}
       </button>
 
       {open && (
