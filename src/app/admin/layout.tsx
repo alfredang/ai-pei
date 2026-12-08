@@ -11,16 +11,18 @@ import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme"
 // Menu per view, grouped by function as in the group's LMS. The active role
 // (View As) picks the menu; access is still checked against every role the
 // user holds (canAccessRoute).
+// Principal: the LMS's configuration and analytics (dashboard, governance, Company Settings).
+// Admin: daily operation and maintenance (classes, enrolments, attendance, grading, website, users).
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "", href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
 
-  { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin", "principal"] },
-  { group: "Class Management", href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin", "principal"] },
-  { group: "Class Management", href: "/lms/attendance", label: "E-Attendance", icon: "attendance", roles: ["admin", "principal"] },
-  { group: "Class Management", href: "/lms/grading", label: "Exam Grading", icon: "grading", roles: ["admin", "principal"] },
+  { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
+  { group: "Class Management", href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin"] },
+  { group: "Class Management", href: "/lms/attendance", label: "E-Attendance", icon: "attendance", roles: ["admin"] },
+  { group: "Class Management", href: "/lms/grading", label: "Exam Grading", icon: "grading", roles: ["admin"] },
 
   { group: "Course Management", href: "/admin/courses", label: "Courses", icon: "courses", roles: ["admin", "developer"] },
-  { group: "Course Management", href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
+  { group: "Course Management", href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "developer"] },
   { group: "Course Management", href: "/admin/media", label: "Media", icon: "media", roles: ["developer"] },
 
   { group: "Academic Governance", href: "/admin/company/academic-board", label: "Academic Board", icon: "academic", roles: ["admin", "principal"] },
@@ -28,20 +30,23 @@ const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "Academic Governance", href: "/admin/company/boards", label: "Board Members", icon: "boards", roles: ["admin", "principal"] },
   { group: "Academic Governance", href: "/admin/company/minutes", label: "Board Minutes", icon: "minutes", roles: ["admin", "principal"] },
 
-  { group: "Website", href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin", "marketing"] },
-  { group: "Website", href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin", "marketing"] },
-  { group: "Website", href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin", "marketing"] },
-  { group: "Website", href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin", "marketing"] },
-  { group: "Website", href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin", "marketing"] },
-  { group: "Website", href: "/admin/media", label: "Media", icon: "media", roles: ["admin", "marketing"] },
+  { group: "Website", href: "/admin/pages", label: "Pages", icon: "pages", roles: ["admin"] },
+  { group: "Website", href: "/admin/posts", label: "Posts", icon: "posts", roles: ["admin"] },
+  { group: "Website", href: "/admin/categories", label: "Categories", icon: "categories", roles: ["admin"] },
+  { group: "Website", href: "/admin/tags", label: "Tags", icon: "tags", roles: ["admin"] },
+  { group: "Website", href: "/admin/menus", label: "Menus", icon: "menus", roles: ["admin"] },
+  { group: "Website", href: "/admin/media", label: "Media", icon: "media", roles: ["admin"] },
 
-  { group: "Marketing", href: "/admin/marketing", label: "Marketing", icon: "marketing", roles: ["admin", "marketing"] },
-  { group: "Marketing", href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
+  // Marketing sees only these four: newsletter, blog, affiliates, leads.
+  { group: "Marketing", href: "/admin/marketing", label: "Marketing", icon: "marketing", roles: ["admin"] },
+  { group: "Marketing", href: "/admin/marketing/newsletter", label: "Newsletter", icon: "marketing", roles: ["marketing"] },
+  { group: "Marketing", href: "/admin/posts", label: "Blog (Posts)", icon: "posts", roles: ["marketing"] },
   { group: "Marketing", href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
+  { group: "Marketing", href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
 
-  { group: "Administration", href: "/admin/users", label: "Users", icon: "users", roles: ["admin"] },
+  { group: "Administration", href: "/admin/users", label: "Users", icon: "users", roles: ["admin", "principal"] },
   { group: "Administration", href: "/admin/company", label: "Company Settings", icon: "company", roles: ["admin", "principal"] },
-  { group: "Administration", href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin", "marketing"] },
+  { group: "Administration", href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin"] },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

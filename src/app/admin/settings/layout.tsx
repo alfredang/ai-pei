@@ -13,7 +13,7 @@ const tabs = [
 ];
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireStaff(["admin", "marketing"]);
+  const session = await requireStaff(["admin"]);
   const isAdmin = session.roles.includes("admin");
   return (
     <div>

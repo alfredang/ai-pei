@@ -116,7 +116,7 @@ export default async function AdminDashboard() {
     { label: "Posts", value: postsCount.c, href: "/admin/posts" },
     { label: "Leads", value: leadsCount.c, href: "/admin/leads" },
     { label: "New leads", value: newLeadsCount.c, href: "/admin/leads" },
-  ];
+  ].filter((x) => isAdmin || x.href !== "/admin/pages"); // website pages are Admin-only
 
   return (
     <div className="space-y-8">

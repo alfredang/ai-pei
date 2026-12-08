@@ -12,7 +12,7 @@ export default async function EditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const { id } = await params;
   const pageId = Number(id);
   if (!Number.isFinite(pageId)) notFound();
@@ -38,7 +38,7 @@ export default async function EditPage({
 
   async function save(data: PostFormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     await db
       .update(pages)
       .set({

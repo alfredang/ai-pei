@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
   const url = new URL(req.url);
   const asLogo = url.searchParams.get("as-logo") === "1";
-  if (asLogo && !(await hasStaffRole(["admin", "marketing"]))) {
+  if (asLogo && !(await hasStaffRole(["admin"]))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

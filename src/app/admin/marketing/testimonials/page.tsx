@@ -48,7 +48,7 @@ export default async function TestimonialsPage({
 }: {
   searchParams: Promise<{ msg?: string; err?: string; edit?: string }>;
 }) {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const { msg, err, edit } = await searchParams;
   const editId = Number(edit);
 
@@ -60,7 +60,7 @@ export default async function TestimonialsPage({
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const id = Number(formData.get("id") || 0);
     const v = readForm(formData);
     const problem = validate(v);
@@ -81,7 +81,7 @@ export default async function TestimonialsPage({
 
   async function toggle(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
     const field = String(formData.get("field"));
     if (!Number.isInteger(id) || !["published", "featured"].includes(field)) return;
@@ -102,7 +102,7 @@ export default async function TestimonialsPage({
 
   async function remove(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
     if (!Number.isInteger(id)) return;
     await db.delete(testimonials).where(eq(testimonials.id, id));

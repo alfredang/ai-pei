@@ -42,13 +42,13 @@ async function upsertJson(key: string, value: object) {
 }
 
 export default async function LeadEmailSettingsPage() {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const cfg = await getLeadEmailConfig();
   const sourceLabels = await getLeadSourceLabels();
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     await upsertString(KEYS.to, String(formData.get("to") ?? "").trim());
     await upsertString(KEYS.cc, String(formData.get("cc") ?? "").trim());
     await upsertString(KEYS.subject, String(formData.get("subject") ?? "").trim());
@@ -77,7 +77,7 @@ export default async function LeadEmailSettingsPage() {
 
   async function resetDefaults() {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     await upsertString(KEYS.to, LEAD_EMAIL_DEFAULTS.to);
     await upsertString(KEYS.cc, LEAD_EMAIL_DEFAULTS.cc);
     await upsertString(KEYS.subject, LEAD_EMAIL_DEFAULTS.subject);

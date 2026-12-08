@@ -35,7 +35,7 @@ export default async function BlogScheduleSettings({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const params = await searchParams;
   const flag = typeof params.ran === "string" ? params.ran : typeof params.saved === "string" ? "saved" : "";
 

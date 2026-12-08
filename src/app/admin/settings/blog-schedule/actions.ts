@@ -19,7 +19,7 @@ async function setSetting(key: string, value: unknown): Promise<void> {
 }
 
 export async function saveBlogSchedule(formData: FormData): Promise<void> {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const enabled = formData.get("enabled") === "on";
   const autoApprove = formData.get("auto_approve") === "on";
   const pushToRemote = formData.get("push_to_remote") === "on";
@@ -47,7 +47,7 @@ export async function saveBlogSchedule(formData: FormData): Promise<void> {
 }
 
 export async function runNow(): Promise<void> {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const result = await runWeeklyBlogJob({ trigger: "manual" });
   console.log("[blog-schedule] manual run:", result);
   revalidatePath("/admin/settings/blog-schedule");

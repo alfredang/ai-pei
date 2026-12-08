@@ -58,7 +58,7 @@ const PLATFORMS: SocialLink["platform"][] = [
 const MAX_SOCIAL_SLOTS = 6;
 
 export default async function CompanyInfoPage() {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((s) => [s.key, s.value]));
 
@@ -72,7 +72,7 @@ export default async function CompanyInfoPage() {
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     for (const f of FIELDS) {
       const v = String(formData.get(f.key) ?? "").trim();
       await db

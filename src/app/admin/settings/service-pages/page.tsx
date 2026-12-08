@@ -14,7 +14,7 @@ export default async function ServicePagesAdmin({
 }: {
   searchParams: Promise<{ slug?: string }>;
 }) {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const { slug: rawSlug } = await searchParams;
   const activeSlug = rawSlug && SLUGS.includes(rawSlug) ? rawSlug : SLUGS[0];
   const baseContent = SERVICE_PAGES[activeSlug];
@@ -32,7 +32,7 @@ export default async function ServicePagesAdmin({
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const slug = String(formData.get("slug") ?? "").trim();
     const raw = String(formData.get("json") ?? "").trim();
     const action = String(formData.get("action") ?? "save");

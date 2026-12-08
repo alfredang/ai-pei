@@ -9,7 +9,7 @@ import { requireStaff } from "@/lib/admin-role";
 export const dynamic = "force-dynamic";
 
 export default async function PagesList() {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const [list, allCats] = await Promise.all([
     db.select().from(pages).orderBy(desc(pages.updatedAt)),
     db.select().from(categories).orderBy(asc(categories.name)),
@@ -18,7 +18,7 @@ export default async function PagesList() {
 
   async function createPage() {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const [p] = await db
       .insert(pages)
       .values({
@@ -34,7 +34,7 @@ export default async function PagesList() {
 
   async function deleteMany(ids: number[]) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     if (!Array.isArray(ids) || ids.length === 0) return;
     await db.delete(pages).where(inArray(pages.id, ids));
     revalidatePath("/admin/pages");
@@ -42,7 +42,7 @@ export default async function PagesList() {
 
   async function updateStatus(ids: number[], status: PageRow["status"]) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     if (!Array.isArray(ids) || ids.length === 0) return;
     if (!["draft", "published", "archived"].includes(status)) return;
     await db.update(pages).set({ status }).where(inArray(pages.id, ids));

@@ -6,13 +6,13 @@ import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { requireStaff } from "@/lib/admin-role";
 
 export default async function SettingsGeneral() {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const all = await db.select().from(settings);
   const map = new Map(all.map((s) => [s.key, s.value]));
 
   async function save(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const entries: Array<[string, string]> = [
       ["site_title", String(formData.get("site_title") ?? "").trim()],
       ["tagline", String(formData.get("tagline") ?? "").trim()],

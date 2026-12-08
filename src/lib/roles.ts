@@ -8,7 +8,7 @@
  * menu and the landing page, but access checks use every role they hold.
  */
 
-export const ROLES = ["student", "teacher", "developer", "marketing", "principal", "admin"] as const;
+export const ROLES = ["student", "teacher", "developer", "marketing", "admin", "principal"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -16,8 +16,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   teacher: "Teacher",
   developer: "Developer",
   marketing: "Marketing",
-  principal: "Principal",
   admin: "Admin",
+  principal: "Principal",
 };
 
 /** Roles that use the student/teacher LMS portal at /lms. */
@@ -91,26 +91,23 @@ export function landingPath(role: Role | null): string {
 /**
  * Back-office route access, by the roles the user holds.
  * - admin: everything.
+ * - admin: everything, and the only role for the website (pages, categories,
+ *   tags, menus, media library), Settings, testimonials and URL redirects.
  * - developer: course building (courses, lessons, materials, exams) + media.
- * - marketing: website content, leads, affiliates and non-secret settings.
- * - principal: academic oversight — classes, enrolments and student contracts,
- *   exams (and certificates in the
- *   portal) and Company Settings (principal details).
+ * - marketing: newsletter, blog (posts), affiliates and leads, nothing else.
+ * - principal: academic oversight — classes, enrolments and student contracts
+ *   (and certificates in the portal) and Company Settings (principal details).
  */
 const DEVELOPER_PREFIXES = ["/admin/courses", "/admin/exams", "/admin/media"];
 const MARKETING_PREFIXES = [
-  "/admin/pages",
   "/admin/posts",
-  "/admin/categories",
-  "/admin/tags",
-  "/admin/menus",
-  "/admin/media",
   "/admin/leads",
   "/admin/affiliates",
-  "/admin/marketing",
-  "/admin/settings",
+  "/admin/marketing/newsletter",
+  "/admin/marketing/blog",
+  "/admin/marketing/affiliate-payouts",
 ];
-const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/enrolments", "/admin/exams", "/admin/company"];
+const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/enrolments", "/admin/company", "/admin/users"];
 const ADMIN_ONLY_PREFIXES = [
   "/admin/users",
   "/admin/classes",
@@ -128,7 +125,7 @@ export function canAccessAdminRoute(roles: readonly Role[], pathname: string): b
   if (roles.includes("principal") && PRINCIPAL_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) return false;
   if (roles.includes("developer") && DEVELOPER_PREFIXES.some((p) => pathname.startsWith(p))) return true;
-  if (roles.includes("marketing") && MARKETING_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  if (roles.includes("marketing") && (pathname === "/admin/marketing" || MARKETING_PREFIXES.some((p) => pathname.startsWith(p)))) return true;
   return false;
 }
 

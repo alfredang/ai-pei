@@ -33,7 +33,7 @@ export default async function RedirectsPage({
 }: {
   searchParams: Promise<{ msg?: string; err?: string; q?: string }>;
 }) {
-  await requireStaff(["admin", "marketing"]);
+  await requireStaff(["admin"]);
   const { msg, err, q } = await searchParams;
   const term = (q ?? "").trim();
 
@@ -49,7 +49,7 @@ export default async function RedirectsPage({
 
   async function add(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const fromPath = normaliseFrom(String(formData.get("fromPath") ?? ""));
     const toPath = String(formData.get("toPath") ?? "").trim();
     if (fromPath === "/" || !COVERED.test(fromPath)) {
@@ -72,7 +72,7 @@ export default async function RedirectsPage({
 
   async function remove(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin"]);
     const id = Number(formData.get("id"));
     if (!Number.isInteger(id)) return;
     await db.delete(redirects).where(eq(redirects.id, id));

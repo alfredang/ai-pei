@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/admin-role";
-import { ROLES, ROLE_LABELS, legacyRoleFor, normaliseRoles, isRole } from "@/lib/roles";
+import { PORTAL_ROLES, ROLES, ROLE_LABELS, isStaff, legacyRoleFor, normaliseRoles, isRole, type Role } from "@/lib/roles";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 
 export const dynamic = "force-dynamic";
@@ -29,16 +29,35 @@ const ERRORS: Record<string, string> = {
   password: "Passwords need at least 8 characters.",
   self: "You cannot delete your own account.",
   records: "This person has class, contract, attendance, exam, fee or certificate records, which a PEI keeps for five years. Switch the account off (untick Active) instead of deleting it.",
-  selfadmin: "You cannot remove your own Admin role or switch yourself off.",
+  selfadmin: "You cannot remove your own Principal role or switch yourself off.",
+  scope: "Staff accounts (Admin, Principal, Developer, Marketing) are managed by the Principal.",
 };
+
+/**
+ * Who manages whom (owner's rule, 8 Dec 2026): the Principal manages every
+ * account, staff included; an Admin manages students and teachers only, and
+ * can neither open a staff account nor grant a staff role.
+ */
+function scopeOf(actorRoles: readonly Role[]): { all: boolean; grantable: readonly Role[] } {
+  const all = actorRoles.includes("principal");
+  return { all, grantable: all ? ROLES : PORTAL_ROLES };
+}
+
+/** The account an action is about, refused when it is outside the actor's scope. */
+async function targetUser(id: number, all: boolean) {
+  const [u] = await db.select({ id: users.id, roles: users.roles }).from(users).where(eq(users.id, id)).limit(1);
+  if (!u) redirect("/admin/users?err=invalid");
+  if (!all && isStaff(normaliseRoles(u.roles))) redirect("/admin/users?err=scope");
+  return u;
+}
 
 const ROLE_HELP: Record<string, string> = {
   student: "Opens their enrolled classes in the LMS.",
   teacher: "Opens the classes they teach: attendance, announcements, exam grading.",
   developer: "Builds courses: lessons, materials and exams.",
-  marketing: "Website pages, journal, menus, leads and affiliates.",
-  principal: "Academic head: classes, exams, certificates and company settings.",
-  admin: "Everything, including classes, users and credentials.",
+  marketing: "Newsletter, blog, affiliates and leads.",
+  principal: "Configuration and analytics of the LMS, governance, and the staff accounts.",
+  admin: "Daily operation: classes, students and teachers, website and settings.",
 };
 
 function rolesFrom(formData: FormData) {
@@ -50,29 +69,36 @@ export default async function UsersPage({
 }: {
   searchParams: Promise<{ q?: string; role?: string; err?: string }>;
 }) {
-  await requireStaff(["admin"]);
+  const viewer = await requireStaff(["admin", "principal"]);
+  const { all, grantable } = scopeOf(viewer.roles);
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
-  const roleFilter = isRole(sp.role) ? sp.role : "";
+  const roleFilter = isRole(sp.role) && grantable.includes(sp.role) ? sp.role : "";
 
   const filters = [];
   if (q) filters.push(or(ilike(users.email, `%${q}%`), ilike(users.name, `%${q}%`)));
   if (roleFilter) filters.push(sql`${roleFilter} = ANY(${users.roles})`);
+  // An Admin sees students and teachers only: staff accounts never reach the page.
+  if (!all) filters.push(sql`NOT (${users.roles} && ARRAY['developer','marketing','admin','principal']::text[])`);
   const list = await db
     .select()
     .from(users)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(asc(users.name))
     .limit(300);
-  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(users);
+  const [{ total }] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(users)
+    .where(all ? undefined : sql`NOT (${users.roles} && ARRAY['developer','marketing','admin','principal']::text[])`);
 
   async function createUser(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    const session = await requireStaff(["admin", "principal"]);
+    const allowed = scopeOf(session.roles).grantable;
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const name = String(formData.get("name") ?? "").trim().slice(0, 255);
     const password = String(formData.get("password") ?? "");
-    const roles = rolesFrom(formData);
+    const roles = rolesFrom(formData).filter((r) => allowed.includes(r));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length < 2 || (password && password.length < 8)) {
       redirect("/admin/users?err=invalid");
     }
@@ -91,12 +117,16 @@ export default async function UsersPage({
 
   async function updateUser(formData: FormData) {
     "use server";
-    const session = await requireStaff(["admin"]);
+    const session = await requireStaff(["admin", "principal"]);
+    const { all: full, grantable: allowed } = scopeOf(session.roles);
     const id = Number(formData.get("id"));
-    const roles = rolesFrom(formData);
     const active = formData.get("active") === "on";
     if (!id) return;
-    if (String(id) === session.id && (!roles.includes("admin") || !active)) redirect("/admin/users?err=selfadmin");
+    const before = normaliseRoles((await targetUser(id, full)).roles);
+    // Roles outside the actor's scope are kept as they were, never taken from the form.
+    const picked = rolesFrom(formData);
+    const roles = ROLES.filter((r) => (allowed.includes(r) ? picked.includes(r) : before.includes(r)));
+    if (String(id) === session.id && (!roles.includes("principal") || !active)) redirect("/admin/users?err=selfadmin");
     await db.update(users).set({ roles, role: legacyRoleFor(roles), active }).where(eq(users.id, id));
     revalidatePath("/admin/users");
     redirect("/admin/users?saved=1");
@@ -104,9 +134,10 @@ export default async function UsersPage({
 
   async function updateIdentity(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    const session = await requireStaff(["admin", "principal"]);
     const id = Number(formData.get("id"));
     if (!id) return;
+    await targetUser(id, scopeOf(session.roles).all);
     const t = String(formData.get("idType") ?? "");
     const idType = ["nric", "fin", "passport"].includes(t) ? t : null;
     const idNumber = String(formData.get("idNumber") ?? "").trim().toUpperCase().slice(0, 32) || null;
@@ -118,10 +149,11 @@ export default async function UsersPage({
 
   async function resetPassword(formData: FormData) {
     "use server";
-    await requireStaff(["admin"]);
+    const session = await requireStaff(["admin", "principal"]);
     const id = Number(formData.get("id"));
     const password = String(formData.get("password") ?? "");
     if (!id || password.length < 8) redirect("/admin/users?err=password");
+    await targetUser(id, scopeOf(session.roles).all);
     const passwordHash = await bcrypt.hash(password, 12);
     await db.update(users).set({ passwordHash }).where(eq(users.id, id));
     revalidatePath("/admin/users");
@@ -130,10 +162,11 @@ export default async function UsersPage({
 
   async function deleteUser(formData: FormData) {
     "use server";
-    const session = await requireStaff(["admin"]);
+    const session = await requireStaff(["admin", "principal"]);
     const id = Number(formData.get("id"));
     if (!id) redirect("/admin/users?err=invalid");
     if (String(id) === session.id) redirect("/admin/users?err=self");
+    await targetUser(id, scopeOf(session.roles).all);
     if (await hasRecords(id)) redirect("/admin/users?err=records");
     await db.delete(users).where(eq(users.id, id));
     revalidatePath("/admin/users");
@@ -148,6 +181,7 @@ export default async function UsersPage({
           <h1 className="text-3xl font-bold">Users</h1>
           <p className="mt-1 text-sm text-(--color-muted)">
             {total} accounts. A person can hold several roles; they switch between them with “View as”.
+            {!all && " Students and teachers are managed here; staff accounts are managed by the Principal."}
           </p>
         </div>
         <form className="flex gap-2" role="search">
@@ -156,7 +190,7 @@ export default async function UsersPage({
           <label htmlFor="role" className="sr-only">Role</label>
           <select id="role" name="role" defaultValue={roleFilter} className="admin-input w-40">
             <option value="">All roles</option>
-            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            {grantable.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </select>
           <button className="admin-btn-ghost">Filter</button>
         </form>
@@ -182,7 +216,7 @@ export default async function UsersPage({
           <fieldset className="md:col-span-3">
             <legend className="admin-label">Roles</legend>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-              {ROLES.map((r) => (
+              {grantable.map((r) => (
                 <label key={r} className="flex items-start gap-2 p-2 rounded-lg border border-(--color-border) cursor-pointer hover:border-(--color-cyan)">
                   <input type="checkbox" name="roles" value={r} className="mt-1 w-4 h-4 accent-[#10B981]" />
                   <span>
@@ -239,7 +273,7 @@ export default async function UsersPage({
                   <td>
                     <form action={updateUser} className="flex items-center gap-3">
                       <input type="hidden" name="id" value={u.id} />
-                      {ROLES.map((r) => (
+                      {grantable.map((r) => (
                         <label key={r} className="inline-flex items-center gap-1 text-sm cursor-pointer" title={ROLE_HELP[r]}>
                           <input type="checkbox" name="roles" value={r} defaultChecked={roles.includes(r)} className="w-4 h-4 accent-[#10B981]" />
                           {ROLE_LABELS[r]}
