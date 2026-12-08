@@ -80,3 +80,29 @@ export function unauthorised() {
 export function publicUser(u: CurrentUser) {
   return { id: u.id, name: u.name, email: u.email, phone: u.phone, photoUrl: u.photoUrl, roles: u.roles, activeRole: u.activeRole };
 }
+
+const CERT_LINK_TTL_SEC = 60 * 30;
+
+/**
+ * A 30-minute link the app opens to show one certificate without a web
+ * sign-in: `/certificate-view/<id>/<expiresAtSec>.<sig>`. The dot keeps the
+ * path out of the public pages' ".html" redirect.
+ */
+export function certificateViewPath(certId: number): string {
+  const exp = Math.floor(Date.now() / 1000) + CERT_LINK_TTL_SEC;
+  return `/certificate-view/${certId}/${exp}.${sign(`cert-view.${certId}.${exp}`)}`;
+}
+
+export function certificateViewValid(certId: number, token: string): boolean {
+  const [exp, sig, ...rest] = token.split(".");
+  if (!exp || !sig || rest.length || !Number.isInteger(certId)) return false;
+  const expiresAt = Number(exp);
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now() / 1000) return false;
+  let expected: string;
+  try {
+    expected = sign(`cert-view.${certId}.${exp}`);
+  } catch {
+    return false;
+  }
+  return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+}
