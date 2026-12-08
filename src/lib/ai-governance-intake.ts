@@ -2,6 +2,8 @@ import { GST_RATE } from "./course-fee";
 
 export const AI_GOVERNANCE_SLUG = "advanced-certificate-in-ai-security-and-governance-management";
 export const AI_GOVERNANCE_PERMISSION = "FU265498016";
+export const AI_GOVERNANCE_PERMISSION_DIRECTORY =
+  "https://www.tpgateway.gov.sg/resources/information-for-private-education-institutions-%28peis%29/pei-listing#:~:text=Permitted%20Courses%20Offered%20by%20PEIs";
 export const AI_GOVERNANCE_IMAGE = {
   url: "/images/programmes/ai-governance-launch-review.webp",
   width: 1480,
