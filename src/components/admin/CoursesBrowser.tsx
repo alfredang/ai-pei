@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { HiOutlineMagnifyingGlass, HiOutlineSquares2X2, HiOutlineBars3 } from "react-icons/hi2";
 import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
+import type { ModuleSummary } from "@/lib/course-module-summaries";
 
 export type CourseCardRow = {
   id: number;
@@ -11,7 +12,7 @@ export type CourseCardRow = {
   title: string;
   courseCode: string | null;
   status: "draft" | "published" | "archived";
-  modules: number;
+  modules: ModuleSummary[];
   lessons: number;
   sessions: number;
   hours: number;
@@ -24,6 +25,37 @@ const STATUS_CLASS: Record<CourseCardRow["status"], string> = {
   draft: "status-warn",
   archived: "status-muted",
 };
+
+const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/** Every module of a course, each a link to that module's lessons, materials and exams. */
+function ModuleList({ c }: { c: CourseCardRow }) {
+  if (c.modules.length === 0) return <p className="text-sm text-(--color-muted)">No modules yet.</p>;
+  return (
+    <ol className="grid gap-1.5">
+      {c.modules.map((m) => (
+        <li key={m.id}>
+          <Link
+            href={`/admin/courses/${c.slug}/lms?module=${m.n}`}
+            className="group flex items-start gap-3 rounded-lg border border-(--color-border) px-3 py-2 hover:border-(--color-cyan)"
+          >
+            <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-(--ui-btn) text-xs font-bold text-(--ui-btn-fg)">
+              {m.n}
+            </span>
+            <span className="min-w-0 whitespace-normal">
+              <span className="block text-sm font-semibold leading-snug group-hover:text-(--color-cyan)">{m.title}</span>
+              <span className="block text-xs text-(--color-muted)">
+                {[count(m.lessons, "lesson"), m.sessions ? count(m.sessions, "session") : "", m.hours ? count(m.hours, "hour") : "", m.kind ?? ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function StatusPill({ status }: { status: CourseCardRow["status"] }) {
   return <span className={`status-text ${STATUS_CLASS[status]}`} style={{ minWidth: 0 }}>{status}</span>;
@@ -50,7 +82,7 @@ export function CoursesBrowser({
     return rows.filter(
       (r) =>
         (!status || r.status === status) &&
-        (!needle || `${r.title} ${r.courseCode ?? ""} ${r.slug}`.toLowerCase().includes(needle)),
+        (!needle || `${r.title} ${r.courseCode ?? ""} ${r.slug} ${r.modules.map((m) => m.title).join(" ")}`.toLowerCase().includes(needle)),
     );
   }, [rows, q, status]);
 
@@ -76,7 +108,7 @@ export function CoursesBrowser({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search title, code, slug…"
+              placeholder="Search course, module, code…"
               className="admin-input pl-10!"
               autoComplete="off"
             />
@@ -128,9 +160,9 @@ export function CoursesBrowser({
             <thead>
               <tr>
                 <th>Course</th>
+                <th>Modules</th>
                 <th>Code</th>
                 <th>Status</th>
-                <th>Modules</th>
                 <th>Updated</th>
                 <th className="text-right!">Actions</th>
               </tr>
@@ -139,12 +171,12 @@ export function CoursesBrowser({
               {shown.map((c) => (
                 <tr key={c.id}>
                   <td className="max-w-[22rem] whitespace-normal!">
-                    <Link href={`/admin/courses/${c.slug}/edit`} className="font-semibold hover:text-(--color-cyan)">{c.title}</Link>
+                    <Link href={`/admin/courses/${c.slug}/lms`} className="font-semibold hover:text-(--color-cyan)">{c.title}</Link>
                     <div className="text-xs text-(--color-muted) font-mono truncate">/{c.slug}</div>
                   </td>
+                  <td className="min-w-[22rem] max-w-[30rem] align-top!"><ModuleList c={c} /></td>
                   <td className="font-mono text-sm">{c.courseCode || "—"}</td>
                   <td><StatusPill status={c.status} /></td>
-                  <td>{c.modules}</td>
                   <td className="text-(--color-muted)">{c.updated}</td>
                   <td>
                     <div className="flex justify-end gap-2">
@@ -165,34 +197,39 @@ function Actions({ c, onDelete }: { c: CourseCardRow; onDelete: (id: number) => 
   return (
     <>
       <Link href={`/admin/courses/${c.slug}/edit`} className="admin-btn-ghost">Edit</Link>
-      <Link href={`/admin/courses/${c.slug}/lms`} className="admin-btn-ghost">Lessons &amp; materials</Link>
+      <Link href={`/admin/courses/${c.slug}/lms`} className="admin-btn-ghost">Modules</Link>
       <DeleteCourseButton title={c.title} onConfirm={onDelete.bind(null, c.id)} />
     </>
   );
 }
 
 function CourseCard({ c, onDelete }: { c: CourseCardRow; onDelete: (id: number) => Promise<void> }) {
-  const edit = `/admin/courses/${c.slug}/edit`;
+  // A course opens on its modules; the course details are under "Edit".
+  const open = `/admin/courses/${c.slug}/lms`;
   const rows: [string, ReactNode][] = [
     ["Course Code", c.courseCode ? <span className="font-mono">{c.courseCode}</span> : "—"],
-    ["Modules", c.modules],
-    ["Lessons", c.lessons],
-    ["Sessions", c.sessions || "—"],
-    ["Duration", c.hours ? `${c.hours} Hours` : "—"],
+    ["Duration", [c.sessions ? count(c.sessions, "session") : "", c.hours ? count(c.hours, "hour") : ""].filter(Boolean).join(" · ") || "—"],
     ["Price (incl. GST)", c.price || "—"],
     ["Updated", c.updated],
     ["Status", <StatusPill key="s" status={c.status} />],
   ];
   return (
     <li className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) overflow-hidden flex flex-col hover:border-(--color-cyan) transition-colors">
-      <Link href={edit} tabIndex={-1} aria-hidden>
+      <Link href={open} tabIndex={-1} aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/api/course-cover/${encodeURIComponent(c.slug)}?style=midnight`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
       </Link>
       <div className="p-5 flex-1 grid content-start gap-3">
-        <Link href={edit} className="font-display text-lg font-semibold leading-snug hover:text-(--color-cyan)">
+        <Link href={open} className="font-display text-lg font-semibold leading-snug hover:text-(--color-cyan)">
           {c.title}
         </Link>
+        <div className="grid gap-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-(--color-cyan)">{count(c.modules.length, "module")}</h3>
+            <span className="text-xs text-(--color-muted)">{count(c.lessons, "lesson")}</span>
+          </div>
+          <ModuleList c={c} />
+        </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-sm items-center">
           {rows.map(([k, v]) => (
             <Fragment key={k}>

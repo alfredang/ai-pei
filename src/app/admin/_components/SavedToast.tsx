@@ -20,7 +20,10 @@ export function SavedToast({ message = "Saved successfully" }: { message?: strin
     setVisible(true);
     const hideAt = setTimeout(() => setVisible(false), 4000);
     const cleanAt = setTimeout(() => {
-      router.replace(pathname, { scroll: false });
+      // Drop only `saved`: other parameters (e.g. the module being shown) stay.
+      const rest = new URLSearchParams(params.toString());
+      rest.delete("saved");
+      router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false });
     }, 4300);
     return () => {
       clearTimeout(hideAt);

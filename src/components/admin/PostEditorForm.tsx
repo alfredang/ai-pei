@@ -390,7 +390,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
           <button
             onClick={submit}
             disabled={pending}
-            className="w-full py-2 rounded bg-gradient-to-r from-neon-blue to-neon-cyan font-semibold disabled:opacity-50"
+            className="admin-btn w-full disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save"}
           </button>

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { db } from "@/db";
-import { courses, courseModules, courseLessons } from "@/db/schema";
+import { courses, courseLessons } from "@/db/schema";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CoursesBrowser, type CourseCardRow } from "@/components/admin/CoursesBrowser";
 import { requireStaff } from "@/lib/admin-role";
+import { moduleSummaries, type ModuleSummary } from "@/lib/course-module-summaries";
 
 async function deleteCourse(id: number) {
   "use server";
@@ -17,12 +18,6 @@ async function deleteCourse(id: number) {
   revalidatePath("/sitemap.xml");
 }
 
-/** Leading number of a free-text field such as "10 sessions (9 teaching + 1 assessment)" or "30 hours". */
-function leadingNumber(s: string | null): number {
-  const m = s ? /^\s*(\d+(?:\.\d+)?)/.exec(s) : null;
-  return m ? Number(m[1]) : 0;
-}
-
 export default async function CoursesList() {
   await requireStaff(["developer", "admin"]);
   const list = await db
@@ -30,36 +25,32 @@ export default async function CoursesList() {
     .from(courses)
     .orderBy(asc(courses.sortOrder), desc(courses.updatedAt));
 
-  const modules = await db
-    .select({ courseId: courseModules.courseId, sessions: courseModules.sessions, duration: courseModules.duration })
-    .from(courseModules);
+  const modules = await moduleSummaries();
   const lessonCounts = await db
     .select({ courseId: courseLessons.courseId, count: sql<number>`count(*)::int` })
     .from(courseLessons)
     .groupBy(courseLessons.courseId);
   const lessonsByCourse = new Map(lessonCounts.map((c) => [c.courseId, c.count]));
 
-  const stats = new Map<number, { modules: number; sessions: number; hours: number }>();
+  const modulesByCourse = new Map<number, ModuleSummary[]>();
   for (const m of modules) {
-    const s = stats.get(m.courseId) ?? { modules: 0, sessions: 0, hours: 0 };
-    s.modules += 1;
-    s.sessions += leadingNumber(m.sessions);
-    s.hours += leadingNumber(m.duration);
-    stats.set(m.courseId, s);
+    const list = modulesByCourse.get(m.courseId) ?? [];
+    list.push(m);
+    modulesByCourse.set(m.courseId, list);
   }
 
   const rows: CourseCardRow[] = list.map((c) => {
-    const s = stats.get(c.id);
+    const mods = modulesByCourse.get(c.id) ?? [];
     return {
       id: c.id,
       slug: c.slug,
       title: c.title,
       courseCode: c.courseCode,
       status: c.status,
-      modules: s?.modules ?? 0,
+      modules: mods,
       lessons: lessonsByCourse.get(c.id) ?? 0,
-      sessions: s?.sessions ?? 0,
-      hours: s?.hours ?? 0,
+      sessions: mods.reduce((t, m) => t + m.sessions, 0),
+      hours: mods.reduce((t, m) => t + m.hours, 0),
       price: c.priceInclGst || c.priceExclGst,
       updated: c.updatedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" }),
     };
@@ -75,9 +66,9 @@ export default async function CoursesList() {
       </div>
 
       <p className="text-sm text-(--color-muted) mb-6">
-        Add and manage courses — title, certificate, fees, funding schemes, and modules (each with
-        its own details, sessions, and duration). Published courses appear at{" "}
-        <span className="font-mono">/courses</span>.
+        Each course is listed with all of its modules. Open a module to build its lessons, materials
+        and exams; open the course to edit its title, fees and module details. Published courses
+        appear at <span className="font-mono">/courses</span>.
       </p>
 
       <CoursesBrowser rows={rows} onDelete={deleteCourse} />

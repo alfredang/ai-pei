@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { FUNDING_OPTIONS, fundingColor } from "@/lib/funding";
 
 export type CourseModuleData = {
+  /** The stored module's id; absent on a module added in the form. */
+  id?: number;
   title: string;
   kind: string; // "" | "foundation" | "elective"
   details: string;
@@ -54,7 +56,8 @@ type LiveSeo = { title: string; description: string; keywords: string };
 
 type Props = {
   initial: CourseFormData;
-  save: (data: CourseFormData) => Promise<{ slug: string }>;
+  /** `moduleIds`: the saved modules' ids, in order (blank rows are not saved). */
+  save: (data: CourseFormData) => Promise<{ slug: string; moduleIds?: number[] }>;
   /** What the public page shows when the SEO meta fields are empty. */
   liveSeo?: LiveSeo;
 };
@@ -117,6 +120,17 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
     startTransition(async () => {
       const res = await save(data);
       setSavedAt(new Date());
+      // Give modules added in this save their ids, so the next save updates
+      // them instead of adding them again.
+      const ids = res?.moduleIds;
+      if (ids) {
+        setData((d) => ({
+          ...d,
+          modules: d.modules
+            .filter((m) => m.title.trim() || m.details.trim())
+            .map((m, i) => ({ ...m, id: ids[i] })),
+        }));
+      }
       // Slug may have been normalised/changed server-side — keep the URL in sync
       // and reflect the freshly-saved data.
       if (res?.slug) {
@@ -219,7 +233,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
         </div>
 
         {/* Modules */}
-        <div className="glass rounded-xl p-4 space-y-4 border border-(--color-cyan)/20">
+        <div id="modules" className="scroll-mt-24 glass rounded-xl p-4 space-y-4 border border-(--color-cyan)/20">
           <div className="flex items-center justify-between">
             <h3 className="font-bold">Modules</h3>
             <button
@@ -374,7 +388,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
           <button
             onClick={submit}
             disabled={pending}
-            className="w-full py-2 rounded bg-gradient-to-r from-neon-blue to-neon-cyan font-semibold disabled:opacity-50"
+            className="admin-btn w-full disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save"}
           </button>

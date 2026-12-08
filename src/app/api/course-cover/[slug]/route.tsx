@@ -3,13 +3,15 @@
  * its saved title and code (no external image service). Published courses are
  * public (the image is their link preview); drafts need a staff session.
  *
- *   /api/course-cover/<slug>?style=matrix|mint|midnight[&download=1]
+ *   /api/course-cover/<slug>?style=matrix|mint|midnight[&module=N][&download=1]
+ *
+ * `module=N` draws the cover of the course's Nth module (by its order).
  */
 import { ImageResponse } from "next/og";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { and, inArray } from "drizzle-orm";
-import { classMembers, classes, courses } from "@/db/schema";
+import { classMembers, classes, courseModules, courses } from "@/db/schema";
 import { isAdminRequest } from "@/lib/admin-guard";
 import { getCurrentUser } from "@/lib/session";
 
@@ -49,8 +51,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!isPublic && !(await isAdminRequest()) && !(await isClassMember(c.id))) return new Response("Not found", { status: 404 });
 
   const m = /^advanced certificate in\s+(.+)$/i.exec(c.title.trim());
-  const kicker = m ? "Advanced Certificate in" : "Course";
-  const main = m ? m[1] : c.title.trim();
+  let kicker = m ? "Advanced Certificate in" : "Course";
+  let main = m ? m[1] : c.title.trim();
+  const moduleN = Number(url.searchParams.get("module")) || 0;
+  if (moduleN > 0) {
+    const mods = await db
+      .select({ title: courseModules.title })
+      .from(courseModules)
+      .where(eq(courseModules.courseId, c.id))
+      .orderBy(asc(courseModules.sortOrder), asc(courseModules.id));
+    const mod = mods[moduleN - 1];
+    if (!mod) return new Response("Not found", { status: 404 });
+    kicker = `Module ${moduleN} of ${mods.length}`;
+    main = mod.title.replace(/^module\s*\d+\s*[:.\-–]\s*/i, "").trim() || mod.title;
+  }
   const size = main.length > 48 ? 58 : main.length > 30 ? 70 : 84;
 
   const image = new ImageResponse(
@@ -111,7 +125,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       height: 630,
       headers: {
         "Cache-Control": isPublic ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" : "private, no-store",
-        ...(url.searchParams.get("download") === "1" ? { "Content-Disposition": `attachment; filename="${slug}-${styleKey}.png"` } : {}),
+        ...(url.searchParams.get("download") === "1" ? { "Content-Disposition": `attachment; filename="${slug}${moduleN ? `-module-${moduleN}` : ""}-${styleKey}.png"` } : {}),
       },
     },
   );

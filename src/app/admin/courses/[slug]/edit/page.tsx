@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/admin-role";
 import { db } from "@/db";
 import { courses, courseModules } from "@/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import {
   CourseEditorForm,
   type CourseFormData,
@@ -12,6 +12,9 @@ import { CourseBackButton } from "@/components/admin/CourseBackButton";
 import { slugify, freeCourseSlug } from "@/lib/course-slug";
 import { htmlPath } from "@/lib/html-url";
 import { COURSE_KEYWORD_SEO } from "@/lib/keyword-seo";
+import { moduleSummaries } from "@/lib/course-module-summaries";
+import { ModuleCards } from "@/components/admin/ModuleCards";
+import { plural } from "@/lib/lms";
 
 export default async function EditCourse({
   params,
@@ -33,6 +36,8 @@ export default async function EditCourse({
     .from(courseModules)
     .where(eq(courseModules.courseId, c.id))
     .orderBy(asc(courseModules.sortOrder));
+
+  const moduleTiles = await moduleSummaries(c.id);
 
   const initial: CourseFormData = {
     id: c.id,
@@ -58,6 +63,7 @@ export default async function EditCourse({
     metaDescription: c.metaDescription ?? "",
     metaKeywords: c.metaKeywords ?? "",
     modules: mods.map((m) => ({
+      id: m.id,
       title: m.title,
       kind: m.kind ?? "",
       details: m.details ?? "",
@@ -75,7 +81,7 @@ export default async function EditCourse({
     keywords: kw?.keywords ?? "",
   };
 
-  async function save(data: CourseFormData): Promise<{ slug: string }> {
+  async function save(data: CourseFormData): Promise<{ slug: string; moduleIds: number[] }> {
     "use server";
     await requireStaff(["developer", "admin"]);
     const base = slugify(data.slug || data.title) || "course";
@@ -111,23 +117,42 @@ export default async function EditCourse({
       })
       .where(eq(courses.id, data.id));
 
-    // Replace modules wholesale (the form is authoritative). Skip blank rows.
-    await db.delete(courseModules).where(eq(courseModules.courseId, data.id));
-    const rows = (data.modules ?? [])
-      .filter((m) => m.title.trim() || m.details.trim())
-      .map((m, idx) => ({
-        courseId: data.id,
-        title: m.title.trim() || `Module ${idx + 1}`,
-        kind: m.kind || null,
-        details: m.details || null,
-        sessions: m.sessions || null,
-        duration: m.duration || null,
-        registrationLink: m.registrationLink || null,
-        sortOrder: idx,
-      }));
-    if (rows.length > 0) {
-      await db.insert(courseModules).values(rows);
-    }
+    // Modules are updated in place by id: lessons, materials, exams, classes and
+    // certificates point at a module's id, so a kept module must keep it. Only a
+    // module removed in the form is deleted. Blank rows are skipped.
+    const kept = (data.modules ?? []).filter((m) => m.title.trim() || m.details.trim());
+    const moduleIds: number[] = [];
+    await db.transaction(async (tx) => {
+      const stored = await tx
+        .select({ id: courseModules.id })
+        .from(courseModules)
+        .where(eq(courseModules.courseId, data.id));
+      const storedIds = new Set(stored.map((m) => m.id));
+      const seen = new Set<number>();
+      for (const [idx, m] of kept.entries()) {
+        const values = {
+          title: m.title.trim() || `Module ${idx + 1}`,
+          kind: m.kind || null,
+          details: m.details || null,
+          sessions: m.sessions || null,
+          duration: m.duration || null,
+          registrationLink: m.registrationLink || null,
+          sortOrder: idx,
+        };
+        if (m.id && storedIds.has(m.id) && !seen.has(m.id)) {
+          seen.add(m.id);
+          await tx.update(courseModules).set(values).where(eq(courseModules.id, m.id));
+          moduleIds.push(m.id);
+        } else {
+          const [row] = await tx.insert(courseModules).values({ courseId: data.id, ...values }).returning({ id: courseModules.id });
+          moduleIds.push(row.id);
+        }
+      }
+      const removed = stored.map((m) => m.id).filter((id) => !seen.has(id));
+      if (removed.length > 0) {
+        await tx.delete(courseModules).where(inArray(courseModules.id, removed));
+      }
+    });
 
     revalidatePath("/admin/courses");
     revalidatePath(`/admin/courses/${slug}/edit`);
@@ -137,7 +162,7 @@ export default async function EditCourse({
     if (wasPublished || data.status === "published") {
       revalidatePath("/sitemap.xml");
     }
-    return { slug };
+    return { slug, moduleIds };
   }
 
   return (
@@ -158,6 +183,26 @@ export default async function EditCourse({
           </a>
         )}
       </div>
+      <section className="portal-panel p-5 mb-6 grid gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-bold">
+            Modules <span className="ml-1 font-extrabold text-(--color-cyan)">{moduleTiles.length}</span>
+          </h2>
+          <a href="#modules" className="text-sm font-semibold text-(--color-muted) hover:text-(--color-cyan)">
+            Edit module titles, sessions and details ↓
+          </a>
+        </div>
+        {moduleTiles.length > 0 ? (
+          <>
+            <p className="text-sm text-(--color-muted)">
+              This course runs as {plural(moduleTiles.length, "module")}. Open one to build its lessons, materials and exams.
+            </p>
+            <ModuleCards slug={c.slug} modules={moduleTiles} />
+          </>
+        ) : (
+          <p className="text-sm text-(--color-muted)">No modules yet. Add them in the Modules section below.</p>
+        )}
+      </section>
       <CourseEditorForm initial={initial} save={save} liveSeo={liveSeo} />
     </div>
   );
