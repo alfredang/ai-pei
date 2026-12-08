@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { redeemCode } from "@/lib/login-codes";
 import { mintMobileToken } from "@/lib/mobile-auth";
 import { decideAccess, findUserByEmail, normaliseEmail } from "@/lib/portal-auth";
+import { isReviewEmail, reviewCodeValid, reviewRolesOk } from "@/lib/review-login";
 import { normaliseRoles } from "@/lib/roles";
 
 /** Step 2 of the app's sign-in: exchange the emailed code for a bearer token. */
@@ -21,8 +22,17 @@ export async function POST(req: Request) {
   const decision = decideAccess(user, "learner");
   if (!decision.ok || !user) return NextResponse.json({ error: decision.ok ? "Sign-in failed." : decision.reason }, { status: 403 });
 
-  const result = await redeemCode(email, "login", code);
-  if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
+  if (await isReviewEmail(email)) {
+    // The app stores' demo account: a fixed code, a student only, and a tight limit per email.
+    const slow = limited(req, "verify-review", 10, email);
+    if (slow) return slow;
+    if (!reviewRolesOk(normaliseRoles(user.roles)) || !(await reviewCodeValid(email, code))) {
+      return NextResponse.json({ error: "That code is not correct. Check the latest email and try again." }, { status: 400 });
+    }
+  } else {
+    const result = await redeemCode(email, "login", code);
+    if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
+  }
 
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   return NextResponse.json({
