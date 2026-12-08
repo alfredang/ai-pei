@@ -70,12 +70,11 @@ export function CourseRegisterForm({
         }}
       />
       <Container className="max-w-4xl relative">
-        <div className="text-center mb-8">
-          <div className="kicker mb-4">[ REGISTER NOW ]</div>
-          <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05] mb-4">
+        <div className="mb-4">
+          <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05] mb-2">
             Register Your <span className="gradient-text">Interest</span>
           </h2>
-          <p className="text-(--color-muted) text-lg max-w-xl mx-auto">
+          <p className="text-(--color-muted) text-lg max-w-xl">
             Fill in your details below and our team will get in touch about your enrolment.
           </p>
         </div>

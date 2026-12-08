@@ -111,6 +111,13 @@ Show learners studying **online from their home country**, not arriving in Singa
 - **Follow ICA's rules.** Never promise Student's Pass, visa, relocation or arrival help. Approved wording is on [study-in-singapore](../../../src/app/study-in-singapore/page.tsx): a Student's Pass is only issued for approved full-time courses, and a Short-Term Visit Pass does not cover a multi-module course. Link to ICA and re-check its pages when changing this copy.
 - **Internal links.** Discipline links go to `DISCIPLINE_PAGES` in [course-categories.ts](../../../src/lib/course-categories.ts), using the keyword as the link text.
 
+## Public course details
+
+- Make **Job roles** a career-pathways section. Keep the verified role titles and group them by the actual work they involve when the course supports clear groupings. Give each group a short task-focused description. Use a compact list when titles have no supported grouping. Omit decorative numbering, empty grid cells, and employment guarantees.
+- Make **Meet your trainer** a profile-led section. Put the trainer name, verified portrait where available, qualification, awarding institution, and appointment together. Show the assigned programme and modules beside the profile on desktop and beneath it on mobile. Use the deployed trainer record for teaching assignments and the public board profile for corroborated biographical details. With no verified headshot, use an academic icon.
+- Close gaps between successive sections. Use the scoped spacing in [CoursePage.module.css](../../../src/app/courses/[slug]/CoursePage.module.css) to give each content band 12–16 px of vertical padding on course detail pages. Keep heading-to-content spacing tight and use borders or subtle background changes to separate consecutive sections. The hero owns its opening spacing.
+- Use the shared [CourseCareersAndTrainers](../../../src/components/sections/CourseCareersAndTrainers.tsx) component. Check that long role and module titles wrap, trainer profiles fit narrow screens without sideways scrolling, and the promotion and enrolment actions stay easy to find.
+
 ## Navbar, footer and chat widget
 
 - **Navbar:** [Navbar.tsx](../../../src/components/layout/Navbar.tsx) and `MobileMenu.tsx`. Items come from the DB, with `FALLBACK` in the file. Renaming an item means changing the DB row, `FALLBACK` and `scripts/reset-header-menu.ts`.

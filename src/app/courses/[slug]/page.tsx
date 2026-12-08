@@ -7,6 +7,8 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
 import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
+import { CourseCareersAndTrainers, type CareerPathway, type CourseTrainer } from "@/components/sections/CourseCareersAndTrainers";
+import styles from "./CoursePage.module.css";
 import { CourseRegisterForm } from "@/components/sections/CourseRegisterForm";
 import { InternationalStudentSupport } from "@/components/sections/InternationalStudentSupport";
 import {
@@ -252,6 +254,9 @@ const DR_ANG = {
   qualification: "PhD in Electrical Engineering",
   conferredBy: "National University of Singapore",
   appointment: "Full-Time",
+  portraitUrl: "/images/trainers/alfred-ang.webp",
+  profileUrl: htmlPath("/academic-and-examination-board") + "#members",
+  summary: "Dr Ang is the Academy’s Principal and serves on its Academic and Examination Boards. His background includes AI, digital transformation and curriculum development.",
 };
 function soloTrainer(programme: string, modules: string[]) {
   return [{ ...DR_ANG, programme, modules }];
@@ -297,17 +302,35 @@ const AI_RISK_JOB_ROLES = [
   "Model Risk Analyst",
 ];
 
-const AI_SECURITY_GOVERNANCE_JOB_ROLES = [
-  "AI Security Manager",
-  "AI Security Architect",
-  "AI Governance, Risk & Compliance (GRC) Analyst",
-  "AI Risk & Assurance Specialist",
-  "AI Security Program Manager",
-  "Information Security Manager (AI-focused)",
-  "Responsible AI / AI Compliance Officer",
-  "AI Security Analyst / Engineer",
-  "Technology Risk & Controls Analyst",
-  "Cybersecurity Manager / Lead",
+const AI_SECURITY_GOVERNANCE_PATHWAYS: CareerPathway[] = [
+  {
+    title: "Lead AI security programmes",
+    description: "Set security priorities, assign ownership and coordinate incident readiness.",
+    icon: "leadership",
+    roles: [
+      "AI Security Manager",
+      "AI Security Program Manager",
+      "Information Security Manager (AI-focused)",
+      "Cybersecurity Manager / Lead",
+    ],
+  },
+  {
+    title: "Assess AI risk and compliance",
+    description: "Review how AI is used, assess suppliers and advise on controls.",
+    icon: "governance",
+    roles: [
+      "AI Governance, Risk & Compliance (GRC) Analyst",
+      "AI Risk & Assurance Specialist",
+      "Responsible AI / AI Compliance Officer",
+      "Technology Risk & Controls Analyst",
+    ],
+  },
+  {
+    title: "Design and monitor safeguards",
+    description: "Build security into AI systems and monitor controls after launch.",
+    icon: "engineering",
+    roles: ["AI Security Architect", "AI Security Analyst / Engineer"],
+  },
 ];
 
 const DIGITAL_ASSET_COMPLIANCE_JOB_ROLES = [
@@ -422,14 +445,8 @@ const REL_APPLIED_QUANTUM = [
 
 type CourseExtras = {
   jobRoles: string[];
-  trainers: {
-    name: string;
-    qualification: string;
-    conferredBy: string;
-    appointment: string;
-    programme: string;
-    modules: string[];
-  }[];
+  careerPathways?: CareerPathway[];
+  trainers: CourseTrainer[];
   recommended: {
     title: string;
     href: string;
@@ -516,7 +533,8 @@ const COURSE_EXTRAS: Record<string, CourseExtras> = {
     reviewQuestions: REVIEW_QUESTIONS,
   },
   "advanced-certificate-in-ai-security-and-governance-management": {
-    jobRoles: AI_SECURITY_GOVERNANCE_JOB_ROLES,
+    jobRoles: AI_SECURITY_GOVERNANCE_PATHWAYS.flatMap((pathway) => pathway.roles),
+    careerPathways: AI_SECURITY_GOVERNANCE_PATHWAYS,
     trainers: soloTrainer(
       "Advanced Certificate in AI Security and Governance Management (E-Learning)",
       [
@@ -682,6 +700,7 @@ export default async function CourseDetail({
   if (!data) notFound();
   const { course: c, modules } = data;
   const isAIGovernance = c.slug === AI_GOVERNANCE_SLUG;
+  const contentWidth = isAIGovernance ? "default" : "wide";
   const now = Date.now();
   const offerStatus = aiGovernanceOfferStatus(now);
   const intake = isAIGovernance ? aiGovernanceJanuaryIntake(now) : undefined;
@@ -753,7 +772,7 @@ export default async function CourseDetail({
   return (
     <>
       <Navbar />
-      <main>
+      <main className={styles.detail}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -850,8 +869,7 @@ export default async function CourseDetail({
         {/* Overview */}
         {!isAIGovernance && c.overview && (
           <section className="py-12">
-            <Container className="max-w-3xl">
-              <div className="kicker mb-4">[ COURSE OVERVIEW ]</div>
+            <Container width={contentWidth} className="max-w-3xl">
               <h2 className="font-display text-2xl md:text-3xl font-extrabold mb-5">
                 What’s This Course About
               </h2>
@@ -867,9 +885,8 @@ export default async function CourseDetail({
         {/* Modules */}
         {!isAIGovernance && modules.length > 0 && (
           <section className="py-12">
-            <Container>
-              <div className="text-center mb-10">
-                <div className="kicker mb-4">[ MODULES ]</div>
+            <Container width={contentWidth}>
+              <div className="mb-3.5">
                 <h2 className="font-display text-2xl md:text-3xl font-extrabold">
                   Course <span className="gradient-text">Modules</span>
                 </h2>
@@ -964,7 +981,7 @@ export default async function CourseDetail({
         {/* Outcomes + Who should enroll */}
         {((!isAIGovernance && outcomeItems.length > 0) || enrollItems.length > 0) && (
           <section className="py-12">
-            <Container className={isAIGovernance ? "" : "grid md:grid-cols-2 gap-6"}>
+            <Container width={contentWidth} className={isAIGovernance ? "" : "grid md:grid-cols-2 gap-6"}>
               {!isAIGovernance && outcomeItems.length > 0 && (
                 <div className="glass card-hover p-7">
                   <div className="flex items-center gap-2 mb-4">
@@ -987,7 +1004,7 @@ export default async function CourseDetail({
                     <HiClipboardDocumentCheck className="w-5 h-5 text-(--color-purple-light)" />
                     <h2 className="font-display font-bold text-xl">Who Should Enroll</h2>
                   </div>
-                  <ul className="space-y-2.5">
+                  <ul className={isAIGovernance ? "grid gap-x-6 gap-y-2 sm:grid-cols-2" : "space-y-2.5"}>
                     {enrollItems.map((o, i) => (
                       <li key={i} className="flex gap-3 text-sm text-(--color-muted)">
                         <span className="text-(--color-cyan) shrink-0">→</span>
@@ -1002,93 +1019,16 @@ export default async function CourseDetail({
         )}
 
         {extras && (
-          <>
-            <section className="py-12">
-              <Container>
-                <div className="text-center mb-10">
-                  <div className="kicker mb-4">[ CAREER PATHWAYS ]</div>
-                  <h2 className="font-display text-2xl md:text-3xl font-extrabold">
-                    Job <span className="gradient-text">Roles</span>
-                  </h2>
-                </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {extras.jobRoles.map((role, i) => (
-                    <div
-                      key={role}
-                      className="glass-soft card-hover p-4 flex gap-3 items-start min-h-20"
-                    >
-                      <span className="font-mono text-xs text-(--color-cyan) shrink-0">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span className="text-sm text-white/85 leading-snug">{role}</span>
-                    </div>
-                  ))}
-                </div>
-              </Container>
-            </section>
-
-            <section className="py-12">
-              <Container>
-                <div className="text-center mb-10">
-                  <div className="kicker mb-4">[ TRAINERS ]</div>
-                  <h2 className="font-display text-2xl md:text-3xl font-extrabold">
-                    Programme <span className="gradient-text">Trainers</span>
-                  </h2>
-                </div>
-                <div className="overflow-x-auto rounded-lg border border-white/8">
-                  <table className="w-full min-w-[860px] text-sm">
-                    <thead className="bg-white/5 text-white">
-                      <tr>
-                        <th className="px-4 py-3 text-left font-display">SN</th>
-                        <th className="px-4 py-3 text-left font-display">Name</th>
-                        <th className="px-4 py-3 text-left font-display">
-                          Highest Education Qualification
-                        </th>
-                        <th className="px-4 py-3 text-left font-display">Conferred By</th>
-                        <th className="px-4 py-3 text-left font-display">
-                          Full-/Part-Time
-                        </th>
-                        <th className="px-4 py-3 text-left font-display">
-                          Programme Taught
-                        </th>
-                        <th className="px-4 py-3 text-left font-display">Modules</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/8">
-                      {extras.trainers.map((trainer, i) => (
-                        <tr key={trainer.name} className="bg-white/[0.02]">
-                          <td className="px-4 py-4 text-white/60 font-mono">{i + 1}</td>
-                          <td className="px-4 py-4 text-white font-semibold">
-                            {trainer.name}
-                          </td>
-                          <td className="px-4 py-4 text-(--color-muted)">
-                            {trainer.qualification}
-                          </td>
-                          <td className="px-4 py-4 text-(--color-muted)">
-                            {trainer.conferredBy}
-                          </td>
-                          <td className="px-4 py-4 text-(--color-muted)">
-                            {trainer.appointment}
-                          </td>
-                          <td className="px-4 py-4 text-(--color-muted)">
-                            {trainer.programme}
-                          </td>
-                          <td className="px-4 py-4">
-                            <span className="text-xs text-(--color-cyan)">{trainer.modules.join(" · ")}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Container>
-            </section>
-          </>
+          <CourseCareersAndTrainers
+            roles={extras.jobRoles}
+            pathways={extras.careerPathways}
+            trainers={extras.trainers}
+          />
         )}
 
         {/* Certification + course info */}
         <section className="py-12">
-          <Container className="grid md:grid-cols-2 gap-6">
+          <Container width={contentWidth} className="grid md:grid-cols-2 gap-6">
             <div className="glass card-hover p-7">
               <div className="flex items-center gap-2 mb-4">
                 <HiCheckBadge className="w-5 h-5 text-(--color-green)" />
@@ -1126,7 +1066,7 @@ export default async function CourseDetail({
 
         {/* Support + policy */}
         <section className="pb-12">
-          <Container className="grid md:grid-cols-2 gap-6">
+          <Container width={contentWidth} className="grid md:grid-cols-2 gap-6">
             <div className="glass card-hover p-7">
               <h2 className="font-display font-bold text-lg mb-3">Post-Course Support</h2>
               <p className="text-sm text-(--color-muted) leading-relaxed">
@@ -1147,9 +1087,8 @@ export default async function CourseDetail({
         {extras && (
           <>
             <section className="py-12">
-              <Container>
-                <div className="text-center mb-10">
-                  <div className="kicker mb-4">[ REVIEW ]</div>
+              <Container width={contentWidth}>
+                <div className="mb-3.5">
                   <h2 className="font-display text-2xl md:text-3xl font-extrabold">
                     Course <span className="gradient-text">Review</span>
                   </h2>
@@ -1202,9 +1141,8 @@ export default async function CourseDetail({
             </section>
 
             <section className="py-12">
-              <Container>
-                <div className="text-center mb-10">
-                  <div className="kicker mb-4">[ RECOMMENDED COURSES ]</div>
+              <Container width={contentWidth}>
+                <div className="mb-3.5">
                   <h2 className="font-display text-2xl md:text-3xl font-extrabold">
                     Related <span className="gradient-text">Courses</span>
                   </h2>

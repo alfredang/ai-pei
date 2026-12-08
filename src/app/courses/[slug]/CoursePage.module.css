@@ -1,0 +1,7 @@
+.detail > section:not(:first-of-type) {
+  padding-block: clamp(0.75rem, 1.1vw, 1rem);
+}
+
+.detail > section[id] {
+  scroll-margin-top: 5rem;
+}
