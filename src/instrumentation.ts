@@ -20,7 +20,11 @@ export async function register() {
       console.error(`[boot] ${name} failed:`, err instanceof Error ? err.message : err);
     }
   };
-  await step("LMS tables", async () => (await import("@/lib/ensure-lms-tables")).ensureLmsTables());
-  await step("staff tables", async () => (await import("@/lib/ensure-staff-tables")).ensureStaffTables());
+  await step("LMS tables", async () => {
+    await (await import("@/lib/ensure-lms-tables")).ensureLmsTables();
+  });
+  await step("staff tables", async () => {
+    await (await import("@/lib/ensure-staff-tables")).ensureStaffTables();
+  });
   await step("course content", async () => (await (await import("@/lib/course-content")).ensureCourseContent()).join("; "));
 }
