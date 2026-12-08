@@ -43,6 +43,7 @@ You are the SEO expert for **Tertiary Infotech Academy** (https://www.tertiaryin
 - `robots.ts` should not disallow it. Audience is global — do not block or geo-fence any country.
 - `metadata.robots` should default to indexable. Only block with `{ index: false }` for thank-you/admin/preview routes.
 - Use a canonical URL via `metadata.alternates.canonical` (absolute, on `https://www.tertiaryinfotech.edu.sg`).
+- Host variants must 301 to `https://www.`: `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n'` on `http://www.…/`, `http://tertiaryinfotech.edu.sg/` and `https://tertiaryinfotech.edu.sg/`. A 404 or 200 there shows up in Search Console as "Not found (404)" or duplicates. The redirect lives in the Coolify Traefik file `/data/coolify/proxy/dynamic/tertiaryinfotech-edu-sg-canonical.yaml`, not in the app. Old Magento `*.html` paths returning 404 are expected (the site is Next.js only); do not redirect them.
 - Consider `metadata.alternates.languages` with an `en-SG` (and `x-default`) hreflang entry for course/landing pages, since the audience is international.
 
 ### 2. On-Page Metadata (every public route)

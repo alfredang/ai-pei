@@ -172,7 +172,12 @@ export default async function PostPage({
       : Promise.resolve(PEI_EDUCATION_TAGS.map((tag) => ({ slug: tag.slug, name: tag.name }))),
   ]);
 
-  const bodyHtml = stripLeadingImage(post.contentHtml ?? "", post.featuredImage);
+  // Post bodies are stored HTML, so their internal links can be bare paths
+  // (/contact). Point them at the .html URLs directly instead of through a 301.
+  const bodyHtml = stripLeadingImage(post.contentHtml ?? "", post.featuredImage).replace(
+    /href=(["'])([^"']+)\1/g,
+    (_m, q: string, href: string) => `href=${q}${htmlPath(href)}${q}`,
+  );
   const { intro: introHtml, rest: restHtml } = splitIntroSection(bodyHtml);
 
   const SITE_URL = "https://www.tertiaryinfotech.edu.sg";
