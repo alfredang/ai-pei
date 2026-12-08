@@ -26,83 +26,122 @@ export function AIGovernanceHero({
 
   return (
     <>
-      <section data-theme="dark" className="bg-(--color-bg) text-(--color-text)">
-        <Container width="default" className="grid items-stretch py-7 md:grid-cols-[1.15fr_1fr] md:py-10">
-          <div className="reveal relative z-10 py-2 md:pr-8">
-            {intake && <p className="mb-3 font-mono text-sm font-semibold text-(--color-cyan)">{intake}</p>}
-            <h1 className="font-display text-[clamp(2rem,4.5vw,3.75rem)] leading-[1.04] font-extrabold">{title}</h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-(--color-muted) sm:text-lg">
-              Develop AI security policies, manage AI and supplier risks, and design controls for the systems your organisation puts into use.
+      <section data-theme="dark" className="overflow-hidden bg-(--color-bg) text-(--color-text)">
+        <Container width="default" className="relative grid items-stretch gap-6 py-7 md:grid-cols-[1.05fr_1fr] lg:gap-10">
+          <div className="reveal relative z-10 self-center">
+            {intake && <p className="mb-2 text-sm font-semibold text-(--color-cyan)">{intake} · 100% live online</p>}
+            <h1 className="max-w-[34rem] font-display text-[clamp(1.85rem,4vw,3.45rem)] leading-[1.03] font-extrabold text-balance">{title}</h1>
+            <p className="mt-4 max-w-xl text-[clamp(1.2rem,2.4vw,1.7rem)] leading-tight font-semibold text-white">
+              Your team is about to launch an AI system. Would you sign off?
             </p>
-            <p className="mt-4 text-sm font-semibold">100% live online · Part-time · 117 hours</p>
-            <p className="mt-2 text-sm text-(--color-muted)">
-              SWDA course permission reference <span className="font-mono font-semibold text-(--color-cyan)">{AI_GOVERNANCE_PERMISSION}</span>
+            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-(--color-muted) sm:text-base">
+              Learn to ask the questions that matter, assess the risks and decide which safeguards need to be in place before launch.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="mt-5 max-w-lg border-s-2 border-(--color-cyan) bg-(--color-bg-elevated) px-4 py-3">
+              <h2 id="governance-fee" className="text-sm font-semibold text-(--color-muted)">
+                {status === "upcoming" ? "2027 promotional course fee" : status === "active" ? "Promotional course fee" : "Course fee"}
+              </h2>
+              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                <strong className="font-display text-5xl leading-none text-(--color-cyan) sm:text-6xl">
+                  {formatFee(status === "ended" ? standard.incl : offer.includingGst)}
+                </strong>
+                <span className="text-sm font-semibold">including GST</span>
+              </p>
+              <p className="mt-1 text-sm text-(--color-muted)">
+                {formatFee(status === "ended" ? standard.excl : offer.beforeGst)} before GST
+                {status !== "ended" && <span> · 1 Jan to 31 Dec 2027</span>}
+              </p>
+              {status !== "ended" && (
+                <p className="mt-1.5 text-sm text-(--color-muted)">
+                  Original fee {formatFee(standard.incl)} incl. GST · {formatFee(standard.excl)} before GST
+                </p>
+              )}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5">
               <a href="#register" className="btn-primary">Register your interest</a>
               <a href={AI_GOVERNANCE_BROCHURE} download className="inline-flex items-center gap-2 py-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
                 <HiArrowDownTray aria-hidden className="size-5" /> Download brochure (PDF)
               </a>
             </div>
           </div>
-          <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-xl md:mt-0 md:aspect-auto">
+          <figure className="group relative min-h-64 overflow-hidden rounded-xl border border-(--color-cyan)/20 md:min-h-[27rem]">
             <Image
-              src="/images/programmes/ai-security-governance.webp"
-              alt="Illustration of a shield around an AI network above the Singapore skyline"
+              src="/images/programmes/ai-governance-launch-review.webp"
+              alt="Illustration of an AI governance lead reviewing a system in a Singapore office"
               fill
               sizes="(min-width: 1280px) 545px, (min-width: 768px) 46vw, 90vw"
-              className="object-cover object-[62%_52%] transition-transform duration-500 motion-safe:hover:scale-105"
+              className="object-cover object-[62%_51%] transition-transform duration-700 motion-safe:group-hover:scale-105"
               preload
             />
-          </div>
+            <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-(--color-bg) to-transparent px-4 pt-14 pb-4 sm:px-5">
+              <dl className="grid grid-cols-3 gap-2 border-t border-white/30 pt-3 text-white">
+                <div><dt className="text-xs">Learning hours</dt><dd className="font-display text-2xl font-bold">117</dd></div>
+                <div><dt className="text-xs">Modules</dt><dd className="font-display text-2xl font-bold">3</dd></div>
+                <div><dt className="text-xs">Part-time duration</dt><dd className="font-display text-2xl font-bold">3.5 months</dd></div>
+              </dl>
+            </figcaption>
+          </figure>
         </Container>
       </section>
 
-      <section aria-labelledby="governance-fee" className="border-b border-(--color-border) bg-(--color-bg-deeper) py-6">
+      <section aria-label="Course fee and instalments" className="border-b border-(--color-border) bg-(--color-bg-deeper) py-4">
         <Container width="default">
-          <div className="grid overflow-hidden rounded-xl border border-(--color-border) bg-(--color-bg-elevated) sm:grid-cols-[1.15fr_1fr]">
-            <div className="p-5 sm:p-6">
-              <h2 id="governance-fee" className="font-display text-xl font-bold">
-                {status === "upcoming" ? "2027 promotional course fee" : status === "active" ? "Promotional course fee" : "Course fee"}
-              </h2>
-              <p className="mt-1 font-display text-4xl font-extrabold text-(--color-cyan)">
-                {formatFee(status === "ended" ? standard.incl : offer.includingGst)}
-                <span className="ml-2 text-base font-semibold">including GST</span>
-              </p>
-              <p className="mt-1 text-sm text-(--color-muted)">
-                {formatFee(status === "ended" ? standard.excl : offer.beforeGst)} before GST
-              </p>
-              {status !== "ended" && (
-                <p className="mt-3 text-sm text-(--color-muted)">
-                  Original fee {formatFee(standard.incl)} including GST ({formatFee(standard.excl)} before GST)
-                </p>
-              )}
+          {status !== "ended" && (
+            <div className="grid gap-y-2 rounded-xl border border-(--color-border) bg-(--color-bg-elevated) px-4 py-3 text-sm sm:grid-cols-[1fr_1.1fr_1.2fr] sm:items-center sm:gap-4 sm:px-5">
+              <p className="font-display text-lg font-bold">Two equal instalments</p>
+              <p><strong className="me-2 text-(--color-cyan)">{formatFee(offer.instalment)}</strong>before the first class</p>
+              <p><strong className="me-2 text-(--color-cyan)">{formatFee(offer.instalment)}</strong>two months after the first class</p>
             </div>
-            {status !== "ended" && (
-              <div className="border-t border-(--color-border) bg-(--color-bg) p-5 sm:border-t-0 sm:border-l sm:p-6">
-                <p className="font-semibold">1 Jan to 31 Dec 2027 · Full certificate</p>
-                <dl className="mt-3 grid gap-2 text-sm">
-                  <div className="flex flex-wrap gap-x-2">
-                    <dt className="font-bold text-(--color-cyan)">{formatFee(offer.instalment)}</dt>
-                    <dd>Before the first class</dd>
-                  </div>
-                  <div className="flex flex-wrap gap-x-2">
-                    <dt className="font-bold text-(--color-cyan)">{formatFee(offer.instalment)}</dt>
-                    <dd>Two months after the first class</dd>
-                  </div>
-                </dl>
-                <p className="mt-3 text-xs leading-relaxed text-(--color-muted)">
-                  Offer availability after 18 Nov 2027 is subject to renewal of the Academy’s PEI registration.
-                </p>
-              </div>
-            )}
-          </div>
+          )}
           <p className="mt-3 text-xs leading-relaxed text-(--color-muted)">
-            Tertiary Infotech Academy · PEI registration 201200696W · 19 Nov 2025 to 18 Nov 2027
+            Tertiary Infotech Academy · PEI registration 201200696W · 19 Nov 2025 to 18 Nov 2027.
+            SWDA course permission reference <strong>{AI_GOVERNANCE_PERMISSION}</strong>.
+            {status !== "ended" && " Offer availability after 18 Nov 2027 is subject to PEI registration renewal."}
           </p>
         </Container>
       </section>
     </>
+  );
+}
+
+const launchDecisions = [
+  { question: "Who owns the decision?", answer: "Set clear responsibilities, define the rules and know who takes charge if something goes wrong." },
+  { question: "What could go wrong?", answer: "Assess the risks in your AI system and the suppliers it depends on, then decide which ones need action." },
+  { question: "What would make it ready?", answer: "Choose controls for your data and models, and decide what to monitor after launch." },
+];
+
+export function AIGovernanceStory() {
+  return (
+    <section className="py-7" aria-labelledby="governance-story">
+      <Container width="default" className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
+        <div className="group relative min-h-48 overflow-hidden rounded-xl bg-(--color-bg-deeper)">
+          <Image
+            src="/images/programmes/ai-security-governance.webp"
+            alt="Illustration of a shield protecting an AI network above the Singapore skyline"
+            fill
+            sizes="(min-width: 1024px) 510px, 90vw"
+            className="object-cover object-[60%_50%] transition-transform duration-700 motion-safe:group-hover:scale-105"
+          />
+        </div>
+        <div className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) p-5 sm:p-6">
+          <h2 id="governance-story" className="font-display text-[clamp(1.65rem,3.25vw,2.65rem)] leading-tight font-extrabold">Build a launch decision you can defend</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-(--color-muted) sm:text-base">
+            Imagine your company wants to use AI to help answer customer enquiries. A vendor is ready and the release date is close. The three modules give you a way to work through the decisions that follow.
+          </p>
+          <ol className="mt-4 border-t border-(--color-border)">
+            {launchDecisions.map(({ question, answer }, index) => (
+              <li key={question} className="grid grid-cols-[2rem_1fr] gap-3 border-b border-(--color-border) py-2.5 last:border-b-0 last:pb-0">
+                <span aria-hidden className="font-mono text-lg font-semibold text-(--color-cyan)">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3 className="font-display text-lg font-bold">{question}</h3>
+                  <p className="text-sm leading-relaxed text-(--color-muted)">{answer}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -121,7 +160,7 @@ export function AIGovernanceCurriculum({
   outcomes: string[];
 }) {
   return (
-    <section className="py-8" aria-labelledby="governance-modules">
+    <section className="border-y border-(--color-border) bg-(--color-bg-deeper) py-8" aria-labelledby="governance-modules">
       <Container width="default" className="grid items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
         <div>
           <h2 id="governance-modules" className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-extrabold">Modules and course timeline</h2>

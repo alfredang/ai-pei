@@ -5,7 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { AIGovernanceCurriculum, AIGovernanceHero } from "@/components/sections/AIGovernanceProgramme";
+import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
 import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import { CourseRegisterForm } from "@/components/sections/CourseRegisterForm";
 import { InternationalStudentSupport } from "@/components/sections/InternationalStudentSupport";
@@ -844,6 +844,7 @@ export default async function CourseDetail({
         </section>
         )}
 
+        {isAIGovernance && <AIGovernanceStory />}
         {isAIGovernance && <AIGovernanceCurriculum modules={modules} outcomes={outcomeItems} />}
 
         {/* Overview */}
