@@ -98,7 +98,7 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 ### LMS for the PEI — class delivery, enrolment and contracts
 
 - **Roles**: Student, Teacher, Developer, Marketing, Principal and Admin; one person can hold several and switch view. Staff sign in at `/adminlogin` (email code, password, or Google once an OAuth client is saved), students and teachers at `/studentlogin` (email code, or self-registration with a Course Run ID)
-- **Course content from the course proposals**: every Advanced Certificate has its modules and session-by-session lessons, seeded at server boot from [src/lib/course-proposals.ts](src/lib/course-proposals.ts) (additive only); Developers edit lessons, materials and exams under Courses
+- **Course content from the course proposals**: every Advanced Certificate has its modules and session-by-session lessons, seeded at server boot from [src/lib/course-proposals.ts](src/lib/course-proposals.ts) (additive only); Developers browse the Advanced Certificates as cards, open one to see its modules as cards, and build each module like a course of its own (lessons, courseware and exams on the module's page)
 - **Classes**: Course Run ID, members, a generated timetable (one session per lesson), the virtual class link, a WhatsApp group link with QR, announcements, courseware, exams (MCQ auto-marked, short answers graded C/NYC), module and final certificates, invoices and teacher payouts
 - **E-attendance**: one signed check-in QR per class; students sign with a finger and are marked present or late, the teacher signs as trainer on the same QR; printable signed attendance sheet and CSV export
 - **Calendar**: "Add to Google Calendar" on every session and a private iCalendar feed that Google Calendar, Apple and Outlook can subscribe to; with a calendar chosen in Settings → Credentials, every class session is also written to the academy's Google Calendar with the class members as guests
@@ -114,13 +114,14 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 ### Design standard
 - UI work follows two Claude Code skills: the user-level `tia-frontend-design` (group rules) and [`.claude/skills/tia-frontend-design-site`](.claude/skills/tia-frontend-design-site/SKILL.md) (this site's theme, components and known violations)
 - Light theme by default, an animated hero, generated images instead of library images, no dead space and no template look
+- The back office (`/admin`, `/lms`) follows the ai-lms-tms design system: its light and dark palette, one font (Inter) and one page-title style. `npm run build` first runs `scripts/check-backoffice-tokens.mjs`, which fails on faint `text-white/NN` text or gradient fills in back-office files
 
 ### Platform — auth, security, design
 - **Auth.js v5** — credentials provider with bcrypt, JWT sessions, persistent 10-year sliding cookie, middleware-protected `/admin/*`
 - **Never-logout admin** — cookie-presence guard everywhere; no code path in the admin chrome calls `auth()` and risks emitting a clearing `Set-Cookie`
 - **My Profile and View as** — `/admin/profile` and `/lms/profile` share one page: photo, job title, contact details, password, theme, and a "View as" switch for people who hold several roles
 - **Back-office theme** — `/admin` and `/lms` share the group's back-office look (pale blue page, white surfaces, navy ink, blue actions, Inter), light by default, with a Light / Dark / System switch per person
-- **Green design system** — light mint-white pages with deep-green ink and emerald / teal accents, a dark matrix digital-rain hero with a futuristic rotating **fibre-optic globe** (Canvas 2D, zero dependencies — discipline-coloured light pulses race between world cities and the Singapore hub, HUD rings, orbiting satellites, holographic scan sweep; pauses off-screen and honours `prefers-reduced-motion`), branded green blog covers, Exo 2 + Inter, custom Tailwind 4 design tokens (dark scope kept for the hero and `/admin`)
+- **Green design system** — light mint-white pages with deep-green ink and emerald / teal accents, a dark matrix digital-rain hero with a futuristic rotating **fibre-optic globe** (Canvas 2D, zero dependencies — discipline-coloured light pulses race between world cities and the Singapore hub, HUD rings, orbiting satellites, holographic scan sweep; pauses off-screen and honours `prefers-reduced-motion`), branded green blog covers, Exo 2 + Inter, custom Tailwind 4 design tokens (dark scope kept for the hero; the back office has its own light and dark tokens)
 
 ## Tech Stack
 
@@ -253,7 +254,8 @@ scripts/
 | Command | Purpose |
 |---------|---------|
 | `npm run dev` | Dev server (Turbopack) on http://localhost:3068 |
-| `npm run build` | Production build (also the TypeScript check) |
+| `npm run build` | Back-office token check, then the production build (also the TypeScript check) |
+| `npm run check:tokens` | Back-office token check on its own |
 | `npm run start` | Production server on http://localhost:3068 |
 | `npm run db:push` | Apply schema to DB (dev only) |
 | `npm run db:migrate` | Run migrations (production) |
@@ -261,7 +263,7 @@ scripts/
 
 ## Course Proposals
 
-The [`courses/`](courses/) folder holds CPE/SSG course write-up proposals authored from the Tertiary Infotech Academy template ([`courses/template.doc`](courses/template.doc)) — e.g. the *Advanced Certificate in Agentic AI Coding and Architecting*. AI-authoring context for the repo lives in [`CLAUDE.md`](CLAUDE.md) and the [`.claude/`](.claude/) skills and commands.
+The numbered folders at the repo root (`01. Advanced Certificate in AI Security Analyst` … `10. Advanced Certificate in Applied Quantum Computing and Qiskit Programming`) hold each registered course's write-up, Academic Board approval, e-learning checklist and sample certificate; the LMS seeds its modules and lessons from them. An intake's marketing set sits in a subfolder, e.g. `06. …/January 2027 Marketing and Enrolment/` (flyer, brochure, enrolment sheet, LinkedIn post, sample contract and the `build_brochure.py` / `build_enrolment.py` scripts that draw the PDFs). The [`courses/`](courses/) folder holds the proposal template ([`courses/template.doc`](courses/template.doc)). AI-authoring context for the repo lives in [`CLAUDE.md`](CLAUDE.md) and the [`.claude/`](.claude/) skills and commands.
 
 ## Deployment
 

@@ -1,0 +1,20 @@
+Your team is about to launch an AI system. Would you sign off?
+
+If an AI assistant can read customer records or act on a company’s behalf, someone has to decide what it can access, when a person must step in and what to monitor after launch.
+
+Tertiary Infotech Academy’s Advanced Certificate in AI Security and Governance Management helps you make those decisions. You’ll learn to set AI security policies, assess risks from systems and suppliers, and design security controls. The course covers four pillars of AI security. These cover LLM security, AI APIs and MCP, agentic AI, and vibe coding, including security checks for AI-generated code.
+
+January 2027 intake · 100% live online · Part-time
+117 hours across 3 modules over approximately 3.5 months
+
+2027 promotional fee — S$1,000 before GST (S$1,090 including GST)
+Original fee — S$5,400 before GST (S$5,886 including GST)
+Pay in two instalments of S$545, one before the first class and one two months after it.
+
+See the attached brochure for the syllabus and register your interest for the January intake.
+https://www.tertiaryinfotech.edu.sg/courses/advanced-certificate-in-ai-security-and-governance-management.html#register
+
+Promotion runs from 1 January to 31 December 2027. Offer availability after 18 November 2027 is subject to renewal of the Academy’s PEI registration.
+PEI registration 201200696W (19 November 2025 to 18 November 2027) · SWDA course permission ref. FU265498016
+
+#AISecurity #AIGovernance #AIGovernanceManagement #Cybersecurity
