@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, sql } from "drizzle-orm";
+import type { ReactNode } from "react";
+import { HiArrowLeft, HiArrowTopRightOnSquare, HiOutlinePencilSquare, HiOutlineTrash } from "react-icons/hi2";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { courseLessons, courseMaterials, courseModules, courses, exams } from "@/db/schema";
+import { classMembers, classes, courseLessons, courseMaterials, courseModules, courses, exams, users } from "@/db/schema";
 import { alignCourseWithProposal, proposalDiff } from "@/lib/course-content";
 import { requireStaff } from "@/lib/admin-role";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { plural } from "@/lib/lms";
 import { moduleSummaries } from "@/lib/course-module-summaries";
-import { ModuleCards, moduleContents } from "@/components/admin/ModuleCards";
+import { ModuleCards } from "@/components/admin/ModuleCards";
+import { CardRows, COVER_VERSION } from "@/components/admin/CardParts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +31,35 @@ function httpUrl(v: FormDataEntryValue | null): string | null {
 async function nextSort(table: typeof courseLessons | typeof courseMaterials, courseId: number) {
   const [{ n }] = await db.select({ n: sql<number>`coalesce(max(${table.sortOrder}),0)::int` }).from(table).where(eq(table.courseId, courseId));
   return n + 1;
+}
+
+/**
+ * A module's approved teachers, as the ai-mms "Approved Trainers" card: the
+ * teachers approved (enrolled or completed) in this module's classes, or in an
+ * older whole-course class of the course, with the classes they teach.
+ */
+async function approvedTeachers(courseId: number, moduleId: number) {
+  const rows = await db
+    .select({ name: users.name, email: users.email, phone: users.phone, runCode: classes.runCode })
+    .from(classMembers)
+    .innerJoin(classes, eq(classes.id, classMembers.classId))
+    .innerJoin(users, eq(users.id, classMembers.userId))
+    .where(
+      and(
+        eq(classes.courseId, courseId),
+        or(eq(classes.moduleId, moduleId), isNull(classes.moduleId)),
+        eq(classMembers.role, "teacher"),
+        inArray(classMembers.status, ["enrolled", "completed"]),
+      ),
+    )
+    .orderBy(asc(users.name), asc(classes.runCode));
+  const byEmail = new Map<string, { name: string; email: string; phone: string | null; classes: string[] }>();
+  for (const r of rows) {
+    const t = byEmail.get(r.email) ?? { name: r.name, email: r.email, phone: r.phone, classes: [] };
+    if (!t.classes.includes(r.runCode)) t.classes.push(r.runCode);
+    byEmail.set(r.email, t);
+  }
+  return [...byEmail.values()];
 }
 
 /** Where a form returns to: the module it was sent from (hidden `module` field), or the whole course. */
@@ -79,6 +111,7 @@ export default async function CourseLmsPage({
   const groups = [{ id: current ? (current.id as number | null) : null, title: "" }];
   const looseLessons = lessons.filter((l) => !inCourseModule(l.moduleId)).length;
   const moduleExams = current ? courseExams.filter((e) => e.moduleId === current.id) : [];
+  const teachers = current ? await approvedTeachers(courseId, current.id) : [];
 
   async function saveLesson(formData: FormData) {
     "use server";
@@ -182,97 +215,9 @@ export default async function CourseLmsPage({
     redirect(backTo(self, formData, "saved=1"));
   }
 
-  return (
-    <div className="grid gap-5">
-      <SavedToast />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <Link href="/admin/courses" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Courses</Link>
-          <h1 className="page-title truncate">{course.title}</h1>
-          <p className="mt-1 text-sm text-(--color-muted)">
-            {plural(modules.length, "module")} · {plural(lessons.length, "lesson")} · {plural(materials.length, "material")} ·{" "}
-            <Link href={`/admin/exams?course=${courseId}`} className="underline hover:text-(--color-cyan)">{plural(examCount, "exam")}</Link>. Each module runs as its own class; pick one to build what that class sees.
-          </p>
-        </div>
-        <Link href={`/admin/courses/${slug}/edit`} className="admin-btn-ghost">Course details</Link>
-      </div>
-      {overview && (
+  const lessonsPart = (
         <section className="grid gap-3">
-          <h2 className="font-display text-xl font-semibold">Modules</h2>
-          <ModuleCards slug={slug} modules={tiles} />
-        </section>
-      )}
-      {current && <Link href={self} className="text-sm text-(--color-muted) hover:text-(--color-cyan) -mb-2">← All modules of this course</Link>}
-      {tile && current && (
-        <section className="portal-panel p-5 grid gap-2 border-l-4! border-l-(--color-cyan)!">
-          <div className="text-xs font-bold uppercase tracking-wider text-(--color-cyan)">
-            Module {tile.n} of {tiles.length}{current.kind ? ` · ${current.kind}` : ""}
-          </div>
-          <h2 className="text-2xl font-bold leading-snug">{current.title}</h2>
-          <p className="text-sm text-(--color-muted)">
-            {[moduleContents(tile), current.sessions, current.duration].filter(Boolean).join(" · ")}
-          </p>
-          {current.details && <p className="text-sm whitespace-pre-line max-w-[75ch]">{current.details}</p>}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {tile.n > 1 && <Link href={`${self}?module=${tile.n - 1}`} className="admin-btn-ghost">← Module {tile.n - 1}</Link>}
-            {tile.n < tiles.length && <Link href={`${self}?module=${tile.n + 1}`} className="admin-btn-ghost">Module {tile.n + 1} →</Link>}
-            <Link href={`/admin/courses/${slug}/edit#modules`} className="admin-btn-ghost">Edit module details</Link>
-          </div>
-          <div className="grid gap-2 pt-3 mt-1 border-t border-(--color-border)">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">Exams in this module</h3>
-              <form action={createModuleExam} className="flex flex-wrap gap-2">
-                <input type="hidden" name="moduleId" value={current.id} />
-                <label htmlFor="mx-title" className="sr-only">New exam title</label>
-                <input id="mx-title" name="title" required placeholder="e.g. Module assessment" className="admin-input w-64" />
-                <button className="admin-btn">New exam</button>
-              </form>
-            </div>
-            {moduleExams.length > 0 ? (
-              <ul className="grid gap-1 text-sm">
-                {moduleExams.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-(--ui-row-line)">
-                    <Link href={`/admin/exams/${e.id}`} className="font-semibold hover:text-(--color-cyan)">{e.title}</Link>
-                    <span className={`status-text text-right ${e.status === "published" ? "status-ok" : "status-muted"}`}>{e.status}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-(--color-muted)">No exams in this module yet.</p>
-            )}
-          </div>
-        </section>
-      )}
-      {sp.err === "url" && <p role="alert" className="text-red-300">A material link must be a full https:// address (e.g. a Google Drive share link).</p>}
-
-      {sp.err === "has-classes" && <p role="alert" className="text-red-300">This course already has classes, so its modules cannot be replaced. Edit the modules on the Course details page instead.</p>}
-      {diff && !diff.same && (
-        <section className="glass p-4 grid gap-3">
-          <div>
-            <h2 className="font-display text-lg font-semibold">Modules differ from the course proposal</h2>
-            <p className="text-sm text-(--color-muted)">
-              The proposal &ldquo;{diff.proposal.title}&rdquo; lists {plural(diff.proposal.modules.length, "module")}; this course has {diff.stored.length}. Replacing them also changes the modules shown on the public course page.
-            </p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 text-sm">
-            <div>
-              <div className="admin-label">This course</div>
-              <ol className="list-decimal pl-5">{diff.stored.map((t) => <li key={t}>{t}</li>)}</ol>
-            </div>
-            <div>
-              <div className="admin-label">Course proposal</div>
-              <ol className="list-decimal pl-5">{diff.proposal.modules.map((m) => <li key={m.title}>{m.title} ({m.teachingSessions} teaching + {m.assessmentSessions} assessment)</li>)}</ol>
-            </div>
-          </div>
-          <form action={alignWithProposal} className="flex justify-end">
-            <button className="admin-btn-danger">Replace modules and lessons with the proposal</button>
-          </form>
-        </section>
-      )}
-
-      <div className="grid gap-5 xl:grid-cols-[1fr_28rem] items-start">
-        {(!overview || looseLessons > 0) && <section className="grid gap-3">
-          <h2 className="font-display text-xl font-semibold">{overview ? "Lessons not in a module" : `Lessons${current ? ` in module ${tile?.n}` : ""}`}</h2>
+          {!current && <h2 className="font-display text-xl font-semibold">{overview ? "Lessons not in a module" : "Lessons"}</h2>}
           {groups.map((g) => {
             const inGroup = lessons.filter((l) => (g.id === null ? !inCourseModule(l.moduleId) : l.moduleId === g.id));
             if (inGroup.length === 0) return null;
@@ -313,37 +258,9 @@ export default async function CourseLmsPage({
               <LessonForm key={current?.id ?? 0} action={saveLesson} modules={modules} view={tile?.n} defaultModuleId={current?.id} />
             </div>
           )}
-        </section>}
-
-        <section className="grid gap-3">
-          <h2 className="font-display text-xl font-semibold">
-            {overview ? "Whole-course courseware" : `Courseware${current ? ` for module ${tile?.n}` : ""}`}
-          </h2>
-          {overview && <p className="text-sm text-(--color-muted) -mt-2">Shown in every module. Courseware for one module is added on that module&rsquo;s page.</p>}
-          <div className="glass rounded-xl overflow-x-auto">
-            <table className="admin-table">
-              <thead><tr><th>Material</th><th>Module</th><th>Who sees it</th><th className="text-right">Actions</th></tr></thead>
-              <tbody>
-                {shownMaterials.map((m) => (
-                  <tr key={m.id}>
-                    <td className="max-w-[12rem] truncate">
-                      <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-(--color-cyan)">{m.title}</a>
-                    </td>
-                    <td className="max-w-[10rem] truncate">{modules.find((x) => x.id === m.moduleId)?.title ?? "Whole course"}</td>
-                    <td>{m.audience === "teacher" ? "Teachers only" : "Everyone"}</td>
-                    <td className="text-right">
-                      <form action={deleteMaterial}>
-                        <input type="hidden" name="id" value={m.id} />
-                        {tile && <input type="hidden" name="module" value={tile.n} />}
-                        <button className="admin-btn-danger">Delete</button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-                {shownMaterials.length === 0 && <tr><td colSpan={4} className="text-(--color-muted)">No courseware yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+        </section>
+  );
+  const coursewareForm = (
           <form key={current?.id ?? 0} action={saveMaterial} className="glass p-4 grid gap-3">
             {tile && <input type="hidden" name="module" value={tile.n} />}
             <div className="font-semibold">Add courseware</div>
@@ -373,6 +290,273 @@ export default async function CourseLmsPage({
             </div>
             <button className="admin-btn">Add courseware</button>
           </form>
+  );
+
+  if (current && tile) {
+    const prev = tile.n > 1 ? tile.n - 1 : null;
+    const next = tile.n < tiles.length ? tile.n + 1 : null;
+    const details: [string, ReactNode][] = [
+      ["Module", `${tile.n} of ${tiles.length}`],
+      ["Course", course.title],
+      ["Course Code", course.courseCode ? <span className="font-mono">{course.courseCode}</span> : "—"],
+      ["Level", current.kind ? current.kind.charAt(0).toUpperCase() + current.kind.slice(1) : "—"],
+      ["Sessions", current.sessions || (tile.sessions ? plural(tile.sessions, "session") : "—")],
+      ["Duration", current.duration || (tile.hours ? plural(tile.hours, "hour") : "—")],
+      ["Lessons", tile.lessons],
+      ["Courseware", shownMaterials.length],
+      ["Exams", moduleExams.length],
+    ];
+    return (
+      <div className="grid gap-5">
+        <SavedToast />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href={self} className="admin-btn-ghost"><HiArrowLeft aria-hidden className="h-4 w-4" /> Back to All Modules</Link>
+          <div className="flex flex-wrap gap-2">
+            {prev && <Link href={`${self}?module=${prev}`} className="admin-btn-ghost">← Module {prev}</Link>}
+            {next && <Link href={`${self}?module=${next}`} className="admin-btn-ghost">Module {next} →</Link>}
+            <Link href={`/admin/courses/${slug}/edit#modules`} className="admin-btn-ghost border-(--ui-btn)! text-(--ui-btn)!">
+              <HiOutlinePencilSquare aria-hidden className="h-4 w-4" /> Edit Module
+            </Link>
+          </div>
+        </div>
+        <div className="portal-panel px-5 py-4 flex flex-wrap items-center gap-3">
+          {course.courseCode && (
+            <span className="rounded-md border border-(--color-border) bg-(--color-bg) px-2.5 py-1 font-mono text-sm font-bold text-(--ui-btn)">{course.courseCode}</span>
+          )}
+          <h1 className="text-xl font-bold leading-snug">{current.title}</h1>
+        </div>
+        {sp.err === "url" && <p role="alert" className="text-red-300">A material link must be a full https:// address (e.g. a Google Drive share link).</p>}
+
+          {sp.err === "has-classes" && <p role="alert" className="text-red-300">This course already has classes, so its modules cannot be replaced. Edit the modules on the Course details page instead.</p>}
+          {diff && !diff.same && (
+          <section className="glass p-4 grid gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold">Modules differ from the course proposal</h2>
+              <p className="text-sm text-(--color-muted)">
+                The proposal &ldquo;{diff.proposal.title}&rdquo; lists {plural(diff.proposal.modules.length, "module")}; this course has {diff.stored.length}. Replacing them also changes the modules shown on the public course page.
+              </p>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2 text-sm">
+              <div>
+                <div className="admin-label">This course</div>
+                <ol className="list-decimal pl-5">{diff.stored.map((t) => <li key={t}>{t}</li>)}</ol>
+              </div>
+              <div>
+                <div className="admin-label">Course proposal</div>
+                <ol className="list-decimal pl-5">{diff.proposal.modules.map((m) => <li key={m.title}>{m.title} ({m.teachingSessions} teaching + {m.assessmentSessions} assessment)</li>)}</ol>
+              </div>
+            </div>
+            <form action={alignWithProposal} className="flex justify-end">
+              <button className="admin-btn-danger">Replace modules and lessons with the proposal</button>
+            </form>
+          </section>
+        )}
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(18rem,26rem)_1fr] items-start">
+          <section className="portal-panel p-5 grid gap-4" aria-labelledby="module-details">
+            <h2 id="module-details" className="text-lg font-bold">Module Details</h2>
+            <div className="grid gap-2">
+              <div className="text-sm text-(--color-muted)">Module Image</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/course-cover/${encodeURIComponent(slug)}?style=midnight&module=${tile.n}&v=${COVER_VERSION}`}
+                alt={`Cover of ${current.title}`}
+                width={1200}
+                height={630}
+                className="w-full h-auto rounded-lg border border-(--color-border)"
+              />
+            </div>
+            <CardRows rows={details} />
+            {current.details && (
+              <div className="grid gap-1">
+                <div className="text-sm text-(--color-muted)">What students learn</div>
+                <p className="text-sm whitespace-pre-line">{current.details}</p>
+              </div>
+            )}
+          </section>
+
+          <div className="grid gap-5 min-w-0">
+            <section id="courseware" className="portal-panel p-5 grid gap-3" aria-labelledby="courseware-h">
+              <h2 id="courseware-h" className="text-lg font-bold">Courseware</h2>
+              {shownMaterials.length === 0 && <p className="text-sm italic text-(--color-muted)">No courseware yet.</p>}
+              <ul className="grid gap-2">
+                {shownMaterials.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 rounded-lg border border-(--color-border) px-4 py-3 hover:border-(--color-cyan)">
+                    <HiArrowTopRightOnSquare aria-hidden className="h-5 w-5 shrink-0 text-(--ui-btn)" />
+                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+                      <span className="block font-semibold truncate">{m.title}</span>
+                      <span className="block text-xs text-(--color-muted)">
+                        Click to open · {m.audience === "teacher" ? "Teachers only" : "Students and teachers"}
+                        {m.moduleId === current.id ? "" : " · Whole course"}
+                      </span>
+                    </a>
+                    <form action={deleteMaterial}>
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="module" value={tile.n} />
+                      <button className="admin-btn-danger" aria-label={`Delete ${m.title}`} title="Delete">
+                        <HiOutlineTrash aria-hidden className="h-4 w-4" />
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+              <details>
+                <summary className="cursor-pointer text-sm font-semibold text-(--ui-btn)">+ Add courseware</summary>
+                <div className="mt-3">{coursewareForm}</div>
+              </details>
+            </section>
+
+            <section id="lessons" className="portal-panel p-5" aria-labelledby="lessons-h">
+              <details open>
+                <summary className="cursor-pointer flex items-center justify-between gap-3">
+                  <h2 id="lessons-h" className="text-lg font-bold">Lessons</h2>
+                  <span className="text-sm text-(--color-muted)">{plural(tile.lessons, "lesson")}</span>
+                </summary>
+                <div className="mt-4 pt-4 border-t border-(--color-border)">{lessonsPart}</div>
+              </details>
+            </section>
+
+            <section id="exams" className="portal-panel p-5 grid gap-3" aria-labelledby="exams-h">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="exams-h" className="text-lg font-bold">Exams</h2>
+                <form action={createModuleExam} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="moduleId" value={current.id} />
+                  <label htmlFor="mx-title" className="sr-only">New exam title</label>
+                  <input id="mx-title" name="title" required placeholder="e.g. Module assessment" className="admin-input w-56" />
+                  <button className="admin-btn">New exam</button>
+                </form>
+              </div>
+              {moduleExams.length > 0 ? (
+                <ul className="grid gap-1 text-sm">
+                  {moduleExams.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-(--ui-row-line) last:border-b-0">
+                      <Link href={`/admin/exams/${e.id}`} className="font-semibold hover:text-(--color-cyan)">{e.title}</Link>
+                      <span className={`status-text text-right ${e.status === "published" ? "status-ok" : "status-muted"}`}>{e.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm italic text-(--color-muted)">No exams in this module yet.</p>
+              )}
+            </section>
+
+            <section id="approved-teachers" className="portal-panel p-5 grid gap-3" aria-labelledby="teachers-h">
+              <h2 id="teachers-h" className="text-lg font-bold">Approved Teachers</h2>
+              {teachers.length === 0 ? (
+                <p className="text-sm italic text-(--color-muted)">
+                  No approved teachers yet. A teacher is approved on the class page of this module (Class Management, Classes).
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="admin-table">
+                    <thead><tr><th>#</th><th>Teacher</th><th>Telephone</th><th>Email</th><th>Class</th></tr></thead>
+                    <tbody>
+                      {teachers.map((t, i) => (
+                        <tr key={t.email}>
+                          <td>{i + 1}.</td>
+                          <td className="font-semibold">{t.name}</td>
+                          <td>{t.phone || "—"}</td>
+                          <td><a href={`mailto:${t.email}`} className="hover:text-(--color-cyan)">{t.email}</a></td>
+                          <td className="font-mono text-sm">{t.classes.join(", ")}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-5">
+      <SavedToast />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link href="/admin/courses" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Courses</Link>
+          <h1 className="page-title truncate">{course.title}</h1>
+          <p className="mt-1 text-sm text-(--color-muted)">
+            {plural(modules.length, "module")} · {plural(lessons.length, "lesson")} · {plural(materials.length, "material")} ·{" "}
+            <Link href={`/admin/exams?course=${courseId}`} className="underline hover:text-(--color-cyan)">{plural(examCount, "exam")}</Link>. Each module runs as its own class; pick one to build what that class sees.
+          </p>
+        </div>
+        <Link href={`/admin/courses/${slug}/edit`} className="admin-btn-ghost">Course details</Link>
+      </div>
+      {overview && (
+        <section className="grid gap-3">
+          <h2 className="font-display text-xl font-semibold">Modules</h2>
+          <ModuleCards slug={slug} modules={tiles} />
+        </section>
+      )}
+      {overview && (
+        <section className="grid gap-3">
+          <h2 className="font-display text-xl font-semibold">Modules</h2>
+          <ModuleCards slug={slug} modules={tiles} />
+        </section>
+      )}
+      {sp.err === "url" && <p role="alert" className="text-red-300">A material link must be a full https:// address (e.g. a Google Drive share link).</p>}
+
+      {sp.err === "has-classes" && <p role="alert" className="text-red-300">This course already has classes, so its modules cannot be replaced. Edit the modules on the Course details page instead.</p>}
+      {diff && !diff.same && (
+        <section className="glass p-4 grid gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Modules differ from the course proposal</h2>
+            <p className="text-sm text-(--color-muted)">
+              The proposal &ldquo;{diff.proposal.title}&rdquo; lists {plural(diff.proposal.modules.length, "module")}; this course has {diff.stored.length}. Replacing them also changes the modules shown on the public course page.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 text-sm">
+            <div>
+              <div className="admin-label">This course</div>
+              <ol className="list-decimal pl-5">{diff.stored.map((t) => <li key={t}>{t}</li>)}</ol>
+            </div>
+            <div>
+              <div className="admin-label">Course proposal</div>
+              <ol className="list-decimal pl-5">{diff.proposal.modules.map((m) => <li key={m.title}>{m.title} ({m.teachingSessions} teaching + {m.assessmentSessions} assessment)</li>)}</ol>
+            </div>
+          </div>
+          <form action={alignWithProposal} className="flex justify-end">
+            <button className="admin-btn-danger">Replace modules and lessons with the proposal</button>
+          </form>
+        </section>
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-[1fr_28rem] items-start">
+        {(!overview || looseLessons > 0) && lessonsPart}
+
+        <section className="grid gap-3">
+          <h2 className="font-display text-xl font-semibold">
+            {overview ? "Whole-course courseware" : "Courseware"}
+          </h2>
+          {overview && <p className="text-sm text-(--color-muted) -mt-2">Shown in every module. Courseware for one module is added on that module&rsquo;s page.</p>}
+          <div className="glass rounded-xl overflow-x-auto">
+            <table className="admin-table">
+              <thead><tr><th>Material</th><th>Module</th><th>Who sees it</th><th className="text-right">Actions</th></tr></thead>
+              <tbody>
+                {shownMaterials.map((m) => (
+                  <tr key={m.id}>
+                    <td className="max-w-[12rem] truncate">
+                      <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-(--color-cyan)">{m.title}</a>
+                    </td>
+                    <td className="max-w-[10rem] truncate">{modules.find((x) => x.id === m.moduleId)?.title ?? "Whole course"}</td>
+                    <td>{m.audience === "teacher" ? "Teachers only" : "Everyone"}</td>
+                    <td className="text-right">
+                      <form action={deleteMaterial}>
+                        <input type="hidden" name="id" value={m.id} />
+                        {tile && <input type="hidden" name="module" value={tile.n} />}
+                        <button className="admin-btn-danger">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+                {shownMaterials.length === 0 && <tr><td colSpan={4} className="text-(--color-muted)">No courseware yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          {coursewareForm}
         </section>
       </div>
     </div>

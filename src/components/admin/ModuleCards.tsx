@@ -4,11 +4,6 @@ import type { ModuleSummary } from "@/lib/course-module-summaries";
 import { plural } from "@/lib/lms";
 import { CardCover, CardFooter, CardRows, COVER_VERSION } from "@/components/admin/CardParts";
 
-/** What a module holds, as one line: "10 lessons · 2 materials · 1 exam". */
-export function moduleContents(m: Pick<ModuleSummary, "lessons" | "materials" | "exams">): string {
-  return [plural(m.lessons, "lesson"), plural(m.materials, "material"), plural(m.exams, "exam")].join(" · ");
-}
-
 /**
  * The modules of a course as cards, like the course cards on /admin/courses.
  * A module runs as its own class, so each card opens that module's own page
