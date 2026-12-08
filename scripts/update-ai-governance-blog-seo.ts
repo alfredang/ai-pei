@@ -3,6 +3,7 @@
 // "AI security management", and states the class format (live instructor-led
 // online, 3 evenings a week, 7pm to 10pm SGT, highly hands-on).
 //   npx tsx --env-file=.env scripts/update-ai-governance-blog-seo.ts
+// Re-runnable: an edit whose result is already in the post is skipped.
 // Then push the post to production through POST /api/admin/sync/posts.
 import { generateJSON } from "@tiptap/html";
 import StarterKit from "@tiptap/starter-kit";
@@ -13,6 +14,7 @@ import { db } from "../src/db";
 import { posts } from "../src/db/schema";
 
 const SLUG = "ai-security-governance-course-promotion-2027";
+const WSQ_AI_SECURITY = "https://www.tertiarycourses.com.sg/wsq-ai-security-professional.html";
 const SCHEDULE = "3 evenings a week from 7pm to 10pm Singapore time";
 
 const edits: [string, string][] = [
@@ -38,7 +40,8 @@ const edits: [string, string][] = [
   ["<h2>The four pillars the programme covers</h2>", "<h2>The four pillars of AI security the programme covers</h2>"],
   [
     "<h2>Who should consider the programme?</h2>\n<p>AI security engineers and cybersecurity practitioners can build on their technical experience by learning to connect safeguards with risk and policy decisions.",
-    "<h2>Who should take this AI security and AI governance course?</h2>\n<p>AI security engineers and cyber security practitioners can build on their technical experience by learning to connect AI cyber security safeguards with risk and policy decisions.",
+    // "AI security" links to the WSQ AI Security Professional course (owner, 8 Dec 2026).
+    `<h2>Who should take this AI security and AI governance course?</h2>\n<p><a href="${WSQ_AI_SECURITY}" target="_blank" rel="noopener noreferrer">AI security</a> engineers and cyber security practitioners can build on their technical experience by learning to connect AI cyber security safeguards with risk and policy decisions.`,
   ],
   [
     "<p>Yes. The programme is part-time and fully live online. If you are planning around work or family commitments, ask Admissions for the live session timetable before you enrol.</p>",
@@ -51,6 +54,7 @@ async function main() {
   if (!post?.contentHtml) throw new Error(`post ${SLUG} not found`);
   let html = post.contentHtml;
   for (const [from, to] of edits) {
+    if (html.includes(to)) continue;
     const count = html.split(from).length - 1;
     if (count !== 1) throw new Error(`expected one match, found ${count}: ${from.slice(0, 70)}`);
     html = html.replace(from, to);
