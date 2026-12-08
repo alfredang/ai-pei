@@ -22,8 +22,8 @@ export const ATTENDANCE_STATUSES = ["present", "late", "absent", "excused"] as c
 /** The signed-in portal user, or a redirect to the LMS sign-in. */
 export async function requirePortalUser(next = "/lms"): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect(`/learnerlogin?next=${encodeURIComponent(next)}`);
-  if (!canUsePortal(user.roles)) redirect("/learnerlogin?error=not-authorized");
+  if (!user) redirect(`/studentlogin?next=${encodeURIComponent(next)}`);
+  if (!canUsePortal(user.roles)) redirect("/studentlogin?error=not-authorized");
   return user;
 }
 

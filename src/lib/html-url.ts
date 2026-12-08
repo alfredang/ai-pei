@@ -38,6 +38,7 @@ export function htmlPath(path: string): string {
     pathname.startsWith("/admin") ||
     pathname === "/lms" ||
     pathname.startsWith("/lms/") ||
+    pathname === "/studentlogin" ||
     pathname === "/learnerlogin" ||
     pathname === "/adminlogin" ||
     pathname.startsWith("/api") ||

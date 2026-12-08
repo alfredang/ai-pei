@@ -19,7 +19,7 @@ const text = (formData: FormData, key: string, max: number) => String(formData.g
 export async function saveMyProfile(formData: FormData) {
   const back = backPath(formData);
   const me = await getCurrentUser();
-  if (!me) redirect("/learnerlogin");
+  if (!me) redirect("/studentlogin");
 
   const name = text(formData, "name", 255);
   const secondaryEmail = text(formData, "secondaryEmail", 255).toLowerCase();
@@ -49,7 +49,7 @@ export async function saveMyProfile(formData: FormData) {
 export async function saveMyPassword(formData: FormData) {
   const back = backPath(formData);
   const me = await getCurrentUser();
-  if (!me) redirect("/learnerlogin");
+  if (!me) redirect("/studentlogin");
   const pw = String(formData.get("password") ?? "");
   if (pw.length < 8 || pw.length > 200) redirect(`${back}?err=short`);
   if (pw !== String(formData.get("confirm") ?? "")) redirect(`${back}?err=match`);

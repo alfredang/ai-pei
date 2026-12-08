@@ -24,6 +24,7 @@ function isAppPath(pathname: string): boolean {
     isAdminPath(pathname) ||
     pathname === "/lms" ||
     pathname.startsWith("/lms/") ||
+    pathname === "/studentlogin" ||
     pathname === "/learnerlogin" ||
     pathname === "/adminlogin"
   );
@@ -100,7 +101,7 @@ export default function middleware(req: NextRequest) {
   }
   if (isLms) {
     const url = req.nextUrl.clone();
-    url.pathname = "/learnerlogin";
+    url.pathname = "/studentlogin";
     url.search = "";
     url.searchParams.set("next", `${pathname}${req.nextUrl.search}`);
     return NextResponse.redirect(url);

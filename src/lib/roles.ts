@@ -84,7 +84,7 @@ export function landingPath(role: Role | null): string {
     case "admin":
       return "/admin";
     default:
-      return "/learnerlogin";
+      return "/studentlogin";
   }
 }
 

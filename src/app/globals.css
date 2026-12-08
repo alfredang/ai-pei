@@ -1069,7 +1069,7 @@ body:has([data-ui="backend"])::before { display: none; }
   .profile-role .role-switch-menu { left: 0; right: auto; }
   .profile-role .relative { display: inline-block; }
 
-  /* ─── Sign-in pages (/learnerlogin, /adminlogin) ──────────────────────────
+  /* ─── Sign-in pages (/studentlogin, /adminlogin) ──────────────────────────
      Two columns that fill the window under the navbar: a dark matrix-green
      welcome panel and the light sign-in form, ending level. */
   .portal-login {

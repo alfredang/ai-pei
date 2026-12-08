@@ -21,8 +21,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Dynamic redirects (from `redirects` DB table) are handled in middleware.
-    // /studentlogin: the name people guess for the LMS sign-in (query kept).
-    return [{ source: "/studentlogin", destination: "/learnerlogin", permanent: true }];
+    // No redirect between /studentlogin and /learnerlogin: both serve the same
+    // page (see src/app/learnerlogin/page.tsx).
+    return [];
   },
 };
 

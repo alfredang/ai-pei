@@ -1,6 +1,6 @@
 /**
  * Sign-in for the TIA LMS mobile apps (/api/mobile/v1). The app signs in with
- * the same 6-digit email code as /learnerlogin and gets a bearer token:
+ * the same 6-digit email code as /studentlogin and gets a bearer token:
  * `m1.<userId>.<expiresAtSec>.<sig>`, HMAC-signed with AUTH_SECRET, 180 days.
  * The user row is re-read on every request, so switching an account off or
  * removing its roles ends the app's access at once.

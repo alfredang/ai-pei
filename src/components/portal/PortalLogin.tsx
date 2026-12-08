@@ -390,7 +390,7 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
       <div className="portal-login-foot">
         {isAdmin ? (
           <span>
-            Students and teachers sign in at the <Link href="/learnerlogin" className="portal-link">LMS login</Link>.
+            Students and teachers sign in at the <Link href="/studentlogin" className="portal-link">LMS login</Link>.
           </span>
         ) : (
           <>

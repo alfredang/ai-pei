@@ -2,7 +2,7 @@
  * The one access rule for every sign-in path (email code, password, Google,
  * registration): who may enter which portal, and where they land.
  *
- * - "learner" portal (/learnerlogin, the public "Log in"): students and teachers
+ * - "learner" portal (/studentlogin, the public "Log in"): students and teachers
  *   only. A staff-only account is refused here and must use /adminlogin.
  * - "admin" portal (/adminlogin): developer, marketing and admin only.
  */

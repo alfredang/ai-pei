@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const session = await auth();
   const url = new URL(req.url);
   const portal = parsePortal(url.searchParams.get("portal") ?? "admin");
-  const loginPath = portal === "admin" ? "/adminlogin" : "/learnerlogin";
+  const loginPath = portal === "admin" ? "/adminlogin" : "/studentlogin";
 
   // `req.url` reflects the internal container hostname behind Coolify/Traefik.
   // Always anchor redirects to the public site URL.

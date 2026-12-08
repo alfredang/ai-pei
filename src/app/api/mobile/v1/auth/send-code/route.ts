@@ -4,7 +4,7 @@ import { deliverCode, issueCode } from "@/lib/login-codes";
 import { decideAccess, findUserByEmail, normaliseEmail } from "@/lib/portal-auth";
 import { isReviewEmail } from "@/lib/review-login";
 
-/** Step 1 of the app's sign-in: email a 6-digit code (same rules as /learnerlogin). */
+/** Step 1 of the app's sign-in: email a 6-digit code (same rules as /studentlogin). */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const email = normaliseEmail(body.email);

@@ -35,6 +35,7 @@ export function WhatsAppWidget() {
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/lms") ||
     pathname?.startsWith("/certificate-view") ||
+    pathname === "/studentlogin" ||
     pathname === "/learnerlogin" ||
     pathname === "/adminlogin"
   )

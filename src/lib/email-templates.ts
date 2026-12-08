@@ -25,7 +25,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   {
     key: "login_code",
     label: "Sign-in code",
-    description: "Sent when someone asks for a one-time code on /adminlogin or /learnerlogin.",
+    description: "Sent when someone asks for a one-time code on /adminlogin or /studentlogin.",
     variables: [{ token: "{CODE}", description: "The 6-digit code" }],
     subject: "{CODE} is your Tertiary Infotech Academy code",
     html: wrap(`<h2 style="margin:0 0 12px">Your sign-in code</h2>

@@ -55,7 +55,7 @@ export default async function RedirectsPage({
     if (fromPath === "/" || !COVERED.test(fromPath)) {
       goTo("err", "The old address must look like /old-page or /blog/old-post.");
     }
-    if (/^\/(admin|api|lms|adminlogin|learnerlogin)(\/|$)/.test(fromPath)) {
+    if (/^\/(admin|api|lms|adminlogin|studentlogin|learnerlogin)(\/|$)/.test(fromPath)) {
       goTo("err", "System addresses can't be redirected.");
     }
     if (!toPath || !(toPath.startsWith("/") || /^https:\/\//.test(toPath)) || toPath.startsWith("//")) {

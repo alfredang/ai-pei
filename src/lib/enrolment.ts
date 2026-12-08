@@ -75,7 +75,7 @@ export async function enrolStudent(input: EnrolInput, createdById: number | null
         COURSE: row.course.title,
         CLASS: row.cls.runCode,
         START_DATE: row.cls.startDate ? formatDate(row.cls.startDate) : "to be confirmed",
-        LMS_URL: `${origin}/learnerlogin`,
+        LMS_URL: `${origin}/studentlogin`,
       })
     : false;
   return { ok: true as const, contractId: contract.id, emailed };

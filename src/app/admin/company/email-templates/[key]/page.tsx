@@ -17,7 +17,7 @@ const SAMPLE: Record<string, string> = {
   COURSE: "Advanced Certificate in Artificial Intelligence",
   CLASS: "C000042",
   START_DATE: "12 Jan 2027",
-  LMS_URL: "https://www.tertiaryinfotech.edu.sg/learnerlogin",
+  LMS_URL: "https://www.tertiaryinfotech.edu.sg/studentlogin",
   CERT_URL: "https://www.tertiaryinfotech.edu.sg/lms",
   UNSUBSCRIBE_URL: "https://www.tertiaryinfotech.edu.sg/api/newsletter/unsubscribe?t=sample",
 };

@@ -158,7 +158,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
             <input id="e-nat" name="nationality" className="admin-input" autoComplete="off" />
           </div>
           <button className="admin-btn">Enrol and draft contract</button>
-          <p className="text-xs text-(--color-muted)">An existing account with the same email is reused. The student signs in at /learnerlogin with an email code.</p>
+          <p className="text-xs text-(--color-muted)">An existing account with the same email is reused. The student signs in at /studentlogin with an email code.</p>
         </form>
 
         <section className="glass rounded-xl overflow-x-auto">

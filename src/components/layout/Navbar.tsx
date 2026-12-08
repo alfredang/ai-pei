@@ -81,7 +81,7 @@ export async function Navbar() {
           ))}
         </nav>
         <Link
-          href="/learnerlogin"
+          href="/studentlogin"
           className="hidden lg:inline-flex shrink-0 items-center px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-(--color-cyan) hover:bg-white/10 transition"
         >
           Log in
@@ -125,7 +125,7 @@ export async function Navbar() {
               href: htmlPath(l.href),
               openInNewTab: "openInNewTab" in l ? Boolean(l.openInNewTab) : false,
             })),
-            { label: "Log in", href: "/learnerlogin", openInNewTab: false },
+            { label: "Log in", href: "/studentlogin", openInNewTab: false },
           ]}
         />
       </Container>

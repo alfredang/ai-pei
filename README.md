@@ -97,7 +97,7 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 
 ### LMS for the PEI — class delivery, enrolment and contracts
 
-- **Roles**: Student, Teacher, Developer, Marketing, Principal and Admin; one person can hold several and switch view. Staff sign in at `/adminlogin` (email code, password, or Google once an OAuth client is saved), students and teachers at `/learnerlogin` (email code, or self-registration with a Course Run ID)
+- **Roles**: Student, Teacher, Developer, Marketing, Principal and Admin; one person can hold several and switch view. Staff sign in at `/adminlogin` (email code, password, or Google once an OAuth client is saved), students and teachers at `/studentlogin` (email code, or self-registration with a Course Run ID)
 - **Course content from the course proposals**: every Advanced Certificate has its modules and session-by-session lessons, seeded at server boot from [src/lib/course-proposals.ts](src/lib/course-proposals.ts) (additive only); Developers edit lessons, materials and exams under Courses
 - **Classes**: Course Run ID, members, a generated timetable (one session per lesson), the virtual class link, a WhatsApp group link with QR, announcements, courseware, exams (MCQ auto-marked, short answers graded C/NYC), module and final certificates, invoices and teacher payouts
 - **E-attendance**: one signed check-in QR per class; students sign with a finger and are marked present or late, the teacher signs as trainer on the same QR; printable signed attendance sheet and CSV export

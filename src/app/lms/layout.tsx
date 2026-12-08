@@ -46,7 +46,7 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         activeRole={user.activeRole}
         theme={theme}
         profileHref="/lms/profile"
-        loginHref="/learnerlogin"
+        loginHref="/studentlogin"
       />
       <div className="flex flex-1 min-w-0">
         <SidebarShell items={items} version={APP_VERSION} label="LMS menu" />
