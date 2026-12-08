@@ -1,40 +1,7 @@
-import Link from "next/link";
 import { requireStaff } from "@/lib/admin-role";
 
-const tabs = [
-  { href: "/admin/settings", label: "General" },
-  { href: "/admin/settings/company", label: "Company" },
-  { href: "/admin/settings/homepage", label: "Homepage" },
-  { href: "/admin/settings/service-pages", label: "Service Pages" },
-  { href: "/admin/settings/lead-email", label: "Lead Email" },
-  { href: "/admin/settings/blog-schedule", label: "Blog Schedule" },
-  { href: "/admin/settings/db-sync", label: "DB Sync", adminOnly: true },
-  { href: "/admin/settings/credentials", label: "Credentials", adminOnly: true },
-];
-
+// Settings has no tab bar: its pages are sidebar items (src/app/admin/layout.tsx).
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireStaff(["admin"]);
-  const isAdmin = session.roles.includes("admin");
-  return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold font-display">Settings</h1>
-        <p className="text-sm text-(--color-muted) mt-1">
-          Manage site settings, integrations, and API credentials.
-        </p>
-      </div>
-      <nav className="flex gap-1 border-b border-white/10 mb-8 -mx-8 px-8">
-        {tabs.filter((t) => isAdmin || !("adminOnly" in t)).map((t) => (
-          <Link
-            key={t.href}
-            href={t.href}
-            className="px-4 py-3 text-sm font-medium border-b-2 border-transparent hover:text-(--color-cyan) hover:border-(--color-cyan)/40 -mb-px transition"
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
-      {children}
-    </div>
-  );
+  await requireStaff(["admin"]);
+  return <>{children}</>;
 }

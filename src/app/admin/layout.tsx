@@ -44,9 +44,22 @@ const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "Marketing", href: "/admin/affiliates", label: "Affiliates", icon: "affiliates", roles: ["admin", "marketing"] },
   { group: "Marketing", href: "/admin/leads", label: "Leads", icon: "leads", roles: ["admin", "marketing"] },
 
+  // Company Settings and Settings have no tab bars: their pages are listed here.
+  // The last four Company Settings pages are Admin pages, shown to a Principal only if also an Admin (canAccessRoute).
+  { group: "Company Settings", href: "/admin/company", label: "Principal", icon: "profile", roles: ["admin", "principal"] },
+  { group: "Company Settings", href: "/admin/settings/company", label: "Company Details", icon: "company", roles: ["admin", "principal"] },
+  { group: "Company Settings", href: "/admin/company/integrations", label: "Integrations", icon: "integrations", roles: ["admin", "principal"] },
+  { group: "Company Settings", href: "/admin/company/email-templates", label: "Email Templates", icon: "email", roles: ["admin", "principal"] },
+  { group: "Company Settings", href: "/admin/settings/credentials", label: "Credentials", icon: "credentials", roles: ["admin", "principal"] },
+
+  { group: "Site Settings", href: "/admin/settings", label: "General", icon: "settings", roles: ["admin"] },
+  { group: "Site Settings", href: "/admin/settings/homepage", label: "Homepage", icon: "home", roles: ["admin"] },
+  { group: "Site Settings", href: "/admin/settings/service-pages", label: "Service Pages", icon: "pages", roles: ["admin"] },
+  { group: "Site Settings", href: "/admin/settings/lead-email", label: "Lead Email", icon: "leads", roles: ["admin"] },
+  { group: "Site Settings", href: "/admin/settings/blog-schedule", label: "Blog Schedule", icon: "timer", roles: ["admin"] },
+  { group: "Site Settings", href: "/admin/settings/db-sync", label: "DB Sync", icon: "sync", roles: ["admin"] },
+
   { group: "Administration", href: "/admin/users", label: "Users", icon: "users", roles: ["admin", "principal"] },
-  { group: "Administration", href: "/admin/company", label: "Company Settings", icon: "company", roles: ["admin", "principal"] },
-  { group: "Administration", href: "/admin/settings", label: "Settings", icon: "settings", roles: ["admin"] },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -66,10 +79,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     (n) => n.roles.includes(session.role) && (n.href.startsWith("/lms") ? canUsePortal(session.roles) : canAccessRoute(session.roles, n.href)),
   ).map(({ group, href, label, icon }) => ({ group, href, label, icon }));
 
-  const headerNav: HeaderLink[] = [
-    ...(canUsePortal(session.roles) ? [{ href: "/lms", label: "LMS class portal" }] : []),
+  // Only the Admin role has top-bar links.
+  const headerNav: HeaderLink[] = session.role === "admin" ? [
+    { href: "/admin/classes", label: "Class Management" },
     { href: "/", label: "View site", external: true },
-  ];
+  ] : [];
 
   const theme = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
 

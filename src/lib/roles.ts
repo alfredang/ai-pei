@@ -108,6 +108,8 @@ const MARKETING_PREFIXES = [
   "/admin/marketing/affiliate-payouts",
 ];
 const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/enrolments", "/admin/company", "/admin/users"];
+// Company Settings pages only an Admin may open (their pages call requireStaff(["admin"])).
+const ADMIN_COMPANY_PREFIXES = ["/admin/company/integrations", "/admin/company/email-templates"];
 const ADMIN_ONLY_PREFIXES = [
   "/admin/users",
   "/admin/classes",
@@ -122,7 +124,12 @@ export function canAccessAdminRoute(roles: readonly Role[], pathname: string): b
   if (!isStaff(roles)) return false;
   if (pathname === "/admin" || pathname === "/admin/") return true;
   if (pathname.startsWith("/admin/profile")) return true; // everyone edits their own profile
-  if (roles.includes("principal") && PRINCIPAL_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  if (
+    roles.includes("principal") &&
+    PRINCIPAL_PREFIXES.some((p) => pathname.startsWith(p)) &&
+    !ADMIN_COMPANY_PREFIXES.some((p) => pathname.startsWith(p))
+  )
+    return true;
   if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) return false;
   if (roles.includes("developer") && DEVELOPER_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (roles.includes("marketing") && (pathname === "/admin/marketing" || MARKETING_PREFIXES.some((p) => pathname.startsWith(p)))) return true;

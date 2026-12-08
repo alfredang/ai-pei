@@ -37,7 +37,7 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         homeHref="/lms"
         nav={[
           ...portalQuickLinks(user.activeRole).map(({ href, label, external }) => ({ href, label, external })),
-          ...(isStaff(user.roles) ? [{ href: "/admin", label: "Staff portal" }] : []),
+          ...(isStaff(user.roles) && user.activeRole !== "teacher" && user.activeRole !== "student" ? [{ href: "/admin", label: "Staff portal" }] : []),
         ]}
         mobileNav={items.map(({ href, label, external }) => ({ href, label, external }))}
         name={user.name}

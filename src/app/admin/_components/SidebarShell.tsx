@@ -35,6 +35,11 @@ import {
   HiUserCircle,
   HiArrowTopRightOnSquare,
   HiDocumentDuplicate,
+  HiPuzzlePiece,
+  HiEnvelope,
+  HiKey,
+  HiHome,
+  HiArrowPath,
 } from "react-icons/hi2";
 
 const ICONS = {
@@ -67,6 +72,11 @@ const ICONS = {
   timer: HiClock,
   whiteboard: HiPresentationChartBar,
   profile: HiUserCircle,
+  integrations: HiPuzzlePiece,
+  email: HiEnvelope,
+  credentials: HiKey,
+  home: HiHome,
+  sync: HiArrowPath,
 } as const;
 type IconKey = keyof typeof ICONS;
 
