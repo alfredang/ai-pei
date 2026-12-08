@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { and, asc, gte, inArray } from "drizzle-orm";
+import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
+import { classProgress } from "@/lib/progress";
+import { issueEarnedCertificates } from "@/lib/certificates";
+import { and, asc, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { classSessions } from "@/db/schema";
 import { dateRange, formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lms";
@@ -22,10 +25,37 @@ export default async function MyClassesPage() {
         .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime))
         .limit(1)
     : [];
+  // The week ahead, as a timetable: today and the next six days.
+  const weekEnd = new Date(Date.parse(`${todaySgt()}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+  const week = current.length
+    ? await db
+        .select()
+        .from(classSessions)
+        .where(
+          and(
+            inArray(classSessions.classId, current.map((c) => c.id)),
+            gte(classSessions.sessionDate, todaySgt()),
+            lte(classSessions.sessionDate, weekEnd),
+          ),
+        )
+        .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime))
+    : [];
   const nextClass = nextSession ? current.find((c) => c.id === nextSession.classId) : null;
   const viewLabel = user.activeRole ? ROLE_LABELS[user.activeRole] : "";
   const enrolment = user.activeRole === "student" ? await studentEnrolmentSteps(Number(user.id)) : null;
-  const firstName = user.name.split(/\s+/)[0];
+  // The student's module timeline for each current class (certificates earned so far are issued on the way).
+  const timelines =
+    user.activeRole === "student"
+      ? await Promise.all(
+          current.map(async (c) => {
+            await issueEarnedCertificates(c.id, user.id);
+            return { id: c.id, title: c.title ?? c.courseTitle, progress: await classProgress(c.id, c.courseId, user.id) };
+          }),
+        )
+      : [];
+  // Greet by title and first name ("Dr. Alfred"), never by the title alone.
+  const parts = user.name.trim().split(/\s+/);
+  const firstName = /^(dr|mr|mrs|ms|mdm|prof)\.?$/i.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
 
   return (
     <div className="grid gap-5">
@@ -72,6 +102,44 @@ export default async function MyClassesPage() {
           <ProcessSteps label="Your enrolment steps" steps={enrolment.steps} />
         </section>
       )}
+
+      {current.length > 0 && (
+        <section className="portal-panel overflow-hidden" aria-labelledby="this-week">
+          <div className="px-5 py-3 border-b border-(--color-border) flex items-center justify-between">
+            <h2 id="this-week" className="font-display text-lg font-semibold">This week</h2>
+            <Link href="/lms/calendar" className="portal-link text-sm">Open calendar</Link>
+          </div>
+          {week.length === 0 ? (
+            <p className="px-5 py-5 text-(--color-muted)">No live sessions in the next 7 days.</p>
+          ) : (
+            <ul className="divide-y divide-(--color-border)">
+              {week.map((s) => {
+                const c = current.find((x) => x.id === s.classId);
+                return (
+                  <li key={s.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-semibold">
+                        {s.sessionDate === todaySgt() ? "Today" : new Date(`${s.sessionDate}T00:00:00Z`).toLocaleDateString("en-SG", { weekday: "long", timeZone: "UTC" })}
+                        , {formatDate(s.sessionDate)}
+                        {s.startTime ? ` · ${s.startTime}–${s.endTime ?? ""} SGT` : ""}
+                      </div>
+                      <div className="text-sm text-(--color-muted) truncate">{s.title ? `${s.title} · ` : ""}{c?.title ?? c?.courseTitle}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      {c?.meetingUrl && <a href={c.meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-sm">Join live class</a>}
+                      <Link href={`/lms/classes/${s.classId}`} className="portal-btn-ghost">Open class</Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {timelines.map((t) => (
+        <ModuleTimeline key={t.id} title={t.title} href={`/lms/classes/${t.id}`} progress={t.progress} student today={todaySgt()} />
+      ))}
 
       <ClassTable title="Current classes" rows={current} empty="No current classes." />
       {past.length > 0 && <ClassTable title="Past classes" rows={past} empty="" />}

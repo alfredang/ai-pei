@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { classes, courses, invoices } from "@/db/schema";
 import { formatDate, formatMoney, requirePortalUser } from "@/lib/lms";
 
-export const metadata = { title: "Billing History" };
+export const metadata = { title: "Payment History" };
 
 const STATUS: Record<string, { cls: string; label: string }> = {
   paid: { cls: "status-ok", label: "● Paid" },
@@ -27,7 +27,7 @@ export default async function BillingPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Billing History</h1>
+        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Payment History</h1>
         <p className="text-(--color-muted)">
           Your invoices and payments. For billing questions, write to the academy and quote the invoice number.
         </p>

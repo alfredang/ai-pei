@@ -27,6 +27,14 @@ import {
   HiUserGroup,
   HiDocumentCheck,
   HiFingerPrint,
+  HiChevronDown,
+  HiBanknotes,
+  HiTrophy,
+  HiClock,
+  HiPresentationChartBar,
+  HiUserCircle,
+  HiArrowTopRightOnSquare,
+  HiDocumentDuplicate,
 } from "react-icons/hi2";
 
 const ICONS = {
@@ -50,21 +58,46 @@ const ICONS = {
   attendance: HiFingerPrint,
   grading: HiPencilSquare,
   boards: HiUserGroup,
+  academic: HiAcademicCap,
+  examboard: HiClipboardDocumentCheck,
   minutes: HiDocumentCheck,
+  billing: HiBanknotes,
+  certificates: HiTrophy,
+  contract: HiDocumentDuplicate,
+  timer: HiClock,
+  whiteboard: HiPresentationChartBar,
+  profile: HiUserCircle,
 } as const;
 type IconKey = keyof typeof ICONS;
 
-export type NavItem = { group: string; href: string; label: string; icon: IconKey };
+export type NavItem = { group: string; href: string; label: string; icon: IconKey; external?: boolean };
 
-/** The staff menu, under the top bar. Collapses to an icon rail. */
-export function SidebarShell({ items, version }: { items: NavItem[]; version: string }) {
+/** Home links match exactly; "/lms" also covers its class pages. */
+function matches(href: string, pathname: string): boolean {
+  if (href === "/admin") return pathname === "/admin";
+  if (href === "/lms") return pathname === "/lms" || pathname.startsWith("/lms/classes");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * The role menu of /admin and /lms, under the top bar. The whole bar collapses
+ * to an icon rail and expands again; each group opens and closes on its heading.
+ */
+export function SidebarShell({ items, version, label = "Staff menu" }: { items: NavItem[]; version: string; label?: string }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState(false);
+  const [closed, setClosed] = useState<string[]>([]);
 
   useEffect(() => {
     const stored = typeof window !== "undefined" ? localStorage.getItem("admin-sidebar-collapsed") : null;
     if (stored === "1") setCollapsed(true);
+    try {
+      const g = JSON.parse(localStorage.getItem("bo-sidebar-closed") ?? "[]");
+      if (Array.isArray(g)) setClosed(g.filter((x) => typeof x === "string"));
+    } catch {
+      // ignore
+    }
     setHydrated(true);
   }, []);
 
@@ -80,9 +113,21 @@ export function SidebarShell({ items, version }: { items: NavItem[]; version: st
     });
   }
 
+  function toggleGroup(name: string) {
+    setClosed((c) => {
+      const next = c.includes(name) ? c.filter((x) => x !== name) : [...c, name];
+      try {
+        localStorage.setItem("bo-sidebar-closed", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
+
   // The longest matching link is the current one (Board Minutes, not Company Settings).
   const activeHref = items
-    .filter(({ href }) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`)))
+    .filter(({ href, external }) => !external && matches(href, pathname))
     .sort((a, z) => z.href.length - a.href.length)[0]?.href;
   const groups = items.reduce<{ name: string; items: NavItem[] }[]>((acc, it) => {
     const last = acc[acc.length - 1];
@@ -111,29 +156,45 @@ export function SidebarShell({ items, version }: { items: NavItem[]; version: st
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-4" aria-label="Staff menu">
-        {groups.map((g) => (
-          <div key={g.name || "top"} className="space-y-0.5">
-            {g.name && !collapsed && <p className="bo-nav-group">{g.name}</p>}
-            {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
-            {g.items.map(({ href, label, icon }) => {
-              const Icon = ICONS[icon];
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  title={collapsed ? label : undefined}
-                  aria-current={href === activeHref ? "page" : undefined}
-                  className={`bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden />
-                  {!collapsed && <span className="truncate">{label}</span>}
-                  {collapsed && <span className="sr-only">{label}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+      <nav className="flex-1 overflow-y-auto p-3 space-y-4" aria-label={label}>
+        {groups.map((g) => {
+          // A group stays open while it holds the current page, and always on the icon rail.
+          const open = collapsed || !closed.includes(g.name) || g.items.some((it) => it.href === activeHref);
+          return (
+            <div key={g.name || "top"} className="space-y-0.5">
+              {g.name && !collapsed && (
+                <button type="button" className="bo-nav-group" aria-expanded={open} onClick={() => toggleGroup(g.name)}>
+                  <span>{g.name}</span>
+                  <HiChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden />
+                </button>
+              )}
+              {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
+              {open &&
+                g.items.map(({ href, label: text, icon, external }) => {
+                  const Icon = ICONS[icon];
+                  const inner = (
+                    <>
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                      {!collapsed && <span className="truncate">{text}</span>}
+                      {!collapsed && external && <HiArrowTopRightOnSquare className="w-3.5 h-3.5 shrink-0 ml-auto opacity-60" aria-hidden />}
+                      {collapsed && <span className="sr-only">{text}</span>}
+                      {external && <span className="sr-only"> (opens in a new tab)</span>}
+                    </>
+                  );
+                  const cls = `bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`;
+                  return external ? (
+                    <a key={href} href={href} target="_blank" rel="noopener noreferrer" title={collapsed ? text : undefined} className={cls}>
+                      {inner}
+                    </a>
+                  ) : (
+                    <Link key={href} href={href} title={collapsed ? text : undefined} aria-current={href === activeHref ? "page" : undefined} className={cls}>
+                      {inner}
+                    </Link>
+                  );
+                })}
+            </div>
+          );
+        })}
       </nav>
       {!collapsed && <p className="bo-version border-t border-(--color-border) px-4 py-2">version {version}</p>}
     </aside>

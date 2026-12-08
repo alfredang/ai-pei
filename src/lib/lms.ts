@@ -41,6 +41,7 @@ export async function listMyClasses(user: CurrentUser) {
       mode: classes.mode,
       meetingUrl: classes.meetingUrl,
       status: classes.status,
+      courseId: classes.courseId,
       courseTitle: courses.title,
       courseSlug: courses.slug,
     })

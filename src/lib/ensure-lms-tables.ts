@@ -350,6 +350,10 @@ export async function ensureLmsTables(): Promise<string[]> {
   // ── attendance signatures: who signed, as signed ───────────────────────
   await db.execute(sql`ALTER TABLE attendance_signatures ADD COLUMN IF NOT EXISTS signer_name varchar(255)`);
   await db.execute(
+    sql`ALTER TABLE class_sessions ADD COLUMN IF NOT EXISTS lesson_id integer REFERENCES course_lessons(id) ON DELETE SET NULL`,
+  );
+  await db.execute(sql`ALTER TABLE exams ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
+  await db.execute(
     sql`ALTER TABLE attendance_signatures ADD COLUMN IF NOT EXISTS captured_by_id integer REFERENCES users(id) ON DELETE SET NULL`,
   );
 

@@ -2,9 +2,11 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/admin-role";
 
 // Company Settings: the Principal edits their own details and the board
-// members and minutes (the first three tabs); every other tab is for Admins only.
+// boards, their members and minutes (the first five tabs); every other tab is for Admins only.
 const tabs = [
   { href: "/admin/company", label: "Principal" },
+  { href: "/admin/company/academic-board", label: "Academic Board" },
+  { href: "/admin/company/examination-board", label: "Examination Board" },
   { href: "/admin/company/boards", label: "Board Members" },
   { href: "/admin/company/minutes", label: "Board Minutes" },
   { href: "/admin/company/integrations", label: "Integrations" },
@@ -15,7 +17,7 @@ const tabs = [
 
 export default async function CompanyLayout({ children }: { children: React.ReactNode }) {
   const session = await requireStaff(["admin", "principal"]);
-  const shown = session.roles.includes("admin") ? tabs : tabs.slice(0, 3);
+  const shown = session.roles.includes("admin") ? tabs : tabs.slice(0, 5);
   return (
     <div>
       <div className="mb-8 print:hidden">

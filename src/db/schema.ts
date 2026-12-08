@@ -268,6 +268,8 @@ export const classSessions = pgTable(
     startTime: varchar("start_time", { length: 5 }), // HH:MM SGT
     endTime: varchar("end_time", { length: 5 }),
     title: varchar("title", { length: 255 }),
+    // The course lesson this session delivers (set by "Generate timetable"): ties the session to its module.
+    lessonId: integer("lesson_id").references(() => courseLessons.id, { onDelete: "set null" }),
   },
   (t) => [index("class_sessions_class_idx").on(t.classId)],
 );
@@ -321,6 +323,8 @@ export const exams = pgTable(
     instructions: text("instructions"),
     durationMinutes: integer("duration_minutes"),
     passMark: integer("pass_mark").notNull().default(50), // percent of total marks
+    // The module this exam assesses; null = the whole course (counts towards the final certificate).
+    moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
     status: varchar("status", { length: 16 }).notNull().default("draft"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

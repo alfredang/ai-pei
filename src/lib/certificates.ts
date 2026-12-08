@@ -7,6 +7,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { certificates, classes, courseModules, courses, settings, users } from "@/db/schema";
 import { classRoster } from "@/lib/lms";
+import { classProgress } from "@/lib/progress";
 
 export const FINAL = 0;
 
@@ -60,6 +61,38 @@ export async function generateCertificates(classId: number, issuedById: number |
         .returning({ id: certificates.id });
       created += rows.length;
     }
+  }
+  return created;
+}
+
+/**
+ * Issue what one student has earned so far, so certificates arrive module by
+ * module over a course that runs for months:
+ * - a module certificate once the module's sessions are over and the student is
+ *   Competent in every exam of that module set for the class;
+ * - the final certificate once every module certificate is held and the student
+ *   is Competent in the exams of the whole course.
+ * Safe to call on every page view (existing certificates are kept).
+ */
+export async function issueEarnedCertificates(classId: number, userId: number): Promise<number> {
+  const plan = await classAwards(classId);
+  if (!plan) return 0;
+  if (!(await eligibleStudents(classId)).includes(userId)) return 0;
+  const [cls] = await db.select({ courseId: classes.courseId }).from(classes).where(eq(classes.id, classId)).limit(1);
+  const p = await classProgress(classId, cls.courseId, userId);
+  const taught = p.modules.filter((m) => m.id !== FINAL && m.total > 0);
+  const earned = taught.filter((m) => m.state === "done" && m.competent);
+  const due = earned.filter((m) => !m.certificateId).map((m) => m.id);
+  const everyModule = taught.length > 0 && earned.length === taught.length && p.modules.every((m) => m.id !== FINAL || m.state === "done");
+  if (everyModule && p.finalExams.every((e) => e.result === "C") && !p.finalCertificateId) due.push(FINAL);
+  let created = 0;
+  for (const a of plan.awards.filter((x) => due.includes(x.moduleId))) {
+    const rows = await db
+      .insert(certificates)
+      .values({ classId, userId, moduleId: a.moduleId, title: a.title, certNo: a.certNo(userId), issuedById: null })
+      .onConflictDoNothing()
+      .returning({ id: certificates.id });
+    created += rows.length;
   }
   return created;
 }

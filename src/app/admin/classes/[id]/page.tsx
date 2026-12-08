@@ -145,7 +145,7 @@ export default async function ClassAdminPage({
     const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
     if (n > 0) redirect(`${self}?err=sessions`);
     const lessons = await db
-      .select({ title: courseLessons.title, module: courseModules.title })
+      .select({ id: courseLessons.id, title: courseLessons.title, module: courseModules.title })
       .from(courseLessons)
       .leftJoin(courseModules, eq(courseModules.id, courseLessons.moduleId))
       .where(eq(courseLessons.courseId, c.courseId))
@@ -157,7 +157,7 @@ export default async function ClassAdminPage({
       while (!days.includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
       const sessionDate = d.toISOString().slice(0, 10);
       d.setUTCDate(d.getUTCDate() + 1);
-      return { classId, sessionDate, startTime, endTime, title: `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`.slice(0, 255) };
+      return { classId, sessionDate, startTime, endTime, lessonId: l.id, title: `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`.slice(0, 255) };
     });
     await db.insert(classSessions).values(rows);
     const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

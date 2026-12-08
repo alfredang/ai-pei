@@ -6,6 +6,7 @@ import { formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lm
 import { calendarFeedPath } from "@/lib/class-links";
 import { requestOrigin } from "@/lib/request-origin";
 import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
+import { classProgress } from "@/lib/progress";
 
 export const metadata = { title: "My Calendar" };
 
@@ -46,6 +47,16 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         )
         .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime))
     : [];
+  // Which module each session belongs to, and the modules that run in this month.
+  const progress = new Map(
+    await Promise.all(myClasses.map(async (c) => [c.id, await classProgress(c.id, c.courseId, user.activeRole === "student" ? user.id : null)] as const)),
+  );
+  const moduleNo = (s: { id: number; classId: number }) => progress.get(s.classId)?.moduleOfSession.get(s.id) ?? 0;
+  const monthModules = myClasses.flatMap((c) =>
+    (progress.get(c.id)?.modules ?? [])
+      .filter((m) => m.start && m.end && m.start <= last && m.end >= first)
+      .map((m) => ({ classId: c.id, classTitle: c.title ?? c.courseTitle, ...m })),
+  );
   const byDay = new Map<string, typeof sessions>();
   for (const s of sessions) byDay.set(s.sessionDate, [...(byDay.get(s.sessionDate) ?? []), s]);
 
@@ -66,7 +77,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">My Calendar</h1>
-          <p className="text-(--color-muted)">Live sessions of your classes, in Singapore time (SGT).</p>
+          <p className="text-(--color-muted)">Live sessions of your classes by module, in Singapore time (SGT).</p>
         </div>
         <nav className="flex items-center gap-2" aria-label="Month">
           <Link href={`/lms/calendar?m=${shiftMonth(month, -1)}`} className="portal-btn-ghost" aria-label="Previous month">‹</Link>
@@ -90,6 +101,24 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
+      {monthModules.length > 0 && (
+        <section className="portal-panel p-4" aria-label="Modules this month">
+          <h2 className="font-display font-semibold">Modules this month</h2>
+          <ul className="mt-2 grid gap-1.5 text-sm">
+            {monthModules.map((m) => (
+              <li key={`${m.classId}-${m.id}`} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="module-tag" data-m={m.id === 0 ? 0 : ((m.no - 1) % 5) + 1}>M{m.no}</span>
+                <Link href={`/lms/classes/${m.classId}`} className="font-semibold hover:text-(--color-cyan)">{m.title}</Link>
+                <span className="text-(--color-muted)">
+                  {formatDate(m.start)} to {formatDate(m.end)} · {m.held} of {m.total} sessions held
+                  {m.state === "done" ? " · completed" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Month grid (tablet and up) */}
       <div className="portal-panel overflow-hidden hidden md:block">
         <div className="grid grid-cols-7 border-b border-(--color-border) text-xs font-semibold text-(--color-muted)">
@@ -109,7 +138,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                       return (
                         <li key={s.id}>
                           <Link href={`/lms/classes/${s.classId}`} className="block rounded px-1.5 py-1 text-xs leading-snug bg-(--color-cyan)/10 hover:bg-(--color-cyan)/20" title={c?.title ?? c?.courseTitle ?? ""}>
-                            <span className="font-semibold">{s.startTime ?? ""}</span> <span className="line-clamp-2">{c?.title ?? c?.courseTitle}</span>
+                            {moduleNo(s) > 0 && <span className="module-tag mr-1" data-m={((moduleNo(s) - 1) % 5) + 1}>M{moduleNo(s)}</span>}
+                            <span className="font-semibold">{s.startTime ?? ""}</span> <span className="line-clamp-2">{s.title ?? c?.title ?? c?.courseTitle}</span>
                           </Link>
                         </li>
                       );
@@ -134,7 +164,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <li key={s.id} className="p-4">
                   <div className="font-semibold">{formatDate(s.sessionDate)}{s.startTime ? `, ${s.startTime}–${s.endTime ?? ""} SGT` : ""}</div>
                   <Link href={`/lms/classes/${s.classId}`} className="portal-link">{c?.title ?? c?.courseTitle}</Link>
-                  {s.title && <div className="text-sm text-(--color-muted)">{s.title}</div>}
+                  {s.title && (
+                    <div className="text-sm text-(--color-muted)">
+                      {moduleNo(s) > 0 && <span className="module-tag mr-1" data-m={((moduleNo(s) - 1) % 5) + 1}>M{moduleNo(s)}</span>}
+                      {s.title}
+                    </div>
+                  )}
                 </li>
               );
             })}

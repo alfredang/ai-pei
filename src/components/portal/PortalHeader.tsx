@@ -109,7 +109,12 @@ export function PortalHeader({
       {open && (
         <nav className="xl:hidden border-t border-(--color-border) px-3 sm:px-4 py-2 grid" aria-label="Main (mobile)">
           <div className="grid md:hidden">{mobileNav.map((n) => link(n, () => setOpen(false)))}</div>
-          {nav.map((n) => link(n, () => setOpen(false)))}
+          {/* On a phone the full menu is already listed above: skip its repeats. */}
+          {nav.map((n) => (
+            <div key={n.href} className={mobileNav.some((m) => m.href === n.href) ? "hidden md:grid" : "grid"}>
+              {link(n, () => setOpen(false))}
+            </div>
+          ))}
         </nav>
       )}
     </header>

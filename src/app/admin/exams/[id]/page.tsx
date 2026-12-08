@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { courses, examQuestions, examSubmissions, exams } from "@/db/schema";
+import { courseModules, courses, examQuestions, examSubmissions, exams } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { plural } from "@/lib/lms";
@@ -51,6 +51,11 @@ export default async function ExamEditPage({
   const { e } = row;
   const questions = await db.select().from(examQuestions).where(eq(examQuestions.examId, examId)).orderBy(asc(examQuestions.sortOrder), asc(examQuestions.id));
   const total = questions.reduce((n, q) => n + q.marks, 0);
+  const modules = await db
+    .select({ id: courseModules.id, title: courseModules.title })
+    .from(courseModules)
+    .where(eq(courseModules.courseId, e.courseId))
+    .orderBy(asc(courseModules.sortOrder), asc(courseModules.id));
   const self = `/admin/exams/${examId}`;
   const editing = questions.find((q) => String(q.id) === sp.edit);
 
@@ -64,6 +69,7 @@ export default async function ExamEditPage({
         instructions: String(formData.get("instructions") ?? "").trim().slice(0, 5000) || null,
         durationMinutes: Number(formData.get("durationMinutes")) || null,
         passMark: Math.min(100, Math.max(1, Number(formData.get("passMark")) || 50)),
+        moduleId: modules.some((m) => m.id === Number(formData.get("moduleId"))) ? Number(formData.get("moduleId")) : null,
         updatedAt: new Date(),
       })
       .where(eq(exams.id, examId));
@@ -214,6 +220,16 @@ export default async function ExamEditPage({
                 <label htmlFor="passMark" className="admin-label">Pass mark (%)</label>
                 <input id="passMark" name="passMark" type="number" min={1} max={100} defaultValue={e.passMark} className="admin-input" />
               </div>
+            </div>
+            <div>
+              <label htmlFor="moduleId" className="admin-label">Assesses</label>
+              <select id="moduleId" name="moduleId" defaultValue={e.moduleId ?? ""} className="admin-input">
+                <option value="">The whole course (final certificate)</option>
+                {modules.map((m) => (
+                  <option key={m.id} value={m.id}>{m.title}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-sm text-(--color-muted)">A student earns the module certificate once the module has ended and they are Competent in its exams.</p>
             </div>
             <button className="admin-btn">Save settings</button>
           </form>

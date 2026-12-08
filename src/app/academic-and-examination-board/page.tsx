@@ -6,7 +6,7 @@ import { HiAcademicCap, HiClipboardDocumentCheck } from "react-icons/hi2";
 import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { getBoardMembers } from "@/lib/boards";
+import { BOARDS, getBoardMembers } from "@/lib/boards";
 import { htmlPath } from "@/lib/html-url";
 
 export const revalidate = 300;
@@ -35,33 +35,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/opengraph-image"] },
 };
 
-// The duties are those set out in each member's appointment letter.
-const BOARDS = [
-  {
-    icon: HiAcademicCap,
-    name: "Academic Board",
-    lead: "Develops, implements and reviews the policies and procedures that keep academic quality high across every programme.",
-    duties: [
-      "Develops and reviews academic policies and procedures",
-      "Sees that academic standards are implemented and followed",
-      "Monitors and improves the quality and relevance of the curriculum",
-      "Approves new courses and programmes",
-      "Reviews and approves admission criteria and graduation requirements",
-    ],
-  },
-  {
-    icon: HiClipboardDocumentCheck,
-    name: "Examination Board",
-    lead: "Develops and implements the processes for the conduct of examinations and assessments.",
-    duties: [
-      "Develops and reviews examination and assessment policies and procedures",
-      "Sees that examinations and assessments are fair, transparent and equitable",
-      "Oversees the moderation of assessment papers for consistency and validity",
-      "Hears and resolves appeals on examinations and assessments, promptly and objectively",
-      "For externally developed courses, sees that assessments follow the course owner's procedures",
-    ],
-  },
-];
+const BOARD_ICONS = { academic: HiAcademicCap, examination: HiClipboardDocumentCheck };
 
 function initials(name: string) {
   return name
@@ -181,10 +155,12 @@ export default async function BoardPage() {
               What the boards do
             </h2>
             <div className="grid gap-6 md:grid-cols-2">
-              {BOARDS.map((b) => (
+              {BOARDS.map((b) => {
+                const Icon = BOARD_ICONS[b.key];
+                return (
                 <article key={b.name} className="glass rounded-2xl p-6">
                   <div className="flex items-center gap-3 mb-3">
-                    <b.icon className="w-7 h-7 text-(--color-cyan)" aria-hidden />
+                    <Icon className="w-7 h-7 text-(--color-cyan)" aria-hidden />
                     <h3 className="font-display text-xl font-bold">{b.name}</h3>
                   </div>
                   <p className="text-(--color-muted) mb-4">{b.lead}</p>
@@ -193,8 +169,15 @@ export default async function BoardPage() {
                       <li key={d}>{d}</li>
                     ))}
                   </ul>
+                  <p className="mt-4 text-sm">
+                    <span className="font-semibold">Members: </span>
+                    <span className="text-(--color-muted)">
+                      {members.filter((m) => m.boards.includes(b.key)).map((m) => m.name).join(", ")}
+                    </span>
+                  </p>
                 </article>
-              ))}
+                );
+              })}
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={htmlPath("/courses")} className="btn-primary">

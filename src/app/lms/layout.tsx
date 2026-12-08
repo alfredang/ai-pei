@@ -4,8 +4,9 @@ import { getSiteBrand } from "@/lib/site-settings";
 import { requirePortalUser } from "@/lib/lms";
 import { isStaff } from "@/lib/roles";
 import { PortalHeader } from "@/components/portal/PortalHeader";
-import { portalNav } from "@/lib/portal-nav";
-import { BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
+import { portalNav, portalQuickLinks } from "@/lib/portal-nav";
+import { APP_VERSION, BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
+import { SidebarShell } from "@/app/admin/_components/SidebarShell";
 import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
   const path = (await headers()).get("x-pathname");
   const next = path && path.startsWith("/lms") ? path : "/lms";
   const [user, brand] = await Promise.all([requirePortalUser(next), getSiteBrand()]);
+  const items = portalNav(user.activeRole);
   const theme = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <div
@@ -33,7 +35,11 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
       <PortalHeader
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
         homeHref="/lms"
-        nav={[...portalNav(user.activeRole), ...(isStaff(user.roles) ? [{ href: "/admin", label: "Staff portal" }] : [])]}
+        nav={[
+          ...portalQuickLinks(user.activeRole).map(({ href, label, external }) => ({ href, label, external })),
+          ...(isStaff(user.roles) ? [{ href: "/admin", label: "Staff portal" }] : []),
+        ]}
+        mobileNav={items.map(({ href, label, external }) => ({ href, label, external }))}
         name={user.name}
         photoUrl={user.photoUrl}
         roles={user.roles}
@@ -42,8 +48,13 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         profileHref="/lms/profile"
         loginHref="/learnerlogin"
       />
-      <main className="portal-shell py-6 flex-1">{children}</main>
-      <BackOfficeFooter company={brand.shortName} showVersion />
+      <div className="flex flex-1 min-w-0">
+        <SidebarShell items={items} version={APP_VERSION} label="LMS menu" />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <main className="portal-shell py-6 flex-1">{children}</main>
+          <BackOfficeFooter company={brand.shortName} />
+        </div>
+      </div>
     </div>
   );
 }

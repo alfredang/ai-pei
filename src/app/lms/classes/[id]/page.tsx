@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
+import { classProgress } from "@/lib/progress";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -333,6 +335,14 @@ export default async function ClassPage({
         ))}
       </nav>
 
+      {tab === "overview" && (
+        <ModuleTimeline
+          title="Module progress"
+          progress={await classProgress(classId, course.id, teaching ? null : user.id)}
+          student={!teaching}
+          today={todaySgt()}
+        />
+      )}
       {tab === "overview" && (
         <Overview cls={cls} courseTitle={course.title} courseSummary={course.summary ?? course.overview} teaching={teaching} saveMeetingUrl={saveMeetingUrl} saveWhatsappUrl={saveWhatsappUrl} base={base} error={sp.err} />
       )}

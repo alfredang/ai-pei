@@ -23,6 +23,8 @@ const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "Course Management", href: "/admin/exams", label: "Exams", icon: "exams", roles: ["admin", "principal", "developer"] },
   { group: "Course Management", href: "/admin/media", label: "Media", icon: "media", roles: ["developer"] },
 
+  { group: "Academic Governance", href: "/admin/company/academic-board", label: "Academic Board", icon: "academic", roles: ["admin", "principal"] },
+  { group: "Academic Governance", href: "/admin/company/examination-board", label: "Examination Board", icon: "examboard", roles: ["admin", "principal"] },
   { group: "Academic Governance", href: "/admin/company/boards", label: "Board Members", icon: "boards", roles: ["admin", "principal"] },
   { group: "Academic Governance", href: "/admin/company/minutes", label: "Board Minutes", icon: "minutes", roles: ["admin", "principal"] },
 
