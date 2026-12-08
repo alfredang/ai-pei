@@ -1,4 +1,16 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+  HiOutlineAcademicCap,
+  HiOutlineBellAlert,
+  HiOutlineBookOpen,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineClipboardDocumentCheck,
+  HiOutlineDocumentText,
+  HiOutlinePencilSquare,
+  HiOutlineUsers,
+  HiOutlineVideoCamera,
+} from "react-icons/hi2";
 import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
 import { classProgress } from "@/lib/progress";
 import { notFound, redirect } from "next/navigation";
@@ -18,6 +30,7 @@ import {
   courseLessons,
   courseMaterials,
   courseModules,
+  courses,
   examSubmissions,
   exams,
   users,
@@ -336,15 +349,24 @@ export default async function ClassPage({
       </nav>
 
       {tab === "overview" && (
-        <ModuleTimeline
-          title="Module progress"
-          progress={await classProgress(classId, course.id, teaching ? null : user.id)}
-          student={!teaching}
-          today={todaySgt()}
+        <Overview
+          cls={cls}
+          course={course}
+          view={view}
+          teaching={teaching}
+          timeline={
+            <ModuleTimeline
+              title="Module progress"
+              progress={await classProgress(classId, course.id, teaching ? null : user.id)}
+              student={!teaching}
+              today={todaySgt()}
+            />
+          }
+          saveMeetingUrl={saveMeetingUrl}
+          saveWhatsappUrl={saveWhatsappUrl}
+          base={base}
+          error={sp.err}
         />
-      )}
-      {tab === "overview" && (
-        <Overview cls={cls} courseTitle={course.title} courseSummary={course.summary ?? course.overview} teaching={teaching} saveMeetingUrl={saveMeetingUrl} saveWhatsappUrl={saveWhatsappUrl} base={base} error={sp.err} />
       )}
       {tab === "announcements" && (
         <Announcements classId={classId} teaching={teaching} post={postAnnouncement} remove={deleteAnnouncement} />
@@ -381,18 +403,20 @@ export default async function ClassPage({
 
 async function Overview({
   cls,
-  courseTitle,
-  courseSummary,
+  course,
+  view,
   teaching,
+  timeline,
   saveMeetingUrl,
   saveWhatsappUrl,
   base,
   error,
 }: {
   cls: typeof classes.$inferSelect;
-  courseTitle: string;
-  courseSummary: string | null;
+  course: typeof courses.$inferSelect;
+  view: string;
   teaching: boolean;
+  timeline: ReactNode;
   saveMeetingUrl: (f: FormData) => Promise<void>;
   saveWhatsappUrl: (f: FormData) => Promise<void>;
   base: string;
@@ -400,78 +424,206 @@ async function Overview({
 }) {
   const classId = cls.id;
   const { meetingUrl, whatsappUrl } = cls;
-  const [upcoming, teachers, [latest], lessonCount, origin] = await Promise.all([
+  const [sessions, teachers, [latest], [modules], [lessons], [feedback], origin] = await Promise.all([
     db
       .select()
       .from(classSessions)
-      .where(and(eq(classSessions.classId, classId), gte(classSessions.sessionDate, todaySgt())))
-      .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime))
-      .limit(5),
+      .where(eq(classSessions.classId, classId))
+      .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime)),
     db
       .select({ name: users.name })
       .from(classMembers)
       .innerJoin(users, eq(users.id, classMembers.userId))
       .where(and(eq(classMembers.classId, classId), eq(classMembers.role, "teacher"), eq(classMembers.status, "enrolled"))),
     db.select().from(announcements).where(eq(announcements.classId, classId)).orderBy(desc(announcements.createdAt)).limit(1),
+    db.select({ n: sql<number>`count(*)::int` }).from(courseModules).where(eq(courseModules.courseId, cls.courseId)),
     db.select({ n: sql<number>`count(*)::int` }).from(courseLessons).where(eq(courseLessons.courseId, cls.courseId)),
+    db.select({ n: sql<number>`count(*)::int` }).from(classFeedback).where(eq(classFeedback.classId, classId)),
     requestOrigin(),
   ]);
-  const calendarOpts = { classTitle: cls.title ?? courseTitle, runCode: cls.runCode, meetingUrl, classUrl: `${origin}${base}` };
+  const today = todaySgt();
+  const upcoming = sessions.filter((s) => s.sessionDate >= today).slice(0, 5);
+  const openNow = sessions.find((s) => checkInWindow(s));
+  const nextSession = sessions.find((s) => s.sessionDate >= today);
+  // Contact hours from the timetable (start to end of every live session).
+  const toMin = (t: string | null) => (t && /^\d{2}:\d{2}$/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null);
+  const minutes = sessions.reduce((sum, s) => {
+    const a = toMin(s.startTime);
+    const b = toMin(s.endTime);
+    return a !== null && b !== null && b > a ? sum + (b - a) : sum;
+  }, 0);
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  const live = cls.status !== "completed" && cls.status !== "cancelled";
+  const calendarOpts = { classTitle: cls.title ?? course.title, runCode: cls.runCode, meetingUrl, classUrl: `${origin}${base}` };
+  const quickLinks = [
+    { tab: "attendance", label: "E-Attendance", Icon: HiOutlineClipboardDocumentCheck },
+    { tab: "announcements", label: "Announcements", Icon: HiOutlineBellAlert },
+    { tab: "materials", label: "Courseware", Icon: HiOutlineDocumentText },
+    { tab: "lessons", label: "Lessons", Icon: HiOutlineBookOpen },
+    { tab: "exams", label: "Exams", Icon: HiOutlinePencilSquare },
+    { tab: "feedback", label: "Course Feedback", Icon: HiOutlineChatBubbleLeftRight },
+    { tab: "certificate", label: teaching ? "Certificates" : "Certificate", Icon: HiOutlineAcademicCap },
+    ...(teaching ? [{ tab: "students", label: "Students", Icon: HiOutlineUsers }] : []),
+  ];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-      <section className="portal-panel p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">Upcoming sessions</h2>
-          <Link href="/lms/calendar" className="portal-link text-sm">Calendar and Google Calendar sync</Link>
-        </div>
-        {upcoming.length === 0 ? (
-          <p className="mt-2 text-(--color-muted)">No upcoming sessions are scheduled yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-(--color-border)">
-            {upcoming.map((s) => (
-              <li key={s.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">{formatDate(s.sessionDate)}</span>
-                <span className="text-(--color-muted) flex-1 min-w-[10rem]">
-                  {s.startTime ? `${s.startTime}–${s.endTime ?? ""} SGT` : "Time to be confirmed"}
-                  {s.title ? ` · ${s.title}` : ""}
-                </span>
-                <a href={googleCalendarUrl(s, calendarOpts)} target="_blank" rel="noopener noreferrer" className="portal-link text-sm">
-                  Add to Google Calendar
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {courseSummary && (
-          <>
-            <h2 className="mt-5 font-display text-lg font-semibold">About this course</h2>
-            <p className="mt-2 text-(--color-muted) whitespace-pre-line">{courseSummary}</p>
-          </>
-        )}
-      </section>
-      <section className="grid gap-4 content-start">
-        <div className="portal-panel p-5">
-          <h2 className="font-display text-lg font-semibold">Your class</h2>
-          <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-y-1.5 text-sm">
-            <dt className="text-(--color-muted)">{teachers.length > 1 ? "Teachers" : "Teacher"}</dt>
-            <dd>{teachers.map((t) => t.name).join(", ") || "To be assigned"}</dd>
+    <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr] items-start">
+      <aside className="grid gap-4">
+        <section className="portal-panel p-5" aria-labelledby="course-details">
+          <h2 id="course-details" className="font-display text-lg font-semibold">Course details</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/course-cover/${encodeURIComponent(course.slug)}?style=midnight`}
+            alt=""
+            width={1200}
+            height={630}
+            className="mt-3 w-full h-auto rounded-lg border border-(--color-border)"
+          />
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-(--color-muted)">Course</dt>
+            <dd className="text-right font-semibold">{course.title}</dd>
+            {course.courseCode && (
+              <>
+                <dt className="text-(--color-muted)">Course code</dt>
+                <dd className="text-right font-mono font-semibold">{course.courseCode}</dd>
+              </>
+            )}
+            <dt className="text-(--color-muted)">Modules</dt>
+            <dd className="text-right font-semibold">{modules?.n ?? 0}</dd>
             <dt className="text-(--color-muted)">Lessons</dt>
-            <dd><Link href={`${base}?tab=lessons`} className="portal-link">{plural(lessonCount[0]?.n ?? 0, "lesson")}</Link></dd>
+            <dd className="text-right font-semibold">{lessons?.n ?? 0}</dd>
           </dl>
-        </div>
+          <dl className="mt-4 pt-4 border-t border-(--color-border) grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="font-semibold">Live sessions</dt>
+            <dd className="text-right font-semibold">{sessions.length || "To be scheduled"}</dd>
+            <dt className="text-(--color-muted)">Contact hours</dt>
+            <dd className="text-right font-semibold">{hours ? `${hours} hrs` : "To be confirmed"}</dd>
+            {course.assessment && (
+              <>
+                <dt className="text-(--color-muted)">Assessment</dt>
+                <dd className="text-right font-semibold">{course.assessment}</dd>
+              </>
+            )}
+          </dl>
+        </section>
 
-        <div className="portal-panel p-5 grid gap-3">
-          <h2 className="font-display text-lg font-semibold">Virtual class link</h2>
-          {meetingUrl ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join live class</a>
-              <CopyLinkButton value={meetingUrl} />
+        <section className="portal-panel p-5" aria-labelledby="class-details">
+          <h2 id="class-details" className="font-display text-lg font-semibold">Class details</h2>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm items-center">
+            <dt className="text-(--color-muted)">Course Run ID</dt>
+            <dd className="text-right font-mono font-semibold">{cls.runCode}</dd>
+            <dt className="text-(--color-muted)">Class start date</dt>
+            <dd className="text-right font-semibold">{cls.startDate ? formatDate(cls.startDate) : "To be confirmed"}</dd>
+            <dt className="text-(--color-muted)">Class end date</dt>
+            <dd className="text-right font-semibold">{cls.endDate ? formatDate(cls.endDate) : "To be confirmed"}</dd>
+            {cls.schedule && (
+              <>
+                <dt className="text-(--color-muted)">Schedule</dt>
+                <dd className="text-right font-semibold">{cls.schedule}</dd>
+              </>
+            )}
+            <dt className="text-(--color-muted)">Delivery</dt>
+            <dd className="text-right font-semibold">{cls.mode === "online" ? "Live online (SGT)" : cls.venue ?? "In person"}</dd>
+            <dt className="text-(--color-muted)">Class status</dt>
+            <dd className="text-right"><ClassStatus status={cls.status} /></dd>
+            <dt className="text-(--color-muted)">{teachers.length > 1 ? "Teachers" : "Teacher"}</dt>
+            <dd className="text-right font-semibold">{teachers.map((t) => t.name).join(", ") || "To be assigned"}</dd>
+            <dt className="text-(--color-muted)">Your role</dt>
+            <dd className="text-right font-semibold">{view === "student" ? "Student" : view === "teacher" ? "Teacher" : "Oversight"}</dd>
+          </dl>
+          <nav aria-label="Class sections" className="mt-4 pt-3 border-t border-(--color-border) grid">
+            {quickLinks.map(({ tab, label, Icon }) => (
+              <Link key={tab} href={`${base}?tab=${tab}`} className="flex items-center gap-3 rounded-md px-2 py-2 font-medium text-(--color-cyan) hover:bg-(--color-bg-elevated)">
+                <Icon aria-hidden className="h-5 w-5 shrink-0" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </section>
+      </aside>
+
+      <div className="grid gap-4 min-w-0">
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="e-attendance">
+          <h2 id="e-attendance" className="font-display text-lg font-semibold">E-Attendance</h2>
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
+            <HiOutlineClipboardDocumentCheck aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
+            <div className="flex-1 min-w-[12rem]">
+              <div className="font-semibold">
+                {openNow ? "Check-in is open for today's session" : nextSession ? `Next session ${formatDate(nextSession.sessionDate)}` : "No sessions to check in to"}
+              </div>
+              <div className="text-sm text-(--color-muted)">
+                {openNow
+                  ? `${openNow.startTime ?? ""}${openNow.endTime ? `–${openNow.endTime}` : ""} SGT${openNow.title ? ` · ${openNow.title}` : ""}`
+                  : `Check-in opens ${CHECKIN_OPENS_BEFORE} minutes before each session for Course Run ${cls.runCode}.`}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {openNow && !teaching && <Link href={checkinPath(classId)} className="portal-btn-sm">Check in</Link>}
+              {teaching && <Link href={`${base}/qr?show=checkin`} className="portal-btn-sm">Check-in QR</Link>}
+              <Link href={`${base}?tab=attendance`} className="portal-btn-ghost">{teaching ? "Take attendance" : "My attendance"}</Link>
+            </div>
+          </div>
+        </section>
+
+        {timeline}
+
+        <section className="portal-panel p-5" aria-labelledby="upcoming">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="upcoming" className="font-display text-lg font-semibold">Upcoming sessions</h2>
+            <Link href="/lms/calendar" className="portal-link text-sm">Calendar and Google Calendar sync</Link>
+          </div>
+          {upcoming.length === 0 ? (
+            <p className="mt-2 text-(--color-muted)">No upcoming sessions are scheduled.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-(--color-border)">
+              {upcoming.map((s) => (
+                <li key={s.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">{s.sessionDate === today ? "Today" : formatDate(s.sessionDate)}</span>
+                  <span className="text-(--color-muted) flex-1 min-w-[10rem]">
+                    {s.startTime ? `${s.startTime}–${s.endTime ?? ""} SGT` : "Time to be confirmed"}
+                    {s.title ? ` · ${s.title}` : ""}
+                  </span>
+                  <a href={googleCalendarUrl(s, calendarOpts)} target="_blank" rel="noopener noreferrer" className="portal-link text-sm">
+                    Add to Google Calendar
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="announcement">
+          <div className="flex items-center justify-between">
+            <h2 id="announcement" className="font-display text-lg font-semibold">Announcements</h2>
+            <Link href={`${base}?tab=announcements`} className="portal-link text-sm">{teaching ? "Post or view all" : "View all"}</Link>
+          </div>
+          {latest ? (
+            <div>
+              <div className="font-semibold">{latest.title}</div>
+              <p className="mt-1 text-sm text-(--color-muted) line-clamp-3 whitespace-pre-line">{latest.body}</p>
             </div>
           ) : (
-            <p className="text-(--color-muted)">{teaching ? "Add the Zoom, Teams or Google Meet link for this class." : "Your teacher shares the link before the first session."}</p>
+            <p className="text-(--color-muted)">No announcements yet.</p>
           )}
-          {meetingUrl && <p className="text-xs text-(--color-muted) break-all">{meetingUrl}</p>}
+        </section>
+
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="virtual-link">
+          <h2 id="virtual-link" className="font-display text-lg font-semibold">Virtual class link</h2>
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
+            <HiOutlineVideoCamera aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
+            <div className="flex-1 min-w-[12rem]">
+              <div className="font-semibold">{meetingUrl ? "Live online class" : "Link not added yet"}</div>
+              <div className="text-sm text-(--color-muted) break-all">
+                {meetingUrl ?? (teaching ? "Add the Zoom, Teams or Google Meet link for this class." : "Your teacher shares the link before the first session.")}
+              </div>
+            </div>
+            {meetingUrl && (
+              <div className="flex flex-wrap gap-2">
+                {live && <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-sm">Join live class</a>}
+                <CopyLinkButton value={meetingUrl} />
+              </div>
+            )}
+          </div>
           {error === "url" && <p className="status-text status-bad">The link must be a full https:// address.</p>}
           {teaching && (
             <form action={saveMeetingUrl} className="grid gap-2">
@@ -483,10 +635,10 @@ async function Overview({
               <p className="text-xs text-(--color-muted)">The link is added to every session in Google Calendar and the calendar feed.</p>
             </form>
           )}
-        </div>
+        </section>
 
-        <div className="portal-panel p-5 grid gap-3">
-          <h2 className="font-display text-lg font-semibold">WhatsApp group</h2>
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="whatsapp">
+          <h2 id="whatsapp" className="font-display text-lg font-semibold">WhatsApp group</h2>
           {whatsappUrl ? (
             <div className="flex flex-wrap items-center gap-2">
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join WhatsApp Group</a>
@@ -494,7 +646,7 @@ async function Overview({
               {teaching && <CopyLinkButton value={whatsappUrl} />}
             </div>
           ) : (
-            <p className="text-(--color-muted)">{teaching ? "Create a WhatsApp group for this class and paste its invite link here." : "Your teacher has not shared a class WhatsApp group yet."}</p>
+            <p className="text-(--color-muted)">{teaching ? "Create a WhatsApp group for this class and paste its invite link here. Students see the link and QR on this page." : "Your teacher has not shared a class WhatsApp group yet."}</p>
           )}
           {error === "whatsapp" && <p className="status-text status-bad">Paste a WhatsApp group invite link, such as https://chat.whatsapp.com/AbCdEfGh123456.</p>}
           {teaching && (
@@ -507,23 +659,32 @@ async function Overview({
               <p className="text-xs text-(--color-muted)">In WhatsApp: Group info → Invite via link → Copy link. Save an empty box to remove the group.</p>
             </form>
           )}
-        </div>
+        </section>
 
-        <div className="portal-panel p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">Latest announcement</h2>
-            <Link href={`${base}?tab=announcements`} className="portal-link text-sm">All</Link>
-          </div>
-          {latest ? (
-            <div className="mt-2">
-              <div className="font-semibold">{latest.title}</div>
-              <p className="mt-1 text-sm text-(--color-muted) line-clamp-3 whitespace-pre-line">{latest.body}</p>
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="feedback-card">
+          <h2 id="feedback-card" className="font-display text-lg font-semibold">Course feedback</h2>
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
+            <HiOutlineChatBubbleLeftRight aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
+            <div className="flex-1 min-w-[12rem]">
+              <div className="font-semibold">{teaching ? `${plural(feedback?.n ?? 0, "response")} so far` : "Tell us how the course went"}</div>
+              <div className="text-sm text-(--color-muted)">
+                {teaching ? "Show the feedback QR at the end of the course. Students sign in and answer three questions." : "Three quick questions, rated 1 to 5."}
+              </div>
             </div>
-          ) : (
-            <p className="mt-2 text-(--color-muted)">No announcements yet.</p>
-          )}
-        </div>
-      </section>
+            <div className="flex flex-wrap gap-2">
+              {teaching && <Link href={`${base}/qr?show=feedback`} className="portal-btn-sm">Feedback QR</Link>}
+              <Link href={`${base}?tab=feedback`} className={teaching ? "portal-btn-ghost" : "portal-btn-sm"}>{teaching ? "View all responses" : "Give feedback"}</Link>
+            </div>
+          </div>
+        </section>
+
+        {(course.summary ?? course.overview) && (
+          <section className="portal-panel p-5" aria-labelledby="about-course">
+            <h2 id="about-course" className="font-display text-lg font-semibold">About this course</h2>
+            <p className="mt-2 text-(--color-muted) whitespace-pre-line">{course.summary ?? course.overview}</p>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

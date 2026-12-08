@@ -8,8 +8,23 @@
 import { ImageResponse } from "next/og";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { courses } from "@/db/schema";
+import { and, inArray } from "drizzle-orm";
+import { classMembers, classes, courses } from "@/db/schema";
 import { isAdminRequest } from "@/lib/admin-guard";
+import { getCurrentUser } from "@/lib/session";
+
+/** A signed-in student or teacher of one of the course's classes may see a draft course's cover (LMS class cards). */
+async function isClassMember(courseId: number) {
+  const user = await getCurrentUser();
+  if (!user) return false;
+  const [row] = await db
+    .select({ id: classMembers.id })
+    .from(classMembers)
+    .innerJoin(classes, eq(classes.id, classMembers.classId))
+    .where(and(eq(classes.courseId, courseId), eq(classMembers.userId, user.id), inArray(classMembers.status, ["enrolled", "completed"])))
+    .limit(1);
+  return !!row;
+}
 
 const STYLES = {
   matrix: { bg: "linear-gradient(135deg, #04140d 0%, #0a2a1c 55%, #0f3d29 100%)", text: "#ffffff", muted: "#9fd8bb", accent: "#34d399", grid: "rgba(52,211,153,0.10)", chip: "rgba(52,211,153,0.16)" },
@@ -25,13 +40,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const st = STYLES[styleKey] ?? STYLES.matrix;
 
   const [c] = await db
-    .select({ title: courses.title, courseCode: courses.courseCode, status: courses.status })
+    .select({ id: courses.id, title: courses.title, courseCode: courses.courseCode, status: courses.status })
     .from(courses)
     .where(eq(courses.slug, decodeURIComponent(slug)))
     .limit(1);
   if (!c) return new Response("Not found", { status: 404 });
   const isPublic = c.status === "published";
-  if (!isPublic && !(await isAdminRequest())) return new Response("Not found", { status: 404 });
+  if (!isPublic && !(await isAdminRequest()) && !(await isClassMember(c.id))) return new Response("Not found", { status: 404 });
 
   const m = /^advanced certificate in\s+(.+)$/i.exec(c.title.trim());
   const kicker = m ? "Advanced Certificate in" : "Course";

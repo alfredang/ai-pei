@@ -92,7 +92,9 @@ export async function getClassForUser(classId: number, user: CurrentUser) {
   const isStudent = memberships.some((m) => m.role === "student" && (m.status === "enrolled" || m.status === "completed"));
 
   let view: ClassView | null = null;
-  if (isTeacher) view = "teacher";
+  // "View as Student" shows the student's view even to someone who also teaches the class.
+  if (isStudent && user.activeRole === "student") view = "student";
+  else if (isTeacher) view = "teacher";
   else if (overseesAllClasses(user.roles)) view = "admin";
   else if (isStudent) view = "student";
   if (!view) return null;
