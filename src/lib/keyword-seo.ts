@@ -1,8 +1,11 @@
+import { AI_GOVERNANCE_SLUG } from "./ai-governance-intake";
+
 // Keyword-targeted SEO copy for the course hub and selected course pages.
 // `**text**` marks a target keyword — rendered bold by <Emph> and stripped for
 // JSON-LD by plain(). Keyword → page map:
 //   "AI certifications", "advanced AI certifications"  → /courses
 //   "advanced AI audit certification(s)"               → /courses/advanced-certificate-in-ai-audit-and-assurance
+//   "AI security & governance course"                   → /courses/advanced-certificate-in-ai-security-and-governance-management
 //   "Advanced Certificate in Cyber Security in Singapore",
 //   "advanced cyber security certification"            → /courses/advanced-certificate-in-cyber-security
 //   "Advanced Certificate in Quantum Computing in Singapore"
@@ -26,8 +29,8 @@ export type CourseKeywordSeo = {
   description: string;
   keywords: string;
   /** Rendered as a second line inside the course <h1>. */
-  h1Tagline: string;
-  intro: KeywordIntro;
+  h1Tagline?: string;
+  intro?: KeywordIntro;
   faqHeading: string;
   faqs: KeywordFaq[];
 };
@@ -164,6 +167,36 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
       {
         q: "What are the entry requirements?",
         a: "You must be at least 21 years old, with at least C6 in GCE 'O' Level English and in any three GCE 'O' Level subjects. Basic IT, audit or governance knowledge and a basic understanding of AI/ML are recommended but not mandatory.",
+      },
+    ],
+  },
+  [AI_GOVERNANCE_SLUG]: {
+    title: "AI Security & Governance Course",
+    description:
+      "Study AI security and AI governance management in a 117-hour live online course from Singapore. Build skills for AI security engineer roles. View the syllabus.",
+    keywords:
+      "AI security, AI governance, AI governance management, AI security engineer, AI security engineers, AI security course Singapore, AI governance course Singapore",
+    faqHeading: "AI Security and Governance FAQs",
+    faqs: [
+      {
+        q: "What does this AI security course cover?",
+        a: "Study AI security policies, risk assessment, supplier reviews, and the design and monitoring of security controls. The course applies these skills to the four pillars of AI security: LLM security, AI APIs and MCP, agentic AI, and vibe coding.",
+      },
+      {
+        q: "Is this course suitable for AI security engineers?",
+        a: "Yes. The programme develops skills relevant to AI security engineers, including reviewing architecture, choosing safeguards and planning how to monitor AI systems. It also suits professionals in cyber security, technology risk, compliance and AI delivery.",
+      },
+      {
+        q: "What will I learn about AI governance management?",
+        a: "Learn to assign ownership for AI systems, develop security policies, assess vendor risk, and decide which actions require human approval. You also learn how to plan for incidents and monitor controls after launch.",
+      },
+      {
+        q: "How long is the course, and can I study live online?",
+        a: "The course runs fully live online and part-time. It covers 117 hours over approximately 3.5 months, with 12 teaching sessions and one assessment in each of its three modules.",
+      },
+      {
+        q: "What qualification will I receive?",
+        a: "Tertiary Infotech Academy awards the Advanced Certificate in AI Security and Governance Management when you pass all three module assessments and meet the minimum attendance requirement of 75%.",
       },
     ],
   },

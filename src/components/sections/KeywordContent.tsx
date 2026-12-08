@@ -63,9 +63,11 @@ export function KeywordIntroSection({ intro }: { intro: KeywordIntro }) {
 export function KeywordFaqSection({
   heading,
   faqs,
+  compact = false,
 }: {
   heading: string;
   faqs: KeywordFaq[];
+  compact?: boolean;
 }) {
   const faqLd = {
     "@context": "https://schema.org",
@@ -79,14 +81,14 @@ export function KeywordFaqSection({
 
   return (
     <section className="py-8">
-      <Container className="grid lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-4">
-          <div className="kicker mb-3">[ FAQ ]</div>
+      <Container width={compact ? "default" : "wide"} className={compact ? "" : "grid lg:grid-cols-12 gap-8 items-start"}>
+        <div className={compact ? "mb-3.5" : "lg:col-span-4"}>
+          {!compact && <div className="kicker mb-3">[ FAQ ]</div>}
           <h2 className="font-display text-2xl md:text-3xl font-extrabold">
             <Emph text={heading} strongClass="gradient-text font-extrabold" />
           </h2>
         </div>
-        <div className="lg:col-span-8 space-y-3">
+        <div className={compact ? "space-y-2" : "lg:col-span-8 space-y-3"}>
           {faqs.map((f) => (
             <details
               key={f.q}
@@ -100,7 +102,7 @@ export function KeywordFaqSection({
                   +
                 </span>
               </summary>
-              <p className="text-sm text-(--color-muted) leading-relaxed mt-3">
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-(--color-muted)">
                 <Emph text={f.a} />
               </p>
             </details>

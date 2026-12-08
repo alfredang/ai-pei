@@ -2,6 +2,12 @@ import { GST_RATE } from "./course-fee";
 
 export const AI_GOVERNANCE_SLUG = "advanced-certificate-in-ai-security-and-governance-management";
 export const AI_GOVERNANCE_PERMISSION = "FU265498016";
+export const AI_GOVERNANCE_IMAGE = {
+  url: "/images/programmes/ai-governance-launch-review.webp",
+  width: 1480,
+  height: 987,
+  alt: "Illustration of an AI governance lead reviewing a system in a Singapore office",
+};
 export const AI_GOVERNANCE_BROCHURE = "/brochures/ai-security-and-governance-january-2027.pdf";
 
 const startsAt = Date.parse("2027-01-01T00:00:00+08:00");

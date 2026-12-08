@@ -3,6 +3,7 @@ import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiCodeBracketSquare, Hi
 import { Container } from "@/components/layout/Container";
 import {
   AI_GOVERNANCE_BROCHURE,
+  AI_GOVERNANCE_IMAGE,
   AI_GOVERNANCE_OFFER,
   AI_GOVERNANCE_PERMISSION,
   aiGovernanceOfferStatus,
@@ -35,7 +36,7 @@ export function AIGovernanceHero({
               Your team is about to launch an AI system. Would you sign off?
             </p>
             <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-(--color-muted) sm:text-base">
-              Learn to ask the questions that matter, assess the risks and decide which safeguards need to be in place before launch.
+              Learn how AI security engineers assess risk and decide which safeguards an organisation needs before launch.
             </p>
             <div className="mt-5 max-w-lg border-s-2 border-(--color-cyan) bg-(--color-bg-elevated) px-4 py-3">
               <h2 id="governance-fee" className="text-sm font-semibold text-(--color-muted)">
@@ -66,8 +67,8 @@ export function AIGovernanceHero({
           </div>
           <figure className="group relative min-h-64 overflow-hidden rounded-xl border border-(--color-cyan)/20 md:min-h-[27rem]">
             <Image
-              src="/images/programmes/ai-governance-launch-review.webp"
-              alt="Illustration of an AI governance lead reviewing a system in a Singapore office"
+              src={AI_GOVERNANCE_IMAGE.url}
+              alt={AI_GOVERNANCE_IMAGE.alt}
               fill
               sizes="(min-width: 1280px) 545px, (min-width: 768px) 46vw, 90vw"
               className="object-cover object-[62%_51%] transition-transform duration-700 motion-safe:group-hover:scale-105"
@@ -126,7 +127,7 @@ export function AIGovernanceStory() {
         <div className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) p-5 sm:p-6">
           <h2 id="governance-story" className="font-display text-[clamp(1.65rem,3.25vw,2.65rem)] leading-tight font-extrabold">Build a launch decision you can defend</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-(--color-muted) sm:text-base">
-            Imagine your company wants to use AI to help answer customer enquiries. A vendor is ready and the release date is close. The three modules give you a way to work through the decisions that follow.
+            Imagine your company is about to use AI to answer customer enquiries. In this live online AI security course from Singapore, you apply AI governance management to that launch decision. The three modules show how to assign responsibility, assess supplier and model risks, and choose safeguards.
           </p>
           <ol className="mt-4 border-t border-(--color-border)">
             {launchDecisions.map(({ question, answer }, index) => (
@@ -224,7 +225,7 @@ export function AIGovernanceCurriculum({
     <section className="border-y border-(--color-border) bg-(--color-bg-deeper) py-8" aria-labelledby="governance-modules">
       <Container width="default" className="grid items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
         <div>
-          <h2 id="governance-modules" className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-extrabold">Modules and course timeline</h2>
+          <h2 id="governance-modules" className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-extrabold">AI security and governance course timeline</h2>
           <p className="mt-2 text-sm leading-relaxed text-(--color-muted) sm:text-base">
             Three modules over approximately 3.5 months. Each module has 12 teaching sessions and one assessment, for 39 hours per module.
           </p>

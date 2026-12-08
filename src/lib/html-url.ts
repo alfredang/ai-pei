@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://www.tertiaryinfotech.edu.sg";
+export const SITE_ORIGIN = "https://www.tertiaryinfotech.edu.sg";
 
 const FILE_EXTENSION_RE = /\/[^/?#]+\.[^/?#]+$/;
 

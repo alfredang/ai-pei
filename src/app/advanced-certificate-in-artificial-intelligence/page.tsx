@@ -80,9 +80,9 @@ const PROGRAMMES = [
     slug: "advanced-certificate-in-ai-security-and-governance-management",
     name: "Advanced Certificate in AI Security and Governance Management",
     hours: 117,
-    duration: "≈ 3.25 months",
-    bestFor: "Governing and securing enterprise AI programmes",
-    roles: "AI Governance Manager, AI Security Manager",
+    duration: "≈ 3.5 months",
+    bestFor: "AI governance management, risk assessment and security controls",
+    roles: "AI Security Engineer, AI Governance Manager, AI Security Manager",
   },
 ];
 

@@ -6,7 +6,7 @@ import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernancePillars, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
-import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
+import { AI_GOVERNANCE_IMAGE, AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import { CourseCareersAndTrainers, type CareerPathway, type CourseTrainer } from "@/components/sections/CourseCareersAndTrainers";
 import styles from "./CoursePage.module.css";
 import { CourseRegisterForm } from "@/components/sections/CourseRegisterForm";
@@ -17,7 +17,7 @@ import {
 } from "@/components/sections/KeywordContent";
 import { COURSE_KEYWORD_SEO } from "@/lib/keyword-seo";
 import { courseFee, MODULE_FEE } from "@/lib/course-fee";
-import { absoluteHtmlUrl, htmlPath } from "@/lib/html-url";
+import { absoluteHtmlUrl, htmlPath, SITE_ORIGIN } from "@/lib/html-url";
 import {
   HiAcademicCap,
   HiCheckBadge,
@@ -656,20 +656,31 @@ export async function generateMetadata({
   const keywords = c.metaKeywords
     ? c.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean)
     : seo?.keywords;
+  const isAIGovernance = c.slug === AI_GOVERNANCE_SLUG;
+  const canonical = isAIGovernance ? absoluteHtmlUrl(SITE_ORIGIN, `/courses/${c.slug}`) : htmlPath(`/courses/${c.slug}`);
+  const socialTitle = `${c.metaTitle || seo?.title || c.title} | Tertiary Infotech Academy`;
+  const images = isAIGovernance ? [AI_GOVERNANCE_IMAGE] : c.heroImage ? [{ url: c.heroImage }] : undefined;
+
   return {
     title,
     description,
     ...(keywords ? { keywords } : {}),
-    alternates: { canonical: htmlPath(`/courses/${c.slug}`) },
+    alternates: {
+      canonical,
+      ...(isAIGovernance ? { languages: { "en-SG": canonical, "x-default": canonical } } : {}),
+    },
     openGraph: {
       type: "website",
-      url: htmlPath(`/courses/${c.slug}`),
-      title: `${c.metaTitle || seo?.title || c.title} | Tertiary Infotech Academy`,
+      url: canonical,
+      title: socialTitle,
       description,
       locale: "en_SG",
       siteName: "Tertiary Infotech Academy",
-      ...(c.heroImage ? { images: [{ url: c.heroImage }] } : {}),
+      ...(images ? { images } : {}),
     },
+    ...(isAIGovernance ? {
+      twitter: { card: "summary_large_image", title: socialTitle, description, images },
+    } : {}),
   };
 }
 
@@ -717,16 +728,22 @@ export default async function CourseDetail({
   const feeExclText = fee?.exclText ?? c.priceExclGst;
   const feeInclText = fee?.inclText ?? c.priceInclGst;
 
+  const schemaOrigin = isAIGovernance ? SITE_ORIGIN : BASE;
+  const structuredDescription = isAIGovernance
+    ? c.metaDescription || seo?.description || c.seoDescription || c.summary
+    : c.seoDescription || c.summary;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Course",
     name: c.title,
-    url: absoluteHtmlUrl(BASE, `/courses/${c.slug}`),
-    ...(c.summary || c.seoDescription
-      ? { description: c.seoDescription || c.summary }
-      : {}),
+    url: absoluteHtmlUrl(schemaOrigin, `/courses/${c.slug}`),
+    ...(structuredDescription ? { description: structuredDescription } : {}),
+    ...(isAIGovernance ? {
+      image: new URL(AI_GOVERNANCE_IMAGE.url, schemaOrigin).href,
+      about: ["AI security", "AI governance management", "AI security engineering"].map((name) => ({ "@type": "Thing", name })),
+    } : {}),
     ...(c.courseCode ? { courseCode: c.courseCode } : {}),
-    inLanguage: "en",
+    inLanguage: isAIGovernance ? "en-SG" : "en",
     ...(c.certificate
       ? {
           educationalCredentialAwarded: {
@@ -749,13 +766,14 @@ export default async function CourseDetail({
     provider: {
       "@type": "EducationalOrganization",
       name: "Tertiary Infotech Academy",
-      url: BASE,
-      sameAs: BASE,
+      url: schemaOrigin,
+      sameAs: schemaOrigin,
     },
     // All programmes are delivered primarily as live online classes.
     hasCourseInstance: {
       "@type": "CourseInstance",
       courseMode: "Online",
+      ...(isAIGovernance ? { courseWorkload: "PT117H" } : {}),
     },
   };
 
@@ -763,9 +781,9 @@ export default async function CourseDetail({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: `${BASE}/` },
-      { "@type": "ListItem", position: 2, name: "Courses", item: absoluteHtmlUrl(BASE, "/courses") },
-      { "@type": "ListItem", position: 3, name: c.title, item: absoluteHtmlUrl(BASE, `/courses/${c.slug}`) },
+      { "@type": "ListItem", position: 1, name: "Home", item: `${schemaOrigin}/` },
+      { "@type": "ListItem", position: 2, name: "Courses", item: absoluteHtmlUrl(schemaOrigin, "/courses") },
+      { "@type": "ListItem", position: 3, name: c.title, item: absoluteHtmlUrl(schemaOrigin, `/courses/${c.slug}`) },
     ],
   };
 
@@ -801,8 +819,8 @@ export default async function CourseDetail({
             <div className="kicker mb-4">[ WSQ ADVANCED CERTIFICATE ]</div>
             <h1 className="font-display text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05] max-w-4xl">
               {c.title}
-              {seo && " "}
-              {seo && (
+              {seo?.h1Tagline && " "}
+              {seo?.h1Tagline && (
                 <span className="block mt-3 text-[clamp(1.1rem,2.4vw,1.6rem)] font-bold gradient-text">
                   {seo.h1Tagline}
                 </span>
@@ -881,7 +899,7 @@ export default async function CourseDetail({
           </section>
         )}
 
-        {seo && <KeywordIntroSection intro={seo.intro} />}
+        {seo?.intro && <KeywordIntroSection intro={seo.intro} />}
 
         {/* Modules */}
         {!isAIGovernance && modules.length > 0 && (
@@ -1198,7 +1216,7 @@ export default async function CourseDetail({
           </>
         )}
 
-        {seo && <KeywordFaqSection heading={seo.faqHeading} faqs={seo.faqs} />}
+        {seo && <KeywordFaqSection heading={seo.faqHeading} faqs={seo.faqs} compact={isAIGovernance} />}
 
         {/* International student support */}
         {!isAIGovernance && <InternationalStudentSupport />}
