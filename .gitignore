@@ -32,7 +32,6 @@ tsconfig.tsbuildinfo
 .playwright-mcp/
 *.sql
 *.sql.gz
-wp-*.sql*
 .claude/scheduled_tasks.lock
 
 # Confidential PEI licence / registration documents — never commit

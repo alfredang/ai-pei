@@ -44,7 +44,6 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 - **LocalBusiness** schema on `/contact` with opening hours
 - **Service** + **HowTo** + **FAQPage** + **BreadcrumbList** schema on every service landing page
 - Dynamic `sitemap.xml` + `robots.txt`, regenerated on every content edit via `revalidatePath`
-- Legacy-URL 301s in middleware — old Magento catalogue URLs indexed against this domain are redirected to their live counterpart instead of 404ing, so historic link equity is preserved
 - British / Singapore English spelling baked into the SEO skill
 - **ICA-compliant study messaging** — every programme is stated as **live online** (study from anywhere). Pass/visa copy follows the Immigration & Checkpoints Authority's published rules: part-time courses do not lead to a Student's Pass, and a Short-Term Visit Pass does not cover a multi-module course — with links to the official ICA pages
 

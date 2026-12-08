@@ -1,6 +1,5 @@
 /**
- * HTML → TipTap JSON converter shared by the weekly-blog orchestrator and
- * the one-off `scripts/rehydrate-post-content.ts` rescue script. The admin
+ * HTML → TipTap JSON converter used by the weekly-blog orchestrator. The admin
  * editor renders from `posts.content` (TipTap JSON), so any post whose
  * `content` is an empty doc shows a blank editor even if `contentHtml`
  * has the full body. Always populate both fields on insert.
