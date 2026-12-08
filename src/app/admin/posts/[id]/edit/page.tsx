@@ -150,7 +150,7 @@ export default async function EditPost({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">Edit Post</h1>
+      <h1 className="page-title mb-6">Edit Post</h1>
       <PostEditorForm initial={initial} save={save} kind="post" />
     </div>
   );

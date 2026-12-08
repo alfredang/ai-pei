@@ -23,7 +23,7 @@ export default async function CertificatesPage() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Certificates</h1>
+          <h1 className="page-title">Certificates</h1>
           <p className="text-(--color-muted)">
             A certificate of completion for each module, and the final Advanced Certificate once every module is complete. View one, or download it as a PDF.
           </p>

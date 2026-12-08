@@ -352,7 +352,7 @@ export default async function ClassPage({
 
       <header className="portal-panel p-5 grid gap-4 lg:grid-cols-[1fr_auto] items-center">
         <div className="min-w-0">
-          <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold leading-tight">
+          <h1 className="page-title leading-tight">
             {mod ? mod.title : (cls.title ?? course.title)}
           </h1>
           {mod && <p className="mt-1 font-medium">{cls.title ?? course.title}</p>}

@@ -43,7 +43,7 @@ export default async function ExamsAdminPage({ searchParams }: { searchParams: P
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Exams</h1>
+          <h1 className="page-title">Exams</h1>
           <p className="mt-1 text-sm text-(--color-muted)">
             Write each course’s exam papers here. Teachers open a published exam for their class and grade it C or NYC.
           </p>

@@ -84,7 +84,7 @@ export default async function CheckInPage({
     <div className="mx-auto w-full max-w-lg grid gap-4">
       <header className="portal-panel p-5 grid gap-1">
         <p className="portal-kicker">E-Attendance</p>
-        <h1 className="font-display text-xl font-bold leading-tight">{cls.title ?? course.title}</h1>
+        <h1 className="page-title leading-tight">{cls.title ?? course.title}</h1>
         <p className="text-sm text-(--color-muted)">
           {course.courseCode ? `Course Code: ${course.courseCode} · ` : ""}Course Run ID <span className="font-mono">{cls.runCode}</span>
         </p>

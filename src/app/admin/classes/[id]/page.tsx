@@ -253,7 +253,7 @@ export default async function ClassAdminPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link href="/admin/classes" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Classes</Link>
-          <h1 className="text-3xl font-bold truncate">{row.moduleTitle ?? c.title ?? row.courseTitle}</h1>
+          <h1 className="page-title truncate">{row.moduleTitle ?? c.title ?? row.courseTitle}</h1>
           <p className="mt-1 text-(--color-muted) meta-line">
             <span className="font-mono">{c.runCode}</span>
             {row.moduleTitle && c.title && <span>{c.title}</span>}

@@ -63,7 +63,7 @@ export function TagsAdminTable({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search tags by name or slug…"
-          className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-white/30 focus:outline-none focus:border-(--color-cyan)/40"
+          className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-(--color-muted) focus:outline-none focus:border-(--color-cyan)/40"
         />
         <select
           value={sort}
@@ -74,14 +74,14 @@ export function TagsAdminTable({
           <option value="name">Sort: Name (A–Z)</option>
           <option value="slug">Sort: Slug (A–Z)</option>
         </select>
-        <span className="text-xs text-white/50 font-mono">
+        <span className="text-xs text-(--color-muted) font-mono">
           {filtered.length}/{rows.length}
         </span>
       </div>
 
       <div className="glass rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-white/5 text-left text-[11px] uppercase text-white/60">
+          <thead className="bg-white/5 text-left text-[11px] uppercase text-(--color-muted)">
             <tr>
               <th className="px-3 py-2 w-[28%]">Name</th>
               <th className="px-3 py-2 w-[40%]">Slug</th>
@@ -93,14 +93,14 @@ export function TagsAdminTable({
             {paged.map((t) => (
               <tr key={t.id} className="border-t border-white/5 hover:bg-white/5">
                 <td className="px-3 py-1.5 font-medium text-white">{t.name}</td>
-                <td className="px-3 py-1.5 font-mono text-xs text-white/60">/{t.slug}</td>
+                <td className="px-3 py-1.5 font-mono text-xs text-(--color-muted)">/{t.slug}</td>
                 <td className="px-3 py-1.5 text-right">
                   {t.count > 0 ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border border-(--color-cyan)/30 bg-(--color-cyan)/10 text-(--color-cyan) font-mono">
                       {t.count}
                     </span>
                   ) : (
-                    <span className="text-xs text-white/30 font-mono">0</span>
+                    <span className="text-xs text-(--color-muted) font-mono">0</span>
                   )}
                 </td>
                 <td className="px-3 py-1.5 text-right">
@@ -108,7 +108,7 @@ export function TagsAdminTable({
                     href={htmlPath(`/blog?tag=${encodeURIComponent(t.slug)}`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-white/50 hover:text-(--color-cyan) mr-3"
+                    className="text-xs text-(--color-muted) hover:text-(--color-cyan) mr-3"
                   >
                     View
                   </a>
@@ -125,7 +125,7 @@ export function TagsAdminTable({
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-white/50">
+                <td colSpan={4} className="px-4 py-8 text-center text-(--color-muted)">
                   {q ? `No tags match "${q}".` : "No tags yet."}
                 </td>
               </tr>
@@ -152,7 +152,7 @@ export function TagsAdminTable({
               className={`px-3 py-1.5 rounded border text-xs font-mono ${
                 n === safePage
                   ? "bg-(--color-cyan)/15 border-(--color-cyan)/40 text-(--color-cyan)"
-                  : "border-white/10 bg-white/3 text-white/60 hover:border-white/30"
+                  : "border-white/10 bg-white/3 text-(--color-muted) hover:border-white/30"
               }`}
             >
               {n}

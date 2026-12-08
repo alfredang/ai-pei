@@ -70,7 +70,7 @@ const COVER_STYLES = [
 
 const inputCls =
   "w-full px-3 py-2 bg-white/5 border border-white/10 rounded focus:outline-none focus:border-(--color-cyan) text-sm";
-const labelCls = "text-xs uppercase tracking-wide text-white/50";
+const labelCls = "text-xs uppercase tracking-wide text-(--color-muted)";
 
 export function CourseEditorForm({ initial, save, liveSeo }: Props) {
   const router = useRouter();
@@ -186,7 +186,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
               aria-describedby="gobusiness-application-ref-help"
               className={`${inputCls} font-mono`}
             />
-            <p id="gobusiness-application-ref-help" className="mt-1 text-xs text-white/50">Staff use only</p>
+            <p id="gobusiness-application-ref-help" className="mt-1 text-xs text-(--color-muted)">Staff use only</p>
           </div>
         </div>
 
@@ -246,7 +246,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
           </div>
 
           {data.modules.length === 0 && (
-            <p className="text-sm text-white/40">No modules yet. Click “+ Add module”.</p>
+            <p className="text-sm text-(--color-muted)">No modules yet. Click “+ Add module”.</p>
           )}
 
           {data.modules.map((m, i) => (
@@ -255,7 +255,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
               className="rounded-lg border border-white/10 bg-white/5 p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-white/40">Module {i + 1}</span>
+                <span className="text-xs font-mono text-(--color-muted)">Module {i + 1}</span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -366,7 +366,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
         <div className="glass rounded-xl p-4 space-y-3">
           <h3 className="font-bold">Publish</h3>
           <label className="block">
-            <span className="text-xs text-white/60">Status</span>
+            <span className="text-xs text-(--color-muted)">Status</span>
             <select
               value={data.status}
               onChange={(e) =>
@@ -442,7 +442,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
                     style={
                       on
                         ? { backgroundColor: color, borderColor: color, color: "#fff" }
-                        : { borderColor: color, color }
+                        : { borderColor: color, color: "var(--color-text)" }
                     }
                     className="px-2.5 py-1 rounded-full text-xs font-medium border transition hover:opacity-90"
                   >
@@ -484,7 +484,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
 type Update = <K extends keyof CourseFormData>(key: K, value: CourseFormData[K]) => void;
 
 function Counter({ n, max }: { n: number; max: number }) {
-  return <span className={`text-xs ${n > max ? "text-amber-400" : "text-white/40"}`}>{n}/{max}</span>;
+  return <span className={`text-xs ${n > max ? "text-amber-400" : "text-(--color-muted)"}`}>{n}/{max}</span>;
 }
 
 /** Title, description and keywords for search engines and link previews. */
@@ -494,7 +494,7 @@ function SeoMetaSection({ data, update, liveSeo }: { data: CourseFormData; updat
     <div className="glass rounded-xl p-4 space-y-3">
       <div>
         <h3 className="font-bold text-sm">SEO meta</h3>
-        <p className="text-xs text-white/50 mt-1">
+        <p className="text-xs text-(--color-muted) mt-1">
           Leave a field empty to keep what the page uses now (shown in grey). The site adds &ldquo;| Tertiary Infotech Academy&rdquo; to the title.
         </p>
       </div>
@@ -529,7 +529,7 @@ function SeoMetaSection({ data, update, liveSeo }: { data: CourseFormData; updat
       <div>
         <div className="flex items-center justify-between">
           <label htmlFor="meta-keywords" className={labelCls}>Meta keywords</label>
-          <span className="text-xs text-white/40">{kwCount} keyword{kwCount === 1 ? "" : "s"}</span>
+          <span className="text-xs text-(--color-muted)">{kwCount} keyword{kwCount === 1 ? "" : "s"}</span>
         </div>
         <textarea
           id="meta-keywords"
@@ -539,13 +539,13 @@ function SeoMetaSection({ data, update, liveSeo }: { data: CourseFormData; updat
           rows={3}
           className={inputCls}
         />
-        <p className="text-xs text-white/40 mt-1">Separate keywords with commas. Lead with the main search phrase.</p>
+        <p className="text-xs text-(--color-muted) mt-1">Separate keywords with commas. Lead with the main search phrase.</p>
       </div>
       <div className="rounded border border-white/10 bg-white/5 p-3 text-sm">
-        <div className="text-xs uppercase tracking-wide text-white/40 mb-1">Search preview</div>
-        <div className="text-[#8ab4f8] truncate">{(data.metaTitle || liveSeo?.title || data.title) + " | Tertiary Infotech Academy"}</div>
-        <div className="text-xs text-emerald-300/80 truncate">www.tertiaryinfotech.edu.sg › courses › {data.slug || "…"}</div>
-        <div className="text-xs text-white/60 line-clamp-2">{data.metaDescription || liveSeo?.description || data.summary}</div>
+        <div className="text-xs uppercase tracking-wide text-(--color-muted) mb-1">Search preview</div>
+        <div className="text-(--color-cyan) font-semibold truncate">{(data.metaTitle || liveSeo?.title || data.title) + " | Tertiary Infotech Academy"}</div>
+        <div className="text-xs text-emerald-300 truncate">www.tertiaryinfotech.edu.sg › courses › {data.slug || "…"}</div>
+        <div className="text-xs text-(--color-muted) line-clamp-2">{data.metaDescription || liveSeo?.description || data.summary}</div>
       </div>
     </div>
   );
@@ -560,7 +560,7 @@ function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFo
     <div className="glass rounded-xl p-4 space-y-3">
       <div>
         <h3 className="font-bold text-sm">Course image</h3>
-        <p className="text-xs text-white/50 mt-1">Used for link previews (social media, WhatsApp) and course cards.</p>
+        <p className="text-xs text-(--color-muted) mt-1">Used for link previews (social media, WhatsApp) and course cards.</p>
       </div>
       {data.heroImage && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -579,7 +579,7 @@ function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFo
       <div className="border-t border-white/10 pt-3 space-y-2">
         <div className="font-semibold text-sm">Image generator</div>
         {!saved ? (
-          <p className="text-xs text-white/50">Save the course first, then generate its image here.</p>
+          <p className="text-xs text-(--color-muted)">Save the course first, then generate its image here.</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Image style">
@@ -590,7 +590,7 @@ function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFo
                   role="radio"
                   aria-checked={style === s.key}
                   onClick={() => setStyle(s.key)}
-                  className={`px-2.5 py-1 rounded-full text-xs border ${style === s.key ? "border-(--color-cyan) text-(--color-cyan)" : "border-white/15 text-white/70 hover:bg-white/10"}`}
+                  className={`px-2.5 py-1 rounded-full text-xs border ${style === s.key ? "border-(--color-cyan) text-(--color-cyan)" : "border-white/15 text-(--color-text) hover:bg-white/10"}`}
                 >
                   {s.label}
                 </button>
@@ -598,7 +598,7 @@ function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFo
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={preview} alt="Generated course image preview" className="w-full aspect-[1200/630] rounded border border-white/10 bg-white/5" />
-            <p className="text-xs text-white/40">Uses the saved title and course code. Save first if you changed them, then refresh.</p>
+            <p className="text-xs text-(--color-muted)">Uses the saved title and course code. Save first if you changed them, then refresh.</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -614,7 +614,7 @@ function CourseImageSection({ data, update, saved, savedSlug }: { data: CourseFo
                 Download PNG
               </a>
             </div>
-            <p className="text-xs text-white/40">&ldquo;Use this image&rdquo; fills the URL above; click Save to apply it.</p>
+            <p className="text-xs text-(--color-muted)">&ldquo;Use this image&rdquo; fills the URL above; click Save to apply it.</p>
           </>
         )}
       </div>

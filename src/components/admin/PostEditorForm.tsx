@@ -210,8 +210,8 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   onClick={() => setAiTab("generate")}
                   className={`px-3 py-1.5 rounded uppercase tracking-wider ${
                     aiTab === "generate"
-                      ? "bg-(--color-purple)/30 text-(--color-purple)"
-                      : "text-white/60 hover:text-white"
+                      ? "bg-(--ui-btn) text-(--ui-btn-fg)"
+                      : "text-(--color-muted) hover:text-white"
                   }`}
                 >
                   Generate full post
@@ -222,7 +222,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   className={`px-3 py-1.5 rounded uppercase tracking-wider ${
                     aiTab === "enhance"
                       ? "bg-(--color-cyan)/30 text-(--color-cyan)"
-                      : "text-white/60 hover:text-white"
+                      : "text-(--color-muted) hover:text-white"
                   }`}
                 >
                   Enhance existing
@@ -253,7 +253,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   placeholder="Enter a topic. e.g. 'WSQ funding changes 2026 for SME training providers' — Claude will draft the title, slug, content, excerpt, and all SEO fields."
                   className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-sm"
                 />
-                <p className="text-[11px] text-white/40">
+                <p className="text-[11px] text-(--color-muted)">
                   Replaces every field (title, slug, content, excerpt, SEO, category, tags). Review then click Save.
                 </p>
               </>
@@ -266,7 +266,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   placeholder="What should change? e.g. 'Add a section about Skillable Builder. Link AWS Training to https://www.tertiarycourses.com.sg/aws-cloud-computing-courses.html and Skillable Builder to https://skillbuilder.aws/.'"
                   className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-sm"
                 />
-                <p className="text-[11px] text-white/40">
+                <p className="text-[11px] text-(--color-muted)">
                   Edits the existing body only — preserves title, slug, SEO, category, and tags. Use this to add facts, insert links, or tweak sections without rewriting from scratch.
                 </p>
               </>
@@ -274,7 +274,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
           </div>
         )}
         <div>
-          <label className="text-xs uppercase text-white/50">Title</label>
+          <label className="text-xs uppercase text-(--color-muted)">Title</label>
           <div className="flex gap-2 items-start">
             <input
               value={data.title}
@@ -284,7 +284,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
           </div>
         </div>
         <div>
-          <label className="text-xs uppercase text-white/50">Slug</label>
+          <label className="text-xs uppercase text-(--color-muted)">Slug</label>
           <input
             value={data.slug}
             onChange={(e) => update("slug", e.target.value)}
@@ -293,7 +293,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
         </div>
         <div>
           <div className="flex items-center justify-between mb-1 gap-2">
-            <label className="text-xs uppercase text-white/50">Content</label>
+            <label className="text-xs uppercase text-(--color-muted)">Content</label>
             <div className="flex items-center gap-2">
               <div className="inline-flex rounded border border-white/10 bg-white/5 p-0.5 text-xs">
                 <button
@@ -302,7 +302,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   className={`px-2 py-1 rounded ${
                     contentMode === "editor"
                       ? "bg-white/10 text-white"
-                      : "text-white/50 hover:text-white/80"
+                      : "text-(--color-muted) hover:text-(--color-text)"
                   }`}
                 >
                   Editor
@@ -313,7 +313,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                   className={`px-2 py-1 rounded font-mono ${
                     contentMode === "html"
                       ? "bg-white/10 text-white"
-                      : "text-white/50 hover:text-white/80"
+                      : "text-(--color-muted) hover:text-(--color-text)"
                   }`}
                 >
                   HTML
@@ -353,7 +353,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
         </div>
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs uppercase text-white/50">Excerpt</label>
+            <label className="text-xs uppercase text-(--color-muted)">Excerpt</label>
             <AIAssistButton
               mode="summarize"
               context={data.contentHtml || data.title}
@@ -374,7 +374,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
         <div className="glass rounded-xl p-4 space-y-3">
           <h3 className="font-bold">Publish</h3>
           <label className="block">
-            <span className="text-xs text-white/60">Status</span>
+            <span className="text-xs text-(--color-muted)">Status</span>
             <select
               value={data.status}
               onChange={(e) =>
@@ -434,7 +434,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                 className="w-full px-3 py-2 bg-white/3 border border-white/10 rounded-lg focus:outline-none focus:border-(--color-cyan) focus:ring-2 focus:ring-(--color-cyan)/20 transition text-sm font-mono"
               />
             </div>
-            <p className="text-[11px] text-white/40">
+            <p className="text-[11px] text-(--color-muted)">
               Existing slugs are reused; unknown slugs will be created on save. Clear a field to remove all values.
             </p>
           </div>
@@ -453,7 +453,7 @@ export function PostEditorForm({ initial, save, kind }: Props) {
                     data.suggestedCategorySlug?.replace(/-/g, " "),
                   )
                 }
-                className="px-3 py-1.5 text-xs rounded bg-gradient-to-r from-(--color-purple) to-(--color-cyan) hover:opacity-90 disabled:opacity-40 font-medium"
+                className="px-3 py-1.5 text-xs rounded bg-(--ui-btn) text-(--ui-btn-fg) hover:bg-(--ui-btn-hover) disabled:opacity-60 font-semibold"
                 title={data.title ? "Generate a branded SVG cover image from the current title" : "Add a title first"}
               >
                 {imageLoading ? "✨ Generating…" : "✨ AI Regenerate Image"}
@@ -531,7 +531,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-xs text-white/60">{label}</span>
+      <span className="text-xs text-(--color-muted)">{label}</span>
       {multi ? (
         <textarea
           value={value}

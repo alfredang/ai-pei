@@ -97,7 +97,7 @@ export default function NewCourse() {
     <div>
       <div className="flex items-center gap-3 mb-6">
         <CourseBackButton />
-        <h1 className="text-2xl font-bold">New Course</h1>
+        <h1 className="page-title">New Course</h1>
       </div>
       <CourseEditorForm initial={BLANK} save={create} />
     </div>

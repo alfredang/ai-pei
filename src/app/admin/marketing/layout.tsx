@@ -19,7 +19,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-display">Marketing</h1>
+        <h1 className="page-title">Marketing</h1>
         <p className="text-sm text-(--color-muted) mt-1">
           {isAdmin ? "Newsletters, blog, testimonials, affiliates, leads and the site's URL redirects." : "Newsletters, blog, affiliates and leads."}
         </p>

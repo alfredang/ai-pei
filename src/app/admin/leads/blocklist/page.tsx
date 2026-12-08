@@ -46,12 +46,12 @@ export default async function BlocklistPage() {
     <div className="space-y-8">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-bold">Lead Blocklist &amp; Allowlist</h1>
+          <h1 className="page-title">Lead Blocklist &amp; Allowlist</h1>
           <Link href="/admin/leads" className="text-sm text-(--color-cyan) hover:underline">
             ← Back to Leads
           </Link>
         </div>
-        <p className="text-sm text-white/60 max-w-3xl">
+        <p className="text-sm text-(--color-muted) max-w-3xl">
           Patterns support <code className="font-mono text-xs">*</code> and{" "}
           <code className="font-mono text-xs">?</code> wildcards on the email
           address (e.g. <code className="font-mono text-xs">*@163.com</code>,{" "}
@@ -99,10 +99,10 @@ export default async function BlocklistPage() {
       <section className="glass rounded-xl p-6">
         <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
           <span className="text-(--color-green)">✓</span> Allowlist
-          <span className="text-xs font-mono text-white/40">({allows.length})</span>
+          <span className="text-xs font-mono text-(--color-muted)">({allows.length})</span>
         </h2>
         {allows.length === 0 ? (
-          <p className="text-sm text-white/40">No allow rules.</p>
+          <p className="text-sm text-(--color-muted)">No allow rules.</p>
         ) : (
           <RuleTable rows={allows} remove={remove} />
         )}
@@ -111,10 +111,10 @@ export default async function BlocklistPage() {
       <section className="glass rounded-xl p-6">
         <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
           <span className="text-red-400">✕</span> Blocklist
-          <span className="text-xs font-mono text-white/40">({blocks.length})</span>
+          <span className="text-xs font-mono text-(--color-muted)">({blocks.length})</span>
         </h2>
         {blocks.length === 0 ? (
-          <p className="text-sm text-white/40">No block rules.</p>
+          <p className="text-sm text-(--color-muted)">No block rules.</p>
         ) : (
           <RuleTable rows={blocks} remove={remove} />
         )}
@@ -132,7 +132,7 @@ function RuleTable({
 }) {
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-[11px] uppercase text-white/60">
+      <thead className="text-left text-[11px] uppercase text-(--color-muted)">
         <tr>
           <th className="px-2 py-2 w-[34%]">Pattern</th>
           <th className="px-2 py-2 w-[40%]">Reason</th>
@@ -144,8 +144,8 @@ function RuleTable({
         {rows.map((r) => (
           <tr key={r.id} className="border-t border-white/5 hover:bg-white/5">
             <td className="px-2 py-1.5 font-mono">{r.pattern}</td>
-            <td className="px-2 py-1.5 text-white/70">{r.reason ?? "—"}</td>
-            <td className="px-2 py-1.5 text-xs font-mono text-white/50">
+            <td className="px-2 py-1.5 text-(--color-text)">{r.reason ?? "—"}</td>
+            <td className="px-2 py-1.5 text-xs font-mono text-(--color-muted)">
               {new Date(r.createdAt).toLocaleDateString("en-GB")}
             </td>
             <td className="px-2 py-1.5 text-right">

@@ -188,7 +188,7 @@ export default async function CourseLmsPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link href="/admin/courses" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Courses</Link>
-          <h1 className="text-3xl font-bold truncate">{course.title}</h1>
+          <h1 className="page-title truncate">{course.title}</h1>
           <p className="mt-1 text-sm text-(--color-muted)">
             {plural(modules.length, "module")} · {plural(lessons.length, "lesson")} · {plural(materials.length, "material")} ·{" "}
             <Link href={`/admin/exams?course=${courseId}`} className="underline hover:text-(--color-cyan)">{plural(examCount, "exam")}</Link>. Each module runs as its own class; pick one to build what that class sees.

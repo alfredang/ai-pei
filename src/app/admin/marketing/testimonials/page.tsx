@@ -133,14 +133,14 @@ export default async function TestimonialsPage({
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{t.name}</span>
-                    {t.country && <span className="text-xs text-white/50">{t.country}</span>}
+                    {t.country && <span className="text-xs text-(--color-muted)">{t.country}</span>}
                     {t.rating ? <span className="text-xs text-amber-300">{"★".repeat(t.rating)}</span> : null}
                     <StatusPill tone={t.published ? "ok" : "off"}>{t.published ? "Published" : "Hidden"}</StatusPill>
                     {t.featured && <StatusPill tone="warn">Featured</StatusPill>}
                     {!t.consent && <StatusPill tone="warn">No consent</StatusPill>}
                   </div>
                   {(t.role || t.course) && (
-                    <div className="text-xs text-white/55 mt-0.5">{[t.role, t.course].filter(Boolean).join(" · ")}</div>
+                    <div className="text-xs text-(--color-muted) mt-0.5">{[t.role, t.course].filter(Boolean).join(" · ")}</div>
                   )}
                   <p className="text-sm mt-2 whitespace-pre-line">“{t.quote}”</p>
                   <div className="flex flex-wrap gap-4 mt-3 text-xs">
@@ -161,7 +161,7 @@ export default async function TestimonialsPage({
                       <input type="hidden" name="id" value={t.id} />
                       <button className="text-red-300 hover:underline">Delete</button>
                     </form>
-                    <span className="text-white/40">Order {t.sortOrder}</span>
+                    <span className="text-(--color-muted)">Order {t.sortOrder}</span>
                   </div>
                 </div>
               </div>

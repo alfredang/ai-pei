@@ -63,7 +63,7 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
       </nav>
       <div className="grid gap-1">
         <p className="portal-kicker">{view.kicker}</p>
-        <h1 className="font-display text-[clamp(1.4rem,2.6vw,2.2rem)] font-bold leading-tight">{cls.title ?? course.title}</h1>
+        <h1 className="page-title leading-tight">{cls.title ?? course.title}</h1>
         {course.courseCode && <p className="text-(--color-muted)">Course Code: {course.courseCode}</p>}
         <p className="font-mono text-[clamp(1.6rem,3.5vw,2.6rem)] font-bold tracking-wider">{cls.runCode}</p>
         <p className="text-(--color-muted)">{view.line}</p>

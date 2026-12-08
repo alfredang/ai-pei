@@ -119,7 +119,7 @@ export default async function ExamPage({
         <Link href={`${base}?tab=exams`} className="hover:text-(--color-cyan) font-mono">{ctx.cls.runCode}</Link> <span aria-hidden>›</span> Exam
       </nav>
       <header className="portal-panel p-5">
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">{exam.title}</h1>
+        <h1 className="page-title">{exam.title}</h1>
         <p className="mt-2 text-(--color-muted) meta-line">
           <span>{plural(questions.length, "question")}</span>
           <span>{total} marks</span>

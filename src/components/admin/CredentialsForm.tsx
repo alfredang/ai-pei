@@ -224,7 +224,7 @@ const SOURCE_PILL: Record<Source, { label: string; className: string; title: str
   },
   none: {
     label: "NOT SET",
-    className: "bg-white/5 text-white/50 border-white/15",
+    className: "bg-white/5 text-(--color-muted) border-white/15",
     title: "No value in DB or env. The feature using this credential is disabled.",
   },
 };
@@ -395,7 +395,7 @@ export function CredentialsForm({ status, sources, previews }: Props) {
                           disabled={revealing[k]}
                           aria-label={isRevealed ? "Hide" : "Show"}
                           title={isRevealed ? "Hide" : "Show saved value"}
-                          className="px-1.5 py-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition disabled:opacity-50"
+                          className="px-1.5 py-1 text-(--color-muted) hover:text-white hover:bg-white/10 rounded transition disabled:opacity-50"
                         >
                           {revealing[k] ? (
                             <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -465,7 +465,7 @@ export function CredentialsForm({ status, sources, previews }: Props) {
             type="button"
             onClick={testEmail}
             disabled={testingEmail}
-            className="px-4 py-2 rounded-lg border border-white/15 text-sm font-mono text-white/80 hover:border-(--color-cyan)/50 hover:text-(--color-cyan) hover:bg-(--color-cyan)/5 transition disabled:opacity-50"
+            className="px-4 py-2 rounded-lg border border-white/15 text-sm font-mono text-(--color-text) hover:border-(--color-cyan)/50 hover:text-(--color-cyan) hover:bg-(--color-cyan)/5 transition disabled:opacity-50"
             title="Send a diagnostic email through the Gmail OAuth pipeline and surface any error."
           >
             {testingEmail ? "Sending…" : "Send test email"}

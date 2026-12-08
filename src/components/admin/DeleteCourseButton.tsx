@@ -45,7 +45,7 @@ export function DeleteCourseButton({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="font-display font-bold text-lg mb-2">Delete course?</h3>
-            <p className="text-sm text-white/60 mb-6">
+            <p className="text-sm text-(--color-muted) mb-6">
               This will permanently delete{" "}
               <span className="text-white font-medium">&ldquo;{title}&rdquo;</span> and all of
               its modules. This action cannot be undone.

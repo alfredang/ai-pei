@@ -117,7 +117,7 @@ export default async function AffiliatePayoutsPage({
         <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
           <div className="glass overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-white/50">
+              <thead className="text-left text-xs text-(--color-muted)">
                 <tr>
                   <th className="px-4 py-3 font-medium">Affiliate</th>
                   <th className="px-4 py-3 font-medium text-right">Referrals</th>
@@ -148,7 +148,7 @@ export default async function AffiliatePayoutsPage({
                     <tr key={a.id} className={a.active ? "" : "opacity-60"}>
                       <td className="px-4 py-2">
                         <div>{a.name}</div>
-                        <div className="text-xs font-mono text-white/50">{a.code}</div>
+                        <div className="text-xs font-mono text-(--color-muted)">{a.code}</div>
                       </td>
                       <td className="px-4 py-2 text-right font-mono">{r?.total ?? 0}</td>
                       <td className="px-4 py-2 text-right font-mono">{enrolled}</td>
@@ -156,13 +156,13 @@ export default async function AffiliatePayoutsPage({
                         {paidFor}
                       </td>
                       <td className="px-4 py-2 text-right font-mono">{money(Number(p?.paid ?? 0))}</td>
-                      <td className="px-4 py-2 text-white/60">{p?.last ? p.last.toISOString().slice(0, 10) : "—"}</td>
+                      <td className="px-4 py-2 text-(--color-muted)">{p?.last ? p.last.toISOString().slice(0, 10) : "—"}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <p className="px-4 py-3 text-xs text-white/50 border-t border-white/10">
+            <p className="px-4 py-3 text-xs text-(--color-muted) border-t border-white/10">
               &quot;Paid for&quot; in amber means more students have enrolled than have been paid for.
             </p>
           </div>
@@ -206,7 +206,7 @@ export default async function AffiliatePayoutsPage({
         <PageHeading title="Payout history" />
         <div className="glass overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-white/50">
+            <thead className="text-left text-xs text-(--color-muted)">
               <tr>
                 <th className="px-4 py-3 font-medium">Paid on</th>
                 <th className="px-4 py-3 font-medium">Affiliate</th>
@@ -229,15 +229,15 @@ export default async function AffiliatePayoutsPage({
                 <tr key={h.id}>
                   <td className="px-4 py-2 whitespace-nowrap">{h.paidAt.toISOString().slice(0, 10)}</td>
                   <td className="px-4 py-2">
-                    {h.name} <span className="text-xs font-mono text-white/50">{h.code}</span>
+                    {h.name} <span className="text-xs font-mono text-(--color-muted)">{h.code}</span>
                   </td>
                   <td className="px-4 py-2 text-right font-mono">{money(Number(h.amount), h.currency)}</td>
                   <td className="px-4 py-2 text-right font-mono">{h.referralCount}</td>
-                  <td className="px-4 py-2 text-white/70">
+                  <td className="px-4 py-2 text-(--color-text)">
                     {h.reference ?? ""}
-                    {h.notes ? <div className="text-xs text-white/50">{h.notes}</div> : null}
+                    {h.notes ? <div className="text-xs text-(--color-muted)">{h.notes}</div> : null}
                   </td>
-                  <td className="px-4 py-2 text-white/50 hidden md:table-cell">{h.createdBy ?? ""}</td>
+                  <td className="px-4 py-2 text-(--color-muted) hidden md:table-cell">{h.createdBy ?? ""}</td>
                   <td className="px-4 py-2 text-right">
                     <form action={remove}>
                       <input type="hidden" name="id" value={h.id} />

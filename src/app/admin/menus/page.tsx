@@ -67,7 +67,7 @@ export default async function MenusAdmin() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Menus</h1>
+      <h1 className="page-title">Menus</h1>
       <p className="text-sm text-(--color-muted)">
         Drag the <span className="font-mono">⠿</span> handle to reorder. Use the → arrow to nest an
         item under the one above it; ← to outdent back to top-level. Click <strong>Save order</strong>{" "}
@@ -83,7 +83,7 @@ export default async function MenusAdmin() {
           return (
             <section key={m.id} className="glass rounded-xl p-6">
               <h2 className="text-xl font-bold mb-4">
-                {m.name} <span className="text-sm text-white/50">({m.location})</span>
+                {m.name} <span className="text-sm text-(--color-muted)">({m.location})</span>
               </h2>
               <MenuBuilder
                 menuId={m.id}

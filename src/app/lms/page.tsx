@@ -139,7 +139,7 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
     <div className="grid gap-5">
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(20rem,26rem)] items-stretch">
         <div className="portal-panel p-5 flex flex-col justify-center">
-          <h1 className="font-display text-[clamp(1.5rem,2.4vw,2rem)] font-bold">Welcome back, {firstName}</h1>
+          <h1 className="page-title">Welcome back, {firstName}</h1>
           <p className="mt-2 text-(--color-muted)">
             {list.length === 0
               ? "You have no classes yet. If you have a Course Run ID, register for the class on the LMS login page."

@@ -17,7 +17,7 @@ export function CourseBackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-white/10 text-white/70 hover:text-white hover:bg-white/10 transition"
+        className="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-white/10 text-(--color-text) hover:text-white hover:bg-white/10 transition"
       >
         ← Back
       </button>
@@ -34,7 +34,7 @@ export function CourseBackButton() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="font-display font-bold text-lg mb-2">Leave this page?</h3>
-            <p className="text-sm text-white/60 mb-6">
+            <p className="text-sm text-(--color-muted) mb-6">
               Any unsaved changes will be lost. Save first if you want to keep them.
             </p>
             <div className="flex justify-end gap-2">

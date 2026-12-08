@@ -59,16 +59,16 @@ export default async function CoursesList() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-3xl font-bold">Courses</h1>
+        <h1 className="page-title">Courses</h1>
         <Link href="/admin/courses/new" className="admin-btn">
           + New Course
         </Link>
       </div>
 
       <p className="text-sm text-(--color-muted) mb-6">
-        Each course is listed with all of its modules. Open a module to build its lessons, materials
-        and exams; open the course to edit its title, fees and module details. Published courses
-        appear at <span className="font-mono">/courses</span>.
+        Open an Advanced Certificate to see its modules. Each module runs as its own class, with its
+        own lessons, courseware and exams. &ldquo;Edit&rdquo; changes the course&rsquo;s title, fees and
+        module details. Published courses appear at <span className="font-mono">/courses</span>.
       </p>
 
       <CoursesBrowser rows={rows} onDelete={deleteCourse} />

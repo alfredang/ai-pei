@@ -21,7 +21,7 @@ const STATUS_CLASS: Record<LeadRow["status"], string> = {
   contacted: "bg-(--color-amber)/15 text-(--color-amber) border-(--color-amber)/30",
   qualified: "bg-(--color-purple)/15 text-(--color-purple-light) border-(--color-purple)/30",
   converted: "bg-(--color-green)/15 text-(--color-green) border-(--color-green)/30",
-  lost: "bg-white/5 text-white/40 border-white/15",
+  lost: "bg-white/5 text-(--color-muted) border-white/15",
 };
 
 function formatShort(s: string) {
@@ -88,7 +88,7 @@ export function LeadsBulkTable({
     <div className="space-y-3">
       {selected.size > 0 && (
         <div className="glass px-4 py-2 flex items-center gap-3 text-sm">
-          <span className="text-white/70 font-mono">{selected.size} selected</span>
+          <span className="text-(--color-text) font-mono">{selected.size} selected</span>
           <div className="flex items-center gap-2">
             <select
               value={bulkStatus}
@@ -122,7 +122,7 @@ export function LeadsBulkTable({
       )}
       <div className="glass rounded-xl overflow-hidden">
         <table className="w-full text-sm table-fixed">
-          <thead className="bg-white/5 text-left text-[11px] uppercase text-white/60">
+          <thead className="bg-white/5 text-left text-[11px] uppercase text-(--color-muted)">
             <tr>
               <th className="px-2 py-2 w-8">
                 <input
@@ -171,20 +171,20 @@ export function LeadsBulkTable({
                       {l.email}
                     </a>
                   </td>
-                  <td className="px-2 py-1.5 truncate font-mono text-xs text-white/70" title={l.phone ?? ""}>
+                  <td className="px-2 py-1.5 truncate font-mono text-xs text-(--color-text)" title={l.phone ?? ""}>
                     {l.phone ? (
                       <a href={`tel:${l.phone}`} className="hover:underline">
                         {l.phone}
                       </a>
                     ) : (
-                      <span className="text-white/30">—</span>
+                      <span className="text-(--color-muted)">—</span>
                     )}
                   </td>
-                  <td className="px-2 py-1.5 truncate text-white/80" title={l.company ?? ""}>
-                    {l.company ?? <span className="text-white/30">—</span>}
+                  <td className="px-2 py-1.5 truncate text-(--color-text)" title={l.company ?? ""}>
+                    {l.company ?? <span className="text-(--color-muted)">—</span>}
                   </td>
-                  <td className="px-2 py-1.5 truncate font-mono text-xs text-white/60">
-                    {l.source ?? <span className="text-white/30">—</span>}
+                  <td className="px-2 py-1.5 truncate font-mono text-xs text-(--color-muted)">
+                    {l.source ?? <span className="text-(--color-muted)">—</span>}
                   </td>
                   <td className="px-2 py-1.5">
                     <span
@@ -193,7 +193,7 @@ export function LeadsBulkTable({
                       {l.status}
                     </span>
                   </td>
-                  <td className="px-2 py-1.5 text-white/60 text-xs whitespace-nowrap">
+                  <td className="px-2 py-1.5 text-(--color-muted) text-xs whitespace-nowrap">
                     {formatShort(l.createdAt)}
                   </td>
                 </tr>
@@ -201,7 +201,7 @@ export function LeadsBulkTable({
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-white/50">
+                <td colSpan={8} className="px-4 py-8 text-center text-(--color-muted)">
                   No leads yet.
                 </td>
               </tr>

@@ -31,7 +31,7 @@ export default async function AdminDashboard() {
   if (!website) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Academy Analytics</h1>
+        <h1 className="page-title">Academy Analytics</h1>
         {facts && <AnalyticsDashboard facts={facts} showFees={false} />}
       </div>
     );
@@ -46,7 +46,7 @@ export default async function AdminDashboard() {
     ];
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Course Development</h1>
+        <h1 className="page-title">Course Development</h1>
         <div className="grid sm:grid-cols-3 gap-4">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="glass rounded-xl p-6 block">
@@ -120,7 +120,7 @@ export default async function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">{facts ? "Academy Analytics" : "Dashboard"}</h1>
+      <h1 className="page-title">{facts ? "Academy Analytics" : "Dashboard"}</h1>
       {facts && <AnalyticsDashboard facts={facts} showFees={isAdmin} />}
       {facts && <h2 className="text-2xl font-bold pt-2">Website</h2>}
 
@@ -131,7 +131,7 @@ export default async function AdminDashboard() {
             href={s.href}
             className="glass rounded-xl p-6 hover:border-(--color-cyan)/40 transition block"
           >
-            <div className="text-sm text-white/60">{s.label}</div>
+            <div className="text-sm text-(--color-muted)">{s.label}</div>
             <div className="text-3xl font-bold mt-2">{s.value}</div>
           </Link>
         ))}
@@ -146,12 +146,12 @@ export default async function AdminDashboard() {
             </Link>
           </div>
           {popularTags.length === 0 ? (
-            <p className="text-sm text-white/40">No tags yet.</p>
+            <p className="text-sm text-(--color-muted)">No tags yet.</p>
           ) : (
             <ul className="space-y-1.5">
               {popularTags.map((t, i) => (
                 <li key={t.id} className="flex items-center gap-3 text-sm">
-                  <span className="w-5 text-right text-xs font-mono text-white/30">{i + 1}.</span>
+                  <span className="w-5 text-right text-xs font-mono text-(--color-muted)">{i + 1}.</span>
                   <Link
                     href={htmlPath(`/blog?tag=${encodeURIComponent(t.slug)}`)}
                     target="_blank"
@@ -175,7 +175,7 @@ export default async function AdminDashboard() {
             </Link>
           </div>
           {latestPosts.length === 0 ? (
-            <p className="text-sm text-white/40">No posts yet.</p>
+            <p className="text-sm text-(--color-muted)">No posts yet.</p>
           ) : (
             <ul className="space-y-2.5">
               {latestPosts.map((p) => (
@@ -186,7 +186,7 @@ export default async function AdminDashboard() {
                   >
                     {p.title}
                   </Link>
-                  <div className="text-[11px] font-mono text-white/40 mt-0.5">
+                  <div className="text-[11px] font-mono text-(--color-muted) mt-0.5">
                     {p.publishedAt ? shortDate(p.publishedAt) : "—"} · /{p.slug}
                   </div>
                 </li>
@@ -203,7 +203,7 @@ export default async function AdminDashboard() {
             </Link>
           </div>
           {latestLeads.length === 0 ? (
-            <p className="text-sm text-white/40">No leads yet.</p>
+            <p className="text-sm text-(--color-muted)">No leads yet.</p>
           ) : (
             <ul className="space-y-2.5">
               {latestLeads.map((l) => (
@@ -214,7 +214,7 @@ export default async function AdminDashboard() {
                       {l.status}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-white/40 mt-0.5 truncate">
+                  <div className="text-[11px] font-mono text-(--color-muted) mt-0.5 truncate">
                     {l.email} {l.source ? `· ${l.source}` : ""} · {shortDate(l.createdAt)}
                   </div>
                 </li>

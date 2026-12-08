@@ -34,7 +34,7 @@ export default async function EmailTemplatesPage() {
                 </div>
                 <p className="text-sm text-(--color-muted) mt-1">{t.description}</p>
               </div>
-              <span className="text-xs text-white/45 shrink-0 pt-1">
+              <span className="text-xs text-(--color-muted) shrink-0 pt-1">
                 {at ? `Edited ${at.toISOString().slice(0, 10)}` : ""} Edit →
               </span>
             </Link>

@@ -63,7 +63,7 @@ export default async function TrainingHoursPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Training Hours</h1>
+        <h1 className="page-title">Training Hours</h1>
         <p className="text-(--color-muted)">
           Sessions held in the classes you teach. A session is clocked once you sign it as trainer on the class attendance page.
         </p>

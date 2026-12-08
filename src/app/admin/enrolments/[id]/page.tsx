@@ -139,7 +139,7 @@ export default async function ContractEditorPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link href="/admin/enrolments" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Enrolments</Link>
-          <h1 className="text-3xl font-bold truncate">Student contract <span className="font-mono text-2xl">{contract.contractNo}</span></h1>
+          <h1 className="page-title truncate">Student contract <span className="font-mono text-2xl">{contract.contractNo}</span></h1>
           <p className="mt-1 text-(--color-muted) meta-line">
             <span>{student.name}</span>
             <span>{student.email}</span>

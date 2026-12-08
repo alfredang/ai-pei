@@ -64,7 +64,7 @@ export default async function EditPage({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">Edit Page</h1>
+      <h1 className="page-title mb-6">Edit Page</h1>
       <PostEditorForm initial={initial} save={save} kind="page" />
     </div>
   );

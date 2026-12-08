@@ -52,7 +52,7 @@ export async function MyProfile({
           ) : (
             <span aria-hidden className="mx-auto grid place-items-center w-28 h-28 rounded-full bg-(--color-bg-deeper) text-3xl font-bold text-(--color-cyan)">{initials(u.name)}</span>
           )}
-          <h1 className="mt-3 font-display text-xl font-bold">{u.name}</h1>
+          <h1 className="page-title mt-3">{u.name}</h1>
           {u.jobTitle && <p className="text-(--color-muted)">{u.jobTitle}</p>}
           <p className="mt-1 text-sm text-(--color-muted) break-all">{u.email}</p>
           {u.linkedinUrl && (

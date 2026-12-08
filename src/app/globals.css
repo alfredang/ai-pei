@@ -390,6 +390,12 @@ body::before {
 /* The vignette belongs to the public site only. */
 body:has([data-ui="backend"])::before { display: none; }
 [data-ui="backend"] .btn-primary { background: var(--ui-btn); color: var(--ui-btn-fg); box-shadow: none; letter-spacing: 0; }
+/* One font in the back office, as in ai-lms-tms: Inter everywhere. Codes and
+   numbers that used the monospace font keep aligned digits. */
+[data-ui="backend"] { --font-mono: var(--font-sans); }
+[data-ui="backend"] .font-mono { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* Page heading (ai-lms-tms .page-title): one size on every back-office page. */
+.page-title { font-family: var(--font-sans); font-size: 1.5rem; line-height: 2rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text); }
 [data-ui="backend"] .btn-primary:hover { background: var(--ui-btn-hover); transform: none; }
 
 /* Utilities */
@@ -1278,8 +1284,10 @@ body:has([data-ui="backend"])::before { display: none; }
   .module-step-dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 2px solid var(--color-border); color: var(--color-muted); background: var(--color-bg-elevated); }
   .module-steps > li[data-state="done"] .module-step-dot { border-color: var(--ui-ok); background: var(--ui-ok); color: var(--color-bg-elevated); }
   .module-steps > li[data-state="current"] .module-step-dot { border-color: var(--ui-btn); color: var(--ui-btn); }
-  .module-tag { display: inline-block; padding: 0 0.3rem; border-radius: 0.25rem; font-size: 0.65rem; font-weight: 700; color: var(--color-bg-elevated); background: var(--chart-1); }
-  .module-tag[data-m="2"] { background: var(--chart-2); } .module-tag[data-m="3"] { background: var(--chart-3); } .module-tag[data-m="4"] { background: var(--chart-4); } .module-tag[data-m="5"] { background: var(--chart-5); } .module-tag[data-m="0"] { background: var(--chart-6); }
+  .module-tag { --tag: var(--chart-1); display: inline-block; padding: 0 0.3rem; border-radius: 0.25rem; font-size: 0.65rem; font-weight: 700; color: var(--color-bg-elevated); background: var(--tag); }
+  .module-tag[data-m="2"] { --tag: var(--chart-2); } .module-tag[data-m="3"] { --tag: var(--chart-3); } .module-tag[data-m="4"] { --tag: var(--chart-4); } .module-tag[data-m="5"] { --tag: var(--chart-5); } .module-tag[data-m="0"] { --tag: var(--chart-6); }
+  /* White text needs a darker fill than the chart colour in the light theme (4.5:1). */
+  [data-ui="backend"][data-theme="light"] .module-tag { background: color-mix(in srgb, var(--tag) 70%, #000); }
   .bo-select { min-height: 36px; padding: 0.3rem 2rem 0.3rem 0.65rem; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--ui-field, var(--color-bg-elevated)); color: var(--color-text); font-size: 0.875rem; }
   .bo-select:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 1px; }
   .chart-tooltip { pointer-events: none; position: absolute; z-index: 10; min-width: 150px; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--color-bg-elevated); color: var(--color-text); font-size: 0.75rem; box-shadow: 0 8px 24px rgba(15, 29, 71, 0.16); }

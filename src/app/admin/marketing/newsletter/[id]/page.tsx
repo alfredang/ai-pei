@@ -103,7 +103,7 @@ export default async function CampaignPage({
           <StatusPill tone={c.status === "sent" ? "ok" : c.status === "sending" ? "warn" : "off"}>
             {c.status === "sent" ? "Sent" : c.status === "sending" ? "Sending" : "Draft"}
           </StatusPill>
-          <span className="text-xs text-white/50">
+          <span className="text-xs text-(--color-muted)">
             {c.sentCount} sent{c.failedCount ? `, ${c.failedCount} failed` : ""} · {pending} waiting
           </span>
         </div>
@@ -154,7 +154,7 @@ export default async function CampaignPage({
                 </form>
               )}
             </div>
-            <p className="text-xs text-white/50">
+            <p className="text-xs text-(--color-muted)">
               Emails go out from the site&apos;s Gmail account, {SEND_BATCH} per click, so a big list never hits Gmail&apos;s
               daily limit in one go. Saving first is required: sending uses the last saved version. Nobody is ever sent
               the same newsletter twice.

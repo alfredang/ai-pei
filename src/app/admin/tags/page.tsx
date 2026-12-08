@@ -44,14 +44,14 @@ export default async function TagsAdmin() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">Tags</h1>
-        <span className="text-sm text-white/50 font-mono">[ {rows.length} total ]</span>
+        <h1 className="page-title">Tags</h1>
+        <span className="text-sm text-(--color-muted) font-mono">[ {rows.length} total ]</span>
       </div>
       <form action={add} className="glass rounded-xl p-4 flex gap-2 mb-6">
         <input
           name="name"
           placeholder="New tag name"
-          className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-white/30 focus:outline-none focus:border-(--color-cyan)/40"
+          className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-(--color-muted) focus:outline-none focus:border-(--color-cyan)/40"
         />
         <button className="px-4 py-2 rounded bg-(--color-cyan)/15 border border-(--color-cyan)/40 hover:bg-(--color-cyan)/25 text-sm">
           Add

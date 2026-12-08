@@ -108,13 +108,13 @@ export function MenuBuilder({ menuId, items: initialItems, saveOrder, addItem, d
               }`}
               style={{ marginLeft: indented ? 24 : 0 }}
             >
-              <span aria-hidden className="text-white/30 font-mono text-xs">
+              <span aria-hidden className="text-(--color-muted) font-mono text-xs">
                 ⠿
               </span>
               <span className="flex-1 truncate">
-                {indented && <span className="text-white/30 mr-1">↳</span>}
+                {indented && <span className="text-(--color-muted) mr-1">↳</span>}
                 <strong>{it.label}</strong>{" "}
-                <span className="text-white/50 text-sm font-mono">→ {it.href}</span>
+                <span className="text-(--color-muted) text-sm font-mono">→ {it.href}</span>
               </span>
               <div className="flex items-center gap-1">
                 <button
@@ -146,7 +146,7 @@ export function MenuBuilder({ menuId, items: initialItems, saveOrder, addItem, d
           );
         })}
         {items.length === 0 && (
-          <li className="px-3 py-2 text-white/50 text-sm">No items yet — add one below.</li>
+          <li className="px-3 py-2 text-(--color-muted) text-sm">No items yet — add one below.</li>
         )}
       </ul>
 

@@ -102,7 +102,7 @@ export default async function IntegrationsPage({
                 </StatusPill>
               </div>
               <p className="text-sm text-(--color-muted) mt-1">{r.usedFor}</p>
-              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-white/55">
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-(--color-muted)">
                 {r.keys.map((k, idx) => (
                   <li key={k}>
                     {k}: {r.sources[idx] === "db" ? "saved" : r.sources[idx] === "env" ? "from server env" : "missing"}

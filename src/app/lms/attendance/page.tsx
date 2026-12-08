@@ -56,7 +56,7 @@ export default async function AttendanceOverviewPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">E-Attendance</h1>
+        <h1 className="page-title">E-Attendance</h1>
         <p className="text-(--color-muted)">
           Sessions of your classes. Show the class QR code: students sign with a finger to check in, from 30 minutes before a session. Open a session to mark or correct attendance and sign as the trainer.
         </p>

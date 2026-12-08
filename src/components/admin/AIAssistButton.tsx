@@ -110,7 +110,7 @@ export function AIAssistButton({ mode, context, onResult, label }: Props) {
         onClick={run}
         disabled={loading}
         aria-busy={loading}
-        className="relative overflow-hidden px-4 py-2 text-xs rounded bg-gradient-to-r from-(--color-purple) to-(--color-cyan) hover:opacity-90 disabled:opacity-90 disabled:cursor-progress font-medium flex items-center gap-2 justify-center min-w-[180px]"
+        className="relative overflow-hidden px-4 py-2 text-xs rounded bg-(--ui-btn) text-(--ui-btn-fg) hover:bg-(--ui-btn-hover) disabled:opacity-60 font-semibold disabled:cursor-progress flex items-center gap-2 justify-center min-w-[180px]"
       >
         {loading && (
           <span

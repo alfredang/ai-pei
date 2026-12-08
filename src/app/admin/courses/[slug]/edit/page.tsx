@@ -170,7 +170,7 @@ export default async function EditCourse({
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <CourseBackButton />
-          <h1 className="text-2xl font-bold">Edit Course</h1>
+          <h1 className="page-title">Edit Course</h1>
         </div>
         {c.status === "published" && (
           <a

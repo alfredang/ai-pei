@@ -20,7 +20,7 @@ export default async function MyContractsPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">My Contract</h1>
+        <h1 className="page-title">My Contract</h1>
         <p className="text-(--color-muted)">Your PEI-Student Contract for each course. Open it to read, sign, print or save it as a PDF.</p>
       </div>
       <section className="portal-panel overflow-x-auto">

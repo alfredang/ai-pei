@@ -95,7 +95,7 @@ export default async function ContractPage({
       </div>
 
       <section className="portal-panel p-5 grid gap-1 print:hidden">
-        <h1 className="font-display text-xl font-bold">PEI-Student Contract · <span className="font-mono">{cls.runCode}</span></h1>
+        <h1 className="page-title">PEI-Student Contract · <span className="font-mono">{cls.runCode}</span></h1>
         {sp.signed && <p className="status-text status-ok">Thank you. Your contract is signed; print it or save it as a PDF to keep a copy.</p>}
         {contract.status === "signed" ? (
           <p className="text-sm text-(--color-muted)">Signed by {signed?.name} on {signed?.date}. You have a cooling-off period of 7 working days from that date.</p>

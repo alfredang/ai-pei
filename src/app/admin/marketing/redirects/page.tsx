@@ -101,7 +101,7 @@ export default async function RedirectsPage({
             <button className="px-4 py-2 rounded-lg border border-white/15 text-sm hover:bg-white/5">Search</button>
           </form>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-white/50">
+            <thead className="text-left text-xs text-(--color-muted)">
               <tr>
                 <th className="px-4 py-2 font-medium">Old address</th>
                 <th className="px-4 py-2 font-medium">Goes to</th>
@@ -119,7 +119,7 @@ export default async function RedirectsPage({
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="px-4 py-2 font-mono text-xs break-all">{r.fromPath}</td>
-                  <td className="px-4 py-2 font-mono text-xs break-all text-white/70">{r.toPath}</td>
+                  <td className="px-4 py-2 font-mono text-xs break-all text-(--color-text)">{r.toPath}</td>
                   <td className="px-4 py-2 text-right">
                     <form action={remove}>
                       <input type="hidden" name="id" value={r.id} />
@@ -131,14 +131,14 @@ export default async function RedirectsPage({
             </tbody>
           </table>
           {rows.length === 300 && (
-            <p className="px-4 py-3 text-xs text-white/50 border-t border-white/10">Showing the first 300. Search to find others.</p>
+            <p className="px-4 py-3 text-xs text-(--color-muted) border-t border-white/10">Showing the first 300. Search to find others.</p>
           )}
         </div>
         <form action={add} className="glass p-5 space-y-4">
           <h3 className="font-semibold">Add a redirect</h3>
           <TextField name="fromPath" label="Old address" placeholder="/old-page or /blog/old-post" required />
           <TextField name="toPath" label="New address" placeholder="/courses/ai or https://…" required />
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-(--color-muted)">
             Works for one-level pages (/old-page) and blog posts (/blog/old-post). Saving an old address that already
             exists replaces its target.
           </p>

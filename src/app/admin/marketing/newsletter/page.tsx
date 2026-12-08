@@ -105,7 +105,7 @@ export default async function NewsletterPage({
               <Link key={c.id} href={`${PAGE}/${c.id}`} className="p-4 flex items-center gap-4 hover:bg-white/3 transition">
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">{c.subject}</div>
-                  <div className="text-xs text-white/50 mt-0.5">
+                  <div className="text-xs text-(--color-muted) mt-0.5">
                     {c.status === "draft"
                       ? `Draft · created ${c.createdAt.toISOString().slice(0, 10)}`
                       : `${c.sentCount} sent${c.failedCount ? `, ${c.failedCount} failed` : ""}${
@@ -144,7 +144,7 @@ export default async function NewsletterPage({
               <button className="px-4 py-2 rounded-lg border border-white/15 text-sm hover:bg-white/5">Search</button>
             </form>
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-white/50">
+              <thead className="text-left text-xs text-(--color-muted)">
                 <tr>
                   <th className="px-4 py-2 font-medium">Email</th>
                   <th className="px-4 py-2 font-medium hidden md:table-cell">Name</th>
@@ -165,7 +165,7 @@ export default async function NewsletterPage({
                   <tr key={s.id}>
                     <td className="px-4 py-2 break-all">{s.email}</td>
                     <td className="px-4 py-2 hidden md:table-cell">{s.name ?? ""}</td>
-                    <td className="px-4 py-2 hidden md:table-cell text-white/55">{s.source ?? ""}</td>
+                    <td className="px-4 py-2 hidden md:table-cell text-(--color-muted)">{s.source ?? ""}</td>
                     <td className="px-4 py-2">
                       <StatusPill tone={s.status === "subscribed" ? "ok" : "off"}>
                         {s.status === "subscribed" ? "Subscribed" : "Unsubscribed"}
@@ -193,7 +193,7 @@ export default async function NewsletterPage({
               </tbody>
             </table>
             {subscribers.length === 200 && (
-              <p className="px-4 py-3 text-xs text-white/50 border-t border-white/10">
+              <p className="px-4 py-3 text-xs text-(--color-muted) border-t border-white/10">
                 Showing the latest 200. Search to find others.
               </p>
             )}

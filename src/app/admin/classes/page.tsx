@@ -101,7 +101,7 @@ export default async function ClassesAdminPage({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Classes</h1>
+          <h1 className="page-title">Classes</h1>
           <p className="mt-1 text-(--color-muted) text-sm">
             Each intake of a course is a class with its own Course Run ID. Students register with that ID on the LMS login page.
           </p>

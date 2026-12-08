@@ -49,7 +49,7 @@ export default async function BlogPreviewPage({ params }: { params: Promise<{ id
           <Link href={`/admin/marketing/blog#post-${id}`} className="text-sm text-(--color-cyan) hover:underline">
             ← Blog Pipeline
           </Link>
-          <p className="text-xs text-white/55 mt-1">
+          <p className="text-xs text-(--color-muted) mt-1">
             {wf ? STATE_LABEL[wf.state as WorkflowState] : p.status}
             {wf?.scheduledFor ? ` · publishes ${formatSgt(wf.scheduledFor)}` : ""} · {words.toLocaleString()} words · /blog/{p.slug}
           </p>
@@ -60,9 +60,9 @@ export default async function BlogPreviewPage({ params }: { params: Promise<{ id
       </div>
       {p.seoTitle || p.seoDescription ? (
         <div className="glass p-4 mb-4 text-sm">
-          <div className="text-xs text-white/50 mb-1">Search result preview</div>
+          <div className="text-xs text-(--color-muted) mb-1">Search result preview</div>
           <div className="text-(--color-cyan)">{p.seoTitle || p.title}</div>
-          <div className="text-white/70">{p.seoDescription}</div>
+          <div className="text-(--color-text)">{p.seoDescription}</div>
         </div>
       ) : null}
       {/* No allow-scripts: the article HTML is shown, never run. */}

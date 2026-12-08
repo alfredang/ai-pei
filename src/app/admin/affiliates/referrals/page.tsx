@@ -52,7 +52,7 @@ export default async function ReferralsPage({
       key={href}
       href={href}
       className={`px-3 py-1 rounded-full text-xs border ${
-        active ? "border-(--color-cyan) text-(--color-cyan)" : "border-white/10 text-white/60 hover:text-white"
+        active ? "border-(--color-cyan) text-(--color-cyan)" : "border-white/10 text-(--color-muted) hover:text-white"
       }`}
     >
       {label}
@@ -62,12 +62,12 @@ export default async function ReferralsPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Student Applications</h1>
+        <h1 className="page-title">Student Applications</h1>
         <div className="flex items-center gap-4">
           <Link href="/admin/affiliates" className="text-sm text-(--color-cyan) hover:underline">
             ← Affiliates
           </Link>
-          <span className="text-sm text-white/50 font-mono">[ {rows.length} shown ]</span>
+          <span className="text-sm text-(--color-muted) font-mono">[ {rows.length} shown ]</span>
         </div>
       </div>
 
@@ -81,10 +81,10 @@ export default async function ReferralsPage({
 
       <section className="glass rounded-xl p-6 overflow-x-auto">
         {rows.length === 0 ? (
-          <p className="text-sm text-white/40">No applications yet.</p>
+          <p className="text-sm text-(--color-muted)">No applications yet.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase text-white/60">
+            <thead className="text-left text-[11px] uppercase text-(--color-muted)">
               <tr>
                 <th className="px-2 py-2">Received</th>
                 <th className="px-2 py-2">Student</th>
@@ -99,15 +99,15 @@ export default async function ReferralsPage({
             <tbody>
               {rows.map(({ r, affiliateName }) => (
                 <tr key={r.id} className="border-t border-white/5 hover:bg-white/5 align-top">
-                  <td className="px-2 py-2 text-xs font-mono text-white/50 whitespace-nowrap">
+                  <td className="px-2 py-2 text-xs font-mono text-(--color-muted) whitespace-nowrap">
                     {new Date(r.createdAt).toLocaleDateString("en-GB")}
                   </td>
                   <td className="px-2 py-2">
                     <div className="font-medium">{r.name}</div>
-                    <div className="text-xs text-white/60">
+                    <div className="text-xs text-(--color-muted)">
                       <a href={`mailto:${r.email}`} className="hover:underline">{r.email}</a> · {r.phone}
                     </div>
-                    {r.message && <div className="text-xs text-white/40 mt-1 whitespace-pre-wrap">{r.message}</div>}
+                    {r.message && <div className="text-xs text-(--color-muted) mt-1 whitespace-pre-wrap">{r.message}</div>}
                   </td>
                   <td className="px-2 py-2">{r.nationality}</td>
                   <td className="px-2 py-2">{r.program}</td>

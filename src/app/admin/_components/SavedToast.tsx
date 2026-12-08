@@ -43,7 +43,7 @@ export function SavedToast({ message = "Saved successfully" }: { message?: strin
       </span>
       <div>
         <div className="font-display font-semibold text-sm">{message}</div>
-        <div className="text-xs text-white/60 font-mono">Changes are live</div>
+        <div className="text-xs text-(--color-muted) font-mono">Changes are live</div>
       </div>
     </div>
   );

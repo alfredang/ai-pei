@@ -21,7 +21,7 @@ const STATUSES: PageRow["status"][] = ["draft", "published", "archived"];
 const STATUS_CLASS: Record<PageRow["status"], string> = {
   draft: "bg-(--color-amber)/15 text-(--color-amber) border-(--color-amber)/30",
   published: "bg-(--color-green)/15 text-(--color-green) border-(--color-green)/30",
-  archived: "bg-white/5 text-white/40 border-white/15",
+  archived: "bg-white/5 text-(--color-muted) border-white/15",
 };
 
 function formatShort(s: string) {
@@ -143,7 +143,7 @@ export function PagesBulkTable({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search title or slug…"
-          className="flex-1 min-w-[220px] px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-white/30 focus:outline-none focus:border-(--color-cyan)/40"
+          className="flex-1 min-w-[220px] px-3 py-2 bg-white/5 border border-white/10 rounded text-sm placeholder:text-(--color-muted) focus:outline-none focus:border-(--color-cyan)/40"
         />
         <select
           value={statusFilter}
@@ -180,14 +180,14 @@ export function PagesBulkTable({
           <option value="title_asc">Title A→Z</option>
           <option value="category_asc">Category (General first)</option>
         </select>
-        <span className="text-xs text-white/50 font-mono">
+        <span className="text-xs text-(--color-muted) font-mono">
           {filtered.length}/{rows.length}
         </span>
       </div>
 
       {selected.size > 0 && (
         <div className="glass px-4 py-2 flex items-center gap-3 text-sm">
-          <span className="text-white/70 font-mono">{selected.size} selected</span>
+          <span className="text-(--color-text) font-mono">{selected.size} selected</span>
           <select
             value={bulkStatus}
             onChange={(e) => setBulkStatus(e.target.value as PageRow["status"])}
@@ -218,7 +218,7 @@ export function PagesBulkTable({
 
       <div className="glass rounded-xl overflow-x-auto -mr-8">
         <table className="text-sm w-max">
-          <thead className="bg-white/5 text-left text-[11px] uppercase text-white/60">
+          <thead className="bg-white/5 text-left text-[11px] uppercase text-(--color-muted)">
             <tr>
               <th className="px-2 py-2 w-8">
                 <input
@@ -263,14 +263,14 @@ export function PagesBulkTable({
                       {p.title}
                     </Link>
                   </td>
-                  <td className="px-3 py-1.5 text-white/60 font-mono text-xs whitespace-nowrap">/{p.slug}</td>
+                  <td className="px-3 py-1.5 text-(--color-muted) font-mono text-xs whitespace-nowrap">/{p.slug}</td>
                   <td className="px-3 py-1.5">
                     {p.category ? (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border bg-(--color-amber)/15 text-(--color-amber) border-(--color-amber)/40 whitespace-nowrap">
                         {p.category}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-white/30 font-mono">—</span>
+                      <span className="text-[10px] text-(--color-muted) font-mono">—</span>
                     )}
                   </td>
                   <td className="px-3 py-1.5">
@@ -280,7 +280,7 @@ export function PagesBulkTable({
                       {p.status}
                     </span>
                   </td>
-                  <td className="px-3 py-1.5 text-white/60 text-xs whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-(--color-muted) text-xs whitespace-nowrap">
                     {formatShort(p.updatedAt)}
                   </td>
                   <td className="px-3 py-1.5 text-right">
@@ -289,7 +289,7 @@ export function PagesBulkTable({
                         href={htmlPath(`/${p.slug}`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-white/50 hover:text-(--color-cyan) mr-3"
+                        className="text-xs text-(--color-muted) hover:text-(--color-cyan) mr-3"
                       >
                         View
                       </a>
@@ -306,7 +306,7 @@ export function PagesBulkTable({
             })}
             {paged.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-white/50">
+                <td colSpan={7} className="px-4 py-8 text-center text-(--color-muted)">
                   {q || statusFilter !== "all"
                     ? "No pages match the current filters."
                     : "No pages yet."}
@@ -326,7 +326,7 @@ export function PagesBulkTable({
           >
             ← Prev
           </button>
-          <span className="text-xs text-white/60 font-mono">
+          <span className="text-xs text-(--color-muted) font-mono">
             page {safePage} of {totalPages}
           </span>
           <button

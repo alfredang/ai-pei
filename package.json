@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3068",
-    "build": "next build",
+    "build": "node scripts/check-backoffice-tokens.mjs && next build",
+    "check:tokens": "node scripts/check-backoffice-tokens.mjs",
     "start": "next start -p 3068",
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",

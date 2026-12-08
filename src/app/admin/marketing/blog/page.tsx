@@ -252,7 +252,7 @@ export default async function BlogPipelinePage({
           title="Blog Pipeline"
           description={`Write articles from the topic queue, review them, and publish on Tuesdays and Fridays at 09:00 Singapore time. Next free slot: ${formatSgt(nextSlot)}.`}
         />
-        <p className="text-xs text-white/50 -mt-4">
+        <p className="text-xs text-(--color-muted) -mt-4">
           Edit, tag and delete posts in <Link href="/admin/posts" className="text-(--color-cyan) hover:underline">All posts</Link>.
           Scheduled posts go live when this page is opened after their time, or when POST /api/cron/blog-publish-due is called.
         </p>
@@ -269,19 +269,19 @@ export default async function BlogPipelinePage({
                 <span className="font-semibold">{p.title}</span>
                 <StatusPill tone={p.state === "pending_review" ? "warn" : "off"}>{STATE_LABEL[p.state as WorkflowState]}</StatusPill>
               </div>
-              <div className="text-xs text-white/55 mt-1">
+              <div className="text-xs text-(--color-muted) mt-1">
                 {p.courseTitle ? `Course: ${p.courseTitle} · ` : ""}
                 {p.submittedBy ? `Sent by ${p.submittedBy} · ` : ""}
                 Updated {formatSgt(p.updatedAt)}
               </div>
-              {p.excerpt && <p className="text-sm text-white/75 mt-2">{p.excerpt}</p>}
+              {p.excerpt && <p className="text-sm text-(--color-text) mt-2">{p.excerpt}</p>}
               {p.feedback && (
-                <p className="text-sm mt-2 border-l-2 border-amber-300/60 pl-3 text-amber-100/90 whitespace-pre-line">
+                <p className="text-sm mt-2 border-l-2 border-amber-300/60 pl-3 text-amber-100 whitespace-pre-line">
                   Feedback: {p.feedback}
                 </p>
               )}
               {Object.keys(p.decisions ?? {}).length > 0 && (
-                <p className="text-xs text-white/45 mt-2">
+                <p className="text-xs text-(--color-muted) mt-2">
                   {Object.entries(p.decisions).map(([who, d]) => `${who}: ${d === "approve" ? "approved" : "asked for changes"}`).join(" · ")}
                 </p>
               )}
@@ -347,7 +347,7 @@ export default async function BlogPipelinePage({
         ) : (
           <div className="glass overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-white/50">
+              <thead className="text-left text-xs text-(--color-muted)">
                 <tr>
                   <th className="px-4 py-2 font-medium">Publishes</th>
                   <th className="px-4 py-2 font-medium">Post</th>
@@ -406,11 +406,11 @@ export default async function BlogPipelinePage({
             {queue.map((q, i) => (
               <div key={q.id} className="glass p-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-xs font-mono text-white/40 mt-0.5">{i + 1}</span>
+                  <span className="text-xs font-mono text-(--color-muted) mt-0.5">{i + 1}</span>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium">{q.courseTitle}</div>
-                    {q.topics && <p className="text-sm text-white/70 mt-1 whitespace-pre-line">{q.topics}</p>}
-                    {q.links && <p className="text-xs text-white/50 mt-1 break-all whitespace-pre-line">{q.links}</p>}
+                    {q.topics && <p className="text-sm text-(--color-text) mt-1 whitespace-pre-line">{q.topics}</p>}
+                    {q.links && <p className="text-xs text-(--color-muted) mt-1 break-all whitespace-pre-line">{q.links}</p>}
                     <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
                       <form action={queueRunAction}>
                         <input type="hidden" name="id" value={q.id} />
@@ -438,7 +438,7 @@ export default async function BlogPipelinePage({
               </div>
             ))}
           </div>
-          <p className="text-xs text-white/45 mt-3">
+          <p className="text-xs text-(--color-muted) mt-3">
             &ldquo;Write now&rdquo; drafts a 1,200–1,600 word article with Claude (a few minutes), then sends it for review.
             Articles say the programmes are part-time and live online, and never mention a Student&apos;s Pass or visa as a benefit.
           </p>
@@ -516,7 +516,7 @@ export default async function BlogPipelinePage({
               placeholder="name@tertiaryinfotech.com, …"
               className="w-full px-4 py-3 bg-white/3 border border-white/10 rounded-lg text-sm focus:outline-none focus:border-(--color-cyan)"
             />
-            <p className="text-xs text-white/45">Emailed when a post is sent for review. One approval books the next slot.</p>
+            <p className="text-xs text-(--color-muted)">Emailed when a post is sent for review. One approval books the next slot.</p>
             <button className="w-full px-4 py-2 rounded-lg border border-white/15 text-sm hover:bg-white/5">Save reviewers</button>
           </form>
         </div>

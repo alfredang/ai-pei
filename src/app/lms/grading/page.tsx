@@ -84,7 +84,7 @@ export default async function GradingPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Exam Grading</h1>
+        <h1 className="page-title">Exam Grading</h1>
         <p className="text-(--color-muted)">Multiple-choice answers are marked automatically; grade each submission Competent (C) or Not Yet Competent (NYC).</p>
       </div>
       <section className="portal-panel overflow-x-auto">

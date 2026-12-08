@@ -42,7 +42,7 @@ export default async function BrowseCoursesPage({ searchParams }: { searchParams
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Browse Courses</h1>
+        <h1 className="page-title">Browse Courses</h1>
         <p className="text-(--color-muted)">Advanced Certificate programmes, taught live online. Save the ones you are interested in.</p>
       </div>
       <form className="portal-panel p-4 flex flex-wrap items-end gap-3" role="search">

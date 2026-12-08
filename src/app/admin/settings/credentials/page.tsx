@@ -78,7 +78,7 @@ export default async function CredentialsPage() {
           <span className="text-(--color-green)">ADMIN</span> = saved here ·{" "}
           <span className="text-(--color-amber)">ENV FALLBACK</span> = code is reading the
           server env var (save here to migrate) ·{" "}
-          <span className="text-white/60">NOT SET</span> = feature is disabled
+          <span className="text-(--color-muted)">NOT SET</span> = feature is disabled
         </p>
       </div>
       <CredentialsForm status={status} sources={sources} previews={previews} />

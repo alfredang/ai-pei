@@ -87,8 +87,8 @@ export default async function ServicePagesAdmin({
             href={`/admin/settings/service-pages?slug=${s}`}
             className={`px-3 py-1.5 rounded-md text-xs font-mono border transition ${
               s === activeSlug
-                ? "bg-(--color-cyan)/10 border-(--color-cyan)/40 text-(--color-cyan)"
-                : "border-white/10 text-white/65 hover:text-white hover:border-white/25"
+                ? "bg-(--ui-btn) border-(--ui-btn) text-(--ui-btn-fg)"
+                : "border-white/10 text-(--color-muted) hover:text-white hover:border-white/25"
             }`}
           >
             {SERVICE_PAGES[s].title}
@@ -106,7 +106,7 @@ export default async function ServicePagesAdmin({
               {override ? (
                 <span className="text-(--color-amber)">Admin override active</span>
               ) : (
-                <span className="text-white/45">Using file defaults</span>
+                <span className="text-(--color-muted)">Using file defaults</span>
               )}
             </p>
           </div>

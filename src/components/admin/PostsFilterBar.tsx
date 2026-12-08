@@ -84,7 +84,7 @@ export function PostsFilterBar({
           </option>
         ))}
       </select>
-      <label className="text-xs text-white/50 flex items-center gap-1 shrink-0">
+      <label className="text-xs text-(--color-muted) flex items-center gap-1 shrink-0">
         From
         <input
           type="date"
@@ -94,7 +94,7 @@ export function PostsFilterBar({
           className="px-2 py-1.5 text-sm rounded-md bg-white/5 border border-white/10 focus:outline-none focus:border-(--color-cyan)"
         />
       </label>
-      <label className="text-xs text-white/50 flex items-center gap-1 shrink-0">
+      <label className="text-xs text-(--color-muted) flex items-center gap-1 shrink-0">
         To
         <input
           type="date"
@@ -113,12 +113,12 @@ export function PostsFilterBar({
       {hasAnyFilter && (
         <Link
           href="/admin/posts"
-          className="px-2 py-1.5 text-sm rounded-md text-white/60 hover:text-white shrink-0"
+          className="px-2 py-1.5 text-sm rounded-md text-(--color-muted) hover:text-white shrink-0"
         >
           Reset
         </Link>
       )}
-      <div className="ml-auto pl-2 text-xs text-white/50 whitespace-nowrap shrink-0">
+      <div className="ml-auto pl-2 text-xs text-(--color-muted) whitespace-nowrap shrink-0">
         {count} {count === 1 ? "post" : "posts"}
       </div>
     </form>

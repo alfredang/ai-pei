@@ -27,7 +27,7 @@ export default async function BillingPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Payment History</h1>
+        <h1 className="page-title">Payment History</h1>
         <p className="text-(--color-muted)">
           Your invoices and payments. For billing questions, write to the academy and quote the invoice number.
         </p>

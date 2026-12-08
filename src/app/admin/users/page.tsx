@@ -178,7 +178,7 @@ export default async function UsersPage({
       <SavedToast />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Users</h1>
+          <h1 className="page-title">Users</h1>
           <p className="mt-1 text-sm text-(--color-muted)">
             {total} accounts. A person can hold several roles; they switch between them with “View as”.
             {!all && " Students and teachers are managed here; staff accounts are managed by the Principal."}

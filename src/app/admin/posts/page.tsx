@@ -208,7 +208,7 @@ export default async function PostsList({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-3xl font-bold">Posts</h1>
+        <h1 className="page-title">Posts</h1>
         <form action={createPost}>
           <button className="px-4 py-2 rounded bg-neon-blue/30 border border-neon-blue/50 hover:bg-neon-blue/40 text-sm font-medium">
             + New Post
@@ -248,7 +248,7 @@ export default async function PostsList({
       />
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-3 text-xs text-white/60">
+        <div className="flex items-center justify-between mt-3 text-xs text-(--color-muted)">
           <div>
             Page {currentPage} of {totalPages}
           </div>
@@ -261,7 +261,7 @@ export default async function PostsList({
             </PageLink>
             {pageNumbers(currentPage, totalPages).map((n, i) =>
               n === "…" ? (
-                <span key={`e${i}`} className="px-2 text-white/40">
+                <span key={`e${i}`} className="px-2 text-(--color-muted)">
                   …
                 </span>
               ) : (
@@ -302,7 +302,7 @@ function PageLink({
 }) {
   if (disabled) {
     return (
-      <span className="px-2.5 py-1 rounded border border-white/5 text-white/30 cursor-not-allowed">
+      <span className="px-2.5 py-1 rounded border border-white/5 text-(--color-muted) cursor-not-allowed">
         {children}
       </span>
     );

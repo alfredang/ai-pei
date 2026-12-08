@@ -100,6 +100,6 @@ export function StatusPill({ tone, children }: { tone: "ok" | "warn" | "off"; ch
       ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
       : tone === "warn"
         ? "bg-amber-500/15 text-amber-300 border-amber-400/30"
-        : "bg-white/5 text-white/50 border-white/10";
+        : "bg-white/5 text-(--color-muted) border-white/10";
   return <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${cls}`}>{children}</span>;
 }

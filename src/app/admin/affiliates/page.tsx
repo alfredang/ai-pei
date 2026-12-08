@@ -85,12 +85,12 @@ export default async function AffiliatesPage({
     <div className="space-y-8">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-bold">Affiliates</h1>
+          <h1 className="page-title">Affiliates</h1>
           <Link href="/admin/affiliates/referrals" className="text-sm text-(--color-cyan) hover:underline">
             All student applications →
           </Link>
         </div>
-        <p className="text-sm text-white/60 max-w-3xl">
+        <p className="text-sm text-(--color-muted) max-w-3xl">
           Each affiliate gets a tracking link to forward to prospective international students.
           Applications submitted through the link are attributed to the affiliate and emailed to
           angch@ (cc tansc@, angss@). Deactivating an affiliate stops new attribution but keeps
@@ -120,13 +120,13 @@ export default async function AffiliatesPage({
 
       <section className="glass rounded-xl p-6">
         <h2 className="font-display text-lg font-semibold mb-4">
-          Affiliates <span className="text-xs font-mono text-white/40">({rows.length})</span>
+          Affiliates <span className="text-xs font-mono text-(--color-muted)">({rows.length})</span>
         </h2>
         {rows.length === 0 ? (
-          <p className="text-sm text-white/40">No affiliates yet.</p>
+          <p className="text-sm text-(--color-muted)">No affiliates yet.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase text-white/60">
+            <thead className="text-left text-[11px] uppercase text-(--color-muted)">
               <tr>
                 <th className="px-2 py-2">Affiliate</th>
                 <th className="px-2 py-2">Tracking link</th>
@@ -140,14 +140,14 @@ export default async function AffiliatesPage({
                 <tr key={r.id} className={`border-t border-white/5 hover:bg-white/5 ${r.active ? "" : "opacity-50"}`}>
                   <td className="px-2 py-2 align-top">
                     <div className="font-medium">{r.name}</div>
-                    <div className="text-xs text-white/50">
+                    <div className="text-xs text-(--color-muted)">
                       {[r.email, r.phone, r.country].filter(Boolean).join(" · ") || "—"}
                     </div>
-                    {r.notes && <div className="text-xs text-white/40 mt-1">{r.notes}</div>}
+                    {r.notes && <div className="text-xs text-(--color-muted) mt-1">{r.notes}</div>}
                   </td>
                   <td className="px-2 py-2 align-top">
                     <div className="flex items-center gap-3">
-                      <code className="font-mono text-xs text-white/80 break-all">{linkFor(r.code)}</code>
+                      <code className="font-mono text-xs text-(--color-text) break-all">{linkFor(r.code)}</code>
                       <CopyButton text={linkFor(r.code)} />
                     </div>
                   </td>
@@ -165,7 +165,7 @@ export default async function AffiliatesPage({
                         {r.active ? (
                           <span className="text-(--color-green)">Active · deactivate</span>
                         ) : (
-                          <span className="text-white/60">Inactive · activate</span>
+                          <span className="text-(--color-muted)">Inactive · activate</span>
                         )}
                       </button>
                     </form>

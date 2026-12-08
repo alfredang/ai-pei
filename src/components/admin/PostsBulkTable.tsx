@@ -142,7 +142,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
       )}
       <div className="glass rounded-xl overflow-x-auto">
         <table className="min-w-full text-sm whitespace-nowrap">
-          <thead className="bg-white/5 text-left text-[11px] uppercase tracking-wider text-white/60">
+          <thead className="bg-white/5 text-left text-[11px] uppercase tracking-wider text-(--color-muted)">
             <tr>
               <th className="px-3 py-2 w-8">
                 <input
@@ -192,7 +192,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                         disabled={!setFeatured || pending}
                         title={current ? "Unfeature this post" : "Feature this post on homepage"}
                         className={`text-base leading-none transition ${
-                          current ? "text-(--color-amber)" : "text-white/20 hover:text-white/60"
+                          current ? "text-(--color-amber)" : "text-(--color-muted) hover:text-(--color-muted)"
                         } disabled:opacity-50`}
                       >
                         {current ? "★" : "☆"}
@@ -205,7 +205,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                     {p.title}
                   </Link>
                 </td>
-                <td className="px-3 py-1.5 text-white/60 font-mono text-xs max-w-[260px] truncate" title={p.slug}>
+                <td className="px-3 py-1.5 text-(--color-muted) font-mono text-xs max-w-[260px] truncate" title={p.slug}>
                   {p.slug}
                 </td>
                 <td className="px-3 py-1.5">
@@ -215,7 +215,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                         ? "bg-emerald-500/15 text-emerald-300"
                         : p.status === "draft"
                           ? "bg-amber-500/15 text-amber-300"
-                          : "bg-white/10 text-white/60"
+                          : "bg-white/10 text-(--color-muted)"
                     }`}
                   >
                     {p.status}
@@ -229,13 +229,13 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                     </Link>
                   )}
                 </td>
-                <td className="px-3 py-1.5 text-white/70">
+                <td className="px-3 py-1.5 text-(--color-text)">
                   {p.category ? (
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-yellow-400/10 text-yellow-300 border border-yellow-400/30">
                       {p.category}
                     </span>
                   ) : (
-                    <span className="text-white/30 text-xs">—</span>
+                    <span className="text-(--color-muted) text-xs">—</span>
                   )}
                 </td>
                 <td
@@ -243,17 +243,17 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                   title={p.tags.map((t) => t.name).join(", ")}
                 >
                   {p.tags.length === 0 ? (
-                    <span className="text-white/30 text-xs">—</span>
+                    <span className="text-(--color-muted) text-xs">—</span>
                   ) : (
-                    <span className="text-white/70 text-xs">
+                    <span className="text-(--color-text) text-xs">
                       {p.tags.map((t) => t.name).join(", ")}
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-1.5 text-white/60 text-xs">
+                <td className="px-3 py-1.5 text-(--color-muted) text-xs">
                   {formatShort(p.createdAt)}
                 </td>
-                <td className="px-3 py-1.5 text-white/60 text-xs">
+                <td className="px-3 py-1.5 text-(--color-muted) text-xs">
                   {formatShort(p.updatedAt)}
                 </td>
                 <td className="px-3 py-1.5 text-right">
@@ -270,7 +270,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
                       </a>
                     ) : (
                       <span
-                        className="px-2 py-1 text-xs rounded border border-white/5 text-white/30 cursor-not-allowed"
+                        className="px-2 py-1 text-xs rounded border border-white/5 text-(--color-muted) cursor-not-allowed"
                         title="Only published posts have a public URL"
                       >
                         View
@@ -289,7 +289,7 @@ export function PostsBulkTable({ rows, deleteMany, setFeatured, setStatusMany }:
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-10 text-center text-white/50">
+                <td colSpan={10} className="px-4 py-10 text-center text-(--color-muted)">
                   No posts found.
                 </td>
               </tr>

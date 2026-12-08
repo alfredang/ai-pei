@@ -38,7 +38,7 @@ export function MediaUploader() {
           onChange={onChange}
           disabled={uploading}
         />
-        {msg && <span className="text-xs text-white/70">{msg}</span>}
+        {msg && <span className="text-xs text-(--color-text)">{msg}</span>}
       </label>
     </div>
   );

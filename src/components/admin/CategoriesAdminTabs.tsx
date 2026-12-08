@@ -44,10 +44,10 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
     <div className="space-y-4">
       <div className="flex gap-2 border-b border-white/10">
         <TabLink href="/admin/categories?tab=page" active={activeTab === "page"}>
-          Page categories <span className="text-white/40 ml-1 font-mono">[{pageTotal}]</span>
+          Page categories <span className="text-(--color-muted) ml-1 font-mono">[{pageTotal}]</span>
         </TabLink>
         <TabLink href="/admin/categories?tab=post" active={activeTab === "post"}>
-          Blog categories <span className="text-white/40 ml-1 font-mono">[{postTotal}]</span>
+          Blog categories <span className="text-(--color-muted) ml-1 font-mono">[{postTotal}]</span>
         </TabLink>
       </div>
 
@@ -60,7 +60,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
         />
         <button
           type="submit"
-          className="px-4 py-2 rounded bg-(--color-cyan)/20 border border-(--color-cyan)/40 hover:bg-(--color-cyan)/30 text-(--color-cyan) text-sm font-medium"
+          className="px-4 py-2 rounded bg-(--color-cyan)/20 border border-(--color-cyan)/40 hover:bg-(--color-cyan)/30 text-(--color-text) text-sm font-semibold"
         >
           + Add
         </button>
@@ -68,7 +68,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
 
       <div className="glass rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-white/5 text-left text-[11px] uppercase text-white/60">
+          <thead className="bg-white/5 text-left text-[11px] uppercase text-(--color-muted)">
             <tr>
               <th className="px-3 py-2">Name</th>
               <th className="px-3 py-2">Slug</th>
@@ -81,7 +81,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
           <tbody>
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-white/50 text-xs">
+                <td colSpan={4} className="px-4 py-8 text-center text-(--color-muted) text-xs">
                   No {activeTab === "page" ? "page" : "blog"} categories yet.
                 </td>
               </tr>
@@ -128,7 +128,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="px-3 py-1 rounded border border-white/10 text-white/60 text-xs"
+                          className="px-3 py-1 rounded border border-white/10 text-(--color-muted) text-xs"
                         >
                           Cancel
                         </button>
@@ -137,7 +137,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
                   ) : (
                     <>
                       <td className="px-3 py-1.5 font-medium">{c.name}</td>
-                      <td className="px-3 py-1.5 text-white/60 font-mono text-xs whitespace-nowrap">
+                      <td className="px-3 py-1.5 text-(--color-muted) font-mono text-xs whitespace-nowrap">
                         /{c.slug}
                       </td>
                       <td className="px-3 py-1.5 text-right">
@@ -145,7 +145,7 @@ export function CategoriesAdminTabs({ rows, activeTab, add, update, remove }: Pr
                           className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
                             used > 0
                               ? "bg-(--color-cyan)/10 text-(--color-cyan) border-(--color-cyan)/30"
-                              : "bg-white/5 text-white/40 border-white/10"
+                              : "bg-white/5 text-(--color-muted) border-white/10"
                           }`}
                         >
                           {used}
@@ -193,7 +193,7 @@ function TabLink({
       className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition ${
         active
           ? "border-(--color-cyan) text-(--color-cyan)"
-          : "border-transparent text-white/60 hover:text-white"
+          : "border-transparent text-(--color-muted) hover:text-white"
       }`}
     >
       {children}

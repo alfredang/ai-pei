@@ -76,7 +76,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">My Calendar</h1>
+          <h1 className="page-title">My Calendar</h1>
           <p className="text-(--color-muted)">Live sessions of your classes by module, in Singapore time (SGT).</p>
         </div>
         <nav className="flex items-center gap-2" aria-label="Month">

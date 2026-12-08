@@ -143,7 +143,7 @@ export default async function ExamEditPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link href="/admin/exams" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Exams</Link>
-          <h1 className="text-3xl font-bold truncate">{e.title}</h1>
+          <h1 className="page-title truncate">{e.title}</h1>
           <p className="mt-1 text-(--color-muted) meta-line">
             <span>{row.courseTitle}</span>
             <span>{plural(questions.length, "question")}</span>

@@ -12,7 +12,7 @@ function Kpi({ label, value, sub, href }: { label: string; value: string | numbe
     <div className="glass p-5 h-full">
       <div className="text-sm text-(--color-muted)">{label}</div>
       <div className="text-3xl font-display font-bold mt-1">{value}</div>
-      {sub && <div className="text-xs text-white/50 mt-1">{sub}</div>}
+      {sub && <div className="text-xs text-(--color-muted) mt-1">{sub}</div>}
     </div>
   );
   return href ? (
@@ -119,11 +119,11 @@ export default async function MarketingDashboard() {
                 <li key={l.id} className="py-2 flex justify-between gap-4">
                   <span className="min-w-0">
                     <span className="block truncate">{l.name}</span>
-                    <span className="block text-xs text-white/50 truncate">
+                    <span className="block text-xs text-(--color-muted) truncate">
                       {l.email} · {l.source || "unknown"}
                     </span>
                   </span>
-                  <span className="text-xs text-white/50 shrink-0 text-right">
+                  <span className="text-xs text-(--color-muted) shrink-0 text-right">
                     {l.status}
                     <br />
                     {l.createdAt.toISOString().slice(0, 10)}

@@ -50,7 +50,7 @@ export function LogoUploader({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="Logo preview" className="max-w-full max-h-full object-contain" />
           ) : (
-            <span className="text-[10px] font-mono text-white/40">NO LOGO</span>
+            <span className="text-[10px] font-mono text-(--color-muted)">NO LOGO</span>
           )}
         </div>
         <div className="flex-1">

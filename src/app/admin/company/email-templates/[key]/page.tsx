@@ -102,7 +102,7 @@ export default async function EditEmailTemplate({
               </button>
             </form>
             <form action={reset}>
-              <button className="px-4 py-2 rounded-lg border border-white/15 text-sm text-white/70 hover:bg-white/5 transition">
+              <button className="px-4 py-2 rounded-lg border border-white/15 text-sm text-(--color-text) hover:bg-white/5 transition">
                 Reset to default
               </button>
             </form>

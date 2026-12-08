@@ -32,7 +32,7 @@ export default async function LeadsList() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">Leads</h1>
+        <h1 className="page-title">Leads</h1>
         <div className="flex items-center gap-4">
           <a
             href="/admin/leads/blocklist"
@@ -40,7 +40,7 @@ export default async function LeadsList() {
           >
             Blocklist / Allowlist →
           </a>
-          <span className="text-sm text-white/50 font-mono">[ {list.length} total ]</span>
+          <span className="text-sm text-(--color-muted) font-mono">[ {list.length} total ]</span>
         </div>
       </div>
       <LeadsBulkTable

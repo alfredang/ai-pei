@@ -22,7 +22,7 @@ export default async function PayoutsPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-[clamp(1.4rem,2.3vw,1.9rem)] font-bold">Payouts</h1>
+        <h1 className="page-title">Payouts</h1>
         <p className="text-(--color-muted)">Teaching fees recorded by the academy, by class.</p>
       </div>
       <section className="portal-panel p-5 flex flex-wrap gap-8">
