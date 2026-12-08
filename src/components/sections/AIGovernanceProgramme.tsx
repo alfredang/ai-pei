@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck } from "react-icons/hi2";
+import { HiArrowDownTray, HiCheckCircle, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck } from "react-icons/hi2";
 import { Container } from "@/components/layout/Container";
 import {
   AI_GOVERNANCE_BROCHURE,
@@ -185,9 +185,6 @@ export function AIGovernancePillars() {
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-(--color-muted)">
               The course covers all four pillars across its three modules, from protecting language models to reviewing AI-generated code.
             </p>
-            <a href="https://www.youtube.com/watch?v=ND0BE7GFCO8&t=266s" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
-              Watch Hack With Zach’s framework overview <HiArrowUpRight aria-hidden className="size-3.5 shrink-0" />
-            </a>
           </div>
           <ul className="grid gap-px bg-(--color-border) sm:grid-cols-2">
             {securityPillars.map(({ title, icon: Icon, detail, modules }) => (
