@@ -3,8 +3,9 @@ import { z } from "zod";
 import { setCredential, type CredentialKey } from "@/lib/secrets";
 import { syncAuthorized } from "@/lib/sync-auth";
 
-// Only the email and calendar settings travel this way. Values arrive in
-// plain text over HTTPS and are encrypted here with this server's AUTH_SECRET.
+// Settings ported from the sister sites: email, calendar, Google sign-in and
+// file storage. Values arrive in plain text over HTTPS and are encrypted here
+// with this server's AUTH_SECRET. AI tokens are never accepted.
 const ALLOWED: CredentialKey[] = [
   "gmail_user",
   "gmail_client_id",
@@ -16,6 +17,14 @@ const ALLOWED: CredentialKey[] = [
   "smtp_password",
   "smtp_from",
   "google_calendar_id",
+  "google_oauth_client_id",
+  "google_oauth_client_secret",
+  "r2_account_id",
+  "r2_access_key_id",
+  "r2_secret_access_key",
+  "r2_bucket",
+  "r2_public_url",
+  "r2_endpoint",
 ];
 
 const payloadSchema = z.object({
