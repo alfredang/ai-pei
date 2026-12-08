@@ -99,9 +99,12 @@ export function AIGovernanceHero({
             <p className="text-sm text-(--color-muted)">
               SSG / SWDA course permission reference <strong className="text-(--color-text)">{AI_GOVERNANCE_PERMISSION}</strong>
             </p>
-            <a href={AI_GOVERNANCE_PERMISSION_DIRECTORY} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline underline-offset-4 sm:min-h-0">
-              Verify in TPGateway’s permitted courses directory <HiArrowUpRight aria-hidden className="size-3.5 shrink-0" />
-            </a>
+            <div>
+              <a href={AI_GOVERNANCE_PERMISSION_DIRECTORY} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline underline-offset-4 sm:min-h-0">
+                Verify in TPGateway’s permitted courses directory <HiArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+              </a>
+              <p className="text-xs leading-relaxed text-(--color-muted)">Search for “AI Security and Governance Management”.</p>
+            </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-(--color-muted)">
             Tertiary Infotech Academy · PEI registration 201200696W · 19 Nov 2025 to 18 Nov 2027.

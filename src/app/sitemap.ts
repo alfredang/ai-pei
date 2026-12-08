@@ -6,6 +6,8 @@ import { EDTOOLS } from "@/lib/edtools-data";
 import { absoluteHtmlUrl } from "@/lib/html-url";
 import { peiEducationPosts } from "@/lib/pei-education-posts";
 
+export const revalidate = 60;
+
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.tertiaryinfotech.edu.sg";
 const url = (path: string) => absoluteHtmlUrl(BASE, path);
 
