@@ -14,10 +14,12 @@ export function CourseRegisterForm({
   courseTitle,
   courseSlug,
   modules,
+  preferredIntake,
 }: {
   courseTitle: string;
   courseSlug: string;
   modules: string[];
+  preferredIntake?: string;
 }) {
   const [state, setState] = useState<"idle" | "sending" | "ok" | "err">("idle");
   const [msg, setMsg] = useState<string>("");
@@ -125,6 +127,7 @@ export function CourseRegisterForm({
             <label className="kicker block mb-2">Message</label>
             <textarea
               name="message"
+              defaultValue={preferredIntake ?? ""}
               rows={3}
               className="w-full px-4 py-3 rounded-lg bg-white/3 border border-white/10 focus:outline-none focus:border-(--color-cyan) focus:ring-2 focus:ring-(--color-cyan)/20 transition placeholder:text-white/30"
               placeholder="Any special requests or questions about this course?"

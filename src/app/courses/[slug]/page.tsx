@@ -5,6 +5,8 @@ import { and, asc, eq } from "drizzle-orm";
 import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { AIGovernanceCurriculum, AIGovernanceHero } from "@/components/sections/AIGovernanceProgramme";
+import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import { CourseRegisterForm } from "@/components/sections/CourseRegisterForm";
 import { InternationalStudentSupport } from "@/components/sections/InternationalStudentSupport";
 import {
@@ -679,6 +681,11 @@ export default async function CourseDetail({
   const data = await getCourse(slug);
   if (!data) notFound();
   const { course: c, modules } = data;
+  const isAIGovernance = c.slug === AI_GOVERNANCE_SLUG;
+  const now = Date.now();
+  const offerStatus = aiGovernanceOfferStatus(now);
+  const intake = isAIGovernance ? aiGovernanceJanuaryIntake(now) : undefined;
+  const activeOffer = isAIGovernance && offerStatus === "active" ? AI_GOVERNANCE_OFFER : null;
 
   const outcomeItems = lines(c.outcomes);
   const enrollItems = lines(c.whoShouldEnroll);
@@ -709,11 +716,12 @@ export default async function CourseDetail({
           },
         }
       : {}),
-    ...(fee
+    ...(fee || activeOffer
       ? {
           offers: {
             "@type": "Offer",
-            price: fee.incl.toFixed(2),
+            price: (activeOffer?.includingGst ?? fee?.incl)?.toFixed(2),
+            ...(activeOffer ? { validFrom: activeOffer.startsOn, priceValidUntil: activeOffer.endsOn } : {}),
             priceCurrency: "SGD",
             category: "Paid",
           },
@@ -755,7 +763,8 @@ export default async function CourseDetail({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
         />
 
-        {/* Hero */}
+        {isAIGovernance && <AIGovernanceHero title={c.title} status={offerStatus} intake={intake} />}
+        {!isAIGovernance && (
         <section className="relative pt-10 pb-12 overflow-hidden">
           <div className="grid-bg opacity-50" />
           <div
@@ -833,9 +842,12 @@ export default async function CourseDetail({
             </div>
           </Container>
         </section>
+        )}
+
+        {isAIGovernance && <AIGovernanceCurriculum modules={modules} outcomes={outcomeItems} />}
 
         {/* Overview */}
-        {c.overview && (
+        {!isAIGovernance && c.overview && (
           <section className="py-12">
             <Container className="max-w-3xl">
               <div className="kicker mb-4">[ COURSE OVERVIEW ]</div>
@@ -852,7 +864,7 @@ export default async function CourseDetail({
         {seo && <KeywordIntroSection intro={seo.intro} />}
 
         {/* Modules */}
-        {modules.length > 0 && (
+        {!isAIGovernance && modules.length > 0 && (
           <section className="py-12">
             <Container>
               <div className="text-center mb-10">
@@ -949,10 +961,10 @@ export default async function CourseDetail({
         )}
 
         {/* Outcomes + Who should enroll */}
-        {(outcomeItems.length > 0 || enrollItems.length > 0) && (
+        {((!isAIGovernance && outcomeItems.length > 0) || enrollItems.length > 0) && (
           <section className="py-12">
-            <Container className="grid md:grid-cols-2 gap-6">
-              {outcomeItems.length > 0 && (
+            <Container className={isAIGovernance ? "" : "grid md:grid-cols-2 gap-6"}>
+              {!isAIGovernance && outcomeItems.length > 0 && (
                 <div className="glass card-hover p-7">
                   <div className="flex items-center gap-2 mb-4">
                     <HiAcademicCap className="w-5 h-5 text-(--color-cyan)" />
@@ -1106,7 +1118,7 @@ export default async function CourseDetail({
                 <HiMapPin className="w-5 h-5 text-(--color-cyan)" />
                 <h2 className="font-display font-bold text-xl">Delivery &amp; Venue</h2>
               </div>
-              <p className="text-sm text-(--color-muted) leading-relaxed">{VENUE}</p>
+              <p className="text-sm text-(--color-muted) leading-relaxed">{isAIGovernance ? "All classes and assessments are delivered live online. Admissions will confirm the timetable and joining details." : VENUE}</p>
             </div>
           </Container>
         </section>
@@ -1241,13 +1253,14 @@ export default async function CourseDetail({
         {seo && <KeywordFaqSection heading={seo.faqHeading} faqs={seo.faqs} />}
 
         {/* International student support */}
-        <InternationalStudentSupport />
+        {!isAIGovernance && <InternationalStudentSupport />}
 
         {/* Register */}
         <CourseRegisterForm
           courseTitle={c.title}
           courseSlug={c.slug}
           modules={modules.map((m) => m.title)}
+          preferredIntake={intake}
         />
       </main>
       <Footer />

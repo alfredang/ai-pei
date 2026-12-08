@@ -1,0 +1,29 @@
+import { GST_RATE } from "./course-fee";
+
+export const AI_GOVERNANCE_SLUG = "advanced-certificate-in-ai-security-and-governance-management";
+export const AI_GOVERNANCE_PERMISSION = "FU265498016";
+export const AI_GOVERNANCE_BROCHURE = "/brochures/ai-security-and-governance-january-2027.pdf";
+
+const startsAt = Date.parse("2027-01-01T00:00:00+08:00");
+const januaryEndsAt = Date.parse("2027-02-01T00:00:00+08:00");
+const endsAt = Date.parse("2028-01-01T00:00:00+08:00");
+const beforeGst = 1000;
+const includingGst = Math.round(beforeGst * (1 + GST_RATE) * 100) / 100;
+
+export const AI_GOVERNANCE_OFFER = {
+  beforeGst,
+  includingGst,
+  instalment: includingGst / 2,
+  startsOn: "2027-01-01",
+  endsOn: "2027-12-31",
+};
+
+export function aiGovernanceOfferStatus(now = Date.now()) {
+  if (now < startsAt) return "upcoming";
+  if (now < endsAt) return "active";
+  return "ended";
+}
+
+export function aiGovernanceJanuaryIntake(now = Date.now()) {
+  return now < januaryEndsAt ? "January 2027 intake" : undefined;
+}
