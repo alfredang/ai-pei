@@ -8,16 +8,17 @@
  * `alignCourseWithProposal()` is the explicit admin action that replaces a
  * course's modules and lessons with the proposal's.
  */
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, courseLessons, courseModules, courses } from "@/db/schema";
+import { classSessions, classes, courseLessons, courseModules, courses } from "@/db/schema";
 import { COURSE_PROPOSALS, moduleTitle, proposalFor, proposalLessons, type CourseProposal, type ProposalModule } from "@/lib/course-proposals";
+import { bareModuleTitle, splitSessions, topicsFor } from "@/lib/course-topics";
 import { AI_GOVERNANCE_COURSE_CODE, AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF, AI_GOVERNANCE_SLUG } from "@/lib/ai-governance-intake";
 
 const SEEDED_KEY = "lms:course_content_seeded";
+const TOPICS_KEY = "lms:lessons_by_topic";
 
-/** "Module 2: Securing AI Systems" → "securing ai systems". */
-const bare = (t: string) => t.replace(/^Module\s+\w+(\s*\([^)]*\))?\s*:\s*/i, "").trim().toLowerCase();
+const bare = bareModuleTitle;
 
 function moduleRow(courseId: number, i: number, m: ProposalModule) {
   const n = m.teachingSessions + m.assessmentSessions;
@@ -55,7 +56,9 @@ function planFor(mod: StoredModule, proposal?: CourseProposal): ProposalModule {
 /** Write the lessons of every module of a course (the course must have none). */
 async function writeLessons(courseId: number, proposal?: CourseProposal): Promise<number> {
   const mods = await db.select().from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id));
-  const rows = mods.flatMap((mod) => proposalLessons(planFor(mod, proposal)).map((l) => ({ ...l, courseId, moduleId: mod.id })));
+  const rows = mods.flatMap((mod) =>
+    proposalLessons(planFor(mod, proposal), topicsFor(proposal, mod.title)).map((l) => ({ ...l, courseId, moduleId: mod.id })),
+  );
   if (rows.length === 0) return 0;
   await db.insert(courseLessons).values(rows.map((r, i) => ({ ...r, sortOrder: i + 1 })));
   return rows.length;
@@ -125,6 +128,59 @@ export async function ensureCourseContent(): Promise<string[]> {
     INSERT INTO settings (key, value, updated_at) VALUES (${SEEDED_KEY}, ${JSON.stringify(done)}::jsonb, now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
   `);
+
+  ran.push(...(await lessonsByTopic()));
+  return ran;
+}
+
+/**
+ * Once: turn the "Session N" lessons seeded before topics existed into the
+ * module's topics (course-topics.ts). Only a module whose lessons are still
+ * the untouched seed is changed; its timetabled sessions move to the topic
+ * they fall in, so progress, attendance and certificates are unaffected.
+ */
+async function lessonsByTopic(): Promise<string[]> {
+  const res = await db.execute(sql`SELECT 1 FROM settings WHERE key = ${TOPICS_KEY}`);
+  if (res.rows.length) return [];
+  const ran: string[] = [];
+  const all = await db.select({ id: courses.id, slug: courses.slug }).from(courses);
+  for (const c of all) {
+    const proposal = proposalFor(c.slug);
+    if (!proposal) continue;
+    const mods = await db.select().from(courseModules).where(eq(courseModules.courseId, c.id));
+    for (const mod of mods) {
+      const topics = topicsFor(proposal, mod.title);
+      if (!topics) continue;
+      const lessons = await db.select().from(courseLessons).where(eq(courseLessons.moduleId, mod.id)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+      const seeded = (l: (typeof lessons)[number]) =>
+        !l.videoUrl && (l.body === null || l.body.startsWith("Learning objective:") || l.body.startsWith("Assessment for this module."));
+      const sessions = lessons.filter((l) => /^Session \d+$/.test(l.title));
+      if (sessions.length === 0 || !lessons.every((l) => seeded(l) && (sessions.includes(l) || l.title === "Module assessment"))) continue;
+      const counts = splitSessions(sessions.length, topics.length);
+      const short = mod.title.replace(/^(Module\s+\w+).*$/i, "$1");
+      await db.transaction(async (tx) => {
+        let k = 0;
+        for (const [i, title] of topics.entries()) {
+          const group = sessions.slice(k, k + counts[i]);
+          k += counts[i];
+          if (group.length === 0) continue;
+          const [topic] = await tx
+            .insert(courseLessons)
+            .values({ courseId: c.id, moduleId: mod.id, title, durationMinutes: group.reduce((a, l) => a + (l.durationMinutes ?? 0), 0) || null, sortOrder: group[0].sortOrder })
+            .returning({ id: courseLessons.id });
+          for (const [j, l] of group.entries()) {
+            await tx
+              .update(classSessions)
+              .set({ lessonId: topic.id, title: `${short} · ${title}${group.length > 1 ? ` (${j + 1} of ${group.length})` : ""}`.slice(0, 255) })
+              .where(eq(classSessions.lessonId, l.id));
+          }
+        }
+        await tx.delete(courseLessons).where(inArray(courseLessons.id, sessions.map((l) => l.id)));
+      });
+      ran.push(`lessons by topic: ${c.slug} ${short}`);
+    }
+  }
+  await db.execute(sql`INSERT INTO settings (key, value, updated_at) VALUES (${TOPICS_KEY}, 'true'::jsonb, now()) ON CONFLICT (key) DO NOTHING`);
   return ran;
 }
 

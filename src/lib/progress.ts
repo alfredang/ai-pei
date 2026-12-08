@@ -6,6 +6,7 @@
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { lessonSlots } from "@/lib/course-topics";
 import { attendance, certificates, classExams, classSessions, classes, courseLessons, courseModules, examSubmissions, exams } from "@/db/schema";
 import { todaySgt } from "@/lib/lms";
 
@@ -44,7 +45,7 @@ export async function classProgress(classId: number, courseId: number, userId: n
   const today = todaySgt();
   const [mods, allLessons, sessions, setExams, [cls]] = await Promise.all([
     db.select({ id: courseModules.id, title: courseModules.title }).from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
-    db.select({ id: courseLessons.id, moduleId: courseLessons.moduleId }).from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
+    db.select({ id: courseLessons.id, moduleId: courseLessons.moduleId, durationMinutes: courseLessons.durationMinutes }).from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
     db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime), asc(classSessions.id)),
     db
       .select({ id: exams.id, title: exams.title, moduleId: exams.moduleId })
@@ -71,12 +72,13 @@ export async function classProgress(classId: number, courseId: number, userId: n
   const resultOf = new Map(subs.map((s) => [s.examId, s.result]));
   const certOf = new Map(certs.map((c) => [c.moduleId, c.id]));
   const moduleOfLesson = new Map(lessons.map((l) => [l.id, l.moduleId ?? 0]));
+  const slots = lessonSlots(lessons);
   const examRow = (e: { id: number; title: string }) => ({ id: e.id, title: e.title, result: resultOf.get(e.id) ?? null });
 
   // A session belongs to its lesson's module; older timetables (no lesson id)
   // follow the lesson order they were generated in.
   const moduleIdOf = (s: (typeof sessions)[number], i: number): number =>
-    s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (lessons[i]?.moduleId ?? own ?? 0);
+    s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (slots[i]?.moduleId ?? own ?? 0);
 
   const buckets = new Map<number, (typeof sessions)[number][]>();
   sessions.forEach((s, i) => {

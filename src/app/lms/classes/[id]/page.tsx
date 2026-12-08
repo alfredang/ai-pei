@@ -14,6 +14,7 @@ import {
   HiOutlineVideoCamera,
 } from "react-icons/hi2";
 import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
+import { lessonSlots } from "@/lib/course-topics";
 import { ExpandAllButton } from "@/components/portal/ExpandAllButton";
 import { classProgress, type ModuleProgress } from "@/lib/progress";
 import { notFound, redirect } from "next/navigation";
@@ -421,6 +422,7 @@ export default async function ClassPage({
           }
           courseware={<Materials courseId={course.id} teaching={teaching} moduleId={mod?.id ?? null} />}
           lessons={<Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} />}
+          results={teaching ? <TeacherResults classId={classId} courseId={course.id} base={base} modQ={modQ} moduleId={mod?.id ?? null} /> : null}
           saveMeetingUrl={saveMeetingUrl}
           saveWhatsappUrl={saveWhatsappUrl}
           base={base}
@@ -469,6 +471,7 @@ async function Overview({
   timeline,
   courseware,
   lessons: lessonsPanel,
+  results,
   saveMeetingUrl,
   saveWhatsappUrl,
   base,
@@ -483,6 +486,8 @@ async function Overview({
   /** The Courseware and Lessons tabs, shown on the overview too, as on the ai-mms class page. */
   courseware: ReactNode;
   lessons: ReactNode;
+  /** The teacher's Exam Grading, Post Course Feedback Summary and Quiz Results panels. */
+  results: ReactNode;
   saveMeetingUrl: (f: FormData) => Promise<void>;
   saveWhatsappUrl: (f: FormData) => Promise<void>;
   base: string;
@@ -491,7 +496,7 @@ async function Overview({
 }) {
   const classId = cls.id;
   const { meetingUrl, whatsappUrl } = cls;
-  const [sessions, teachers, [latest], [modules], [lessons], [feedback], origin] = await Promise.all([
+  const [sessions, teachers, [latest], [modules], [lessons], origin] = await Promise.all([
     db
       .select()
       .from(classSessions)
@@ -505,7 +510,6 @@ async function Overview({
     db.select().from(announcements).where(eq(announcements.classId, classId)).orderBy(desc(announcements.createdAt)).limit(1),
     db.select({ n: sql<number>`count(*)::int` }).from(courseModules).where(eq(courseModules.courseId, cls.courseId)),
     db.select({ n: sql<number>`count(*)::int` }).from(courseLessons).where(eq(courseLessons.courseId, cls.courseId)),
-    db.select({ n: sql<number>`count(*)::int` }).from(classFeedback).where(eq(classFeedback.classId, classId)),
     requestOrigin(),
   ]);
   const today = todaySgt();
@@ -738,31 +742,155 @@ async function Overview({
           {lessonsPanel}
         </section>
 
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="feedback-card">
-          <h2 id="feedback-card" className="font-display text-lg font-semibold">Course feedback</h2>
-          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
-            <HiOutlineChatBubbleLeftRight aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
-            <div className="flex-1 min-w-[12rem]">
-              <div className="font-semibold">{teaching ? `${plural(feedback?.n ?? 0, "response")} so far` : "Tell us how the course went"}</div>
-              <div className="text-sm text-(--color-muted)">
-                {teaching ? "Show the feedback QR at the end of the course. Students sign in and answer three questions." : "Three quick questions, rated 1 to 5."}
+        {teaching ? (
+          results
+        ) : (
+          <section className="portal-panel p-5 grid gap-3" aria-labelledby="feedback-card">
+            <h2 id="feedback-card" className="font-display text-lg font-semibold">Course feedback</h2>
+            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
+              <HiOutlineChatBubbleLeftRight aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
+              <div className="flex-1 min-w-[12rem]">
+                <div className="font-semibold">Tell us how the course went</div>
+                <div className="text-sm text-(--color-muted)">Three quick questions, rated 1 to 5.</div>
               </div>
+              <Link href={`${base}?tab=feedback${modQ}`} className="portal-btn-sm">Give feedback</Link>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {teaching && <Link href={`${base}/qr?show=feedback${modQ}`} className="portal-btn-sm">Feedback QR</Link>}
-              <Link href={`${base}?tab=feedback${modQ}`} className={teaching ? "portal-btn-ghost" : "portal-btn-sm"}>{teaching ? "View all responses" : "Give feedback"}</Link>
-            </div>
-          </div>
-        </section>
-
-        {(course.summary ?? course.overview) && (
-          <section className="portal-panel p-5" aria-labelledby="about-course">
-            <h2 id="about-course" className="font-display text-lg font-semibold">About this course</h2>
-            <p className="mt-2 text-(--color-muted) whitespace-pre-line">{course.summary ?? course.overview}</p>
           </section>
         )}
       </div>
     </div>
+  );
+}
+
+/** A collapsible overview panel, as on the ai-mms class page. */
+function Fold({ id, title, action, open, children }: { id: string; title: string; action?: ReactNode; open?: boolean; children: ReactNode }) {
+  return (
+    <details id={id} open={open} className="group portal-panel overflow-hidden">
+      <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-3 hover:bg-(--ui-row-hover)">
+        <h2 className="font-display text-lg font-semibold">{title}</h2>
+        <span className="flex items-center gap-3">
+          {action}
+          <HiChevronDown aria-hidden className="h-5 w-5 shrink-0 text-(--color-muted) transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+      <div className="border-t border-(--color-border) p-5 grid gap-3">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * The teacher's results on the overview: exams waiting to be graded, the
+ * course feedback so far and every student's exam results, for the module
+ * shown (or the whole course).
+ */
+async function TeacherResults({ classId, courseId, base, modQ, moduleId }: { classId: number; courseId: number; base: string; modQ: string; moduleId: number | null }) {
+  const [published, subs, roster, feedback] = await Promise.all([
+    db.select().from(exams).where(and(eq(exams.courseId, courseId), eq(exams.status, "published"))).orderBy(asc(exams.id)),
+    db.select().from(examSubmissions).where(eq(examSubmissions.classId, classId)),
+    classRoster(classId),
+    db.select().from(classFeedback).where(and(eq(classFeedback.classId, classId), eq(classFeedback.moduleId, moduleId ?? 0))),
+  ]);
+  const list = published.filter((e) => !moduleId || e.moduleId === moduleId);
+  const ids = new Set(list.map((e) => e.id));
+  const mine = subs.filter((x) => ids.has(x.examId));
+  const students = roster.filter((r) => r.role === "student" && r.status !== "withdrawn");
+  const avg = (ns: number[]) => (ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null);
+  const rating = avg(feedback.map((f) => f.rating));
+  const pct = (x: (typeof subs)[number]) => {
+    const got = x.score ?? x.autoScore;
+    return got != null && x.totalMarks ? Math.round((got / x.totalMarks) * 100) : null;
+  };
+  const resultText = (r: string | null) => (r === "C" ? "Competent" : r === "NYC" ? "Not yet competent" : "To grade");
+  const resultClass = (r: string | null) => (r === "C" ? "status-ok" : r === "NYC" ? "status-warn" : "status-muted");
+
+  return (
+    <>
+      <Fold id="exam-grading" title="Exam Grading" open>
+        {list.length === 0 && <p className="text-(--color-muted)">No published exams for this {moduleId ? "module" : "course"} yet.</p>}
+        {list.map((e) => {
+          const these = mine.filter((x) => x.examId === e.id);
+          const waiting = these.filter((x) => !x.result).length;
+          return (
+            <Link key={e.id} href={`${base}/exams/${e.id}`} className="flex items-center gap-3 rounded-lg border border-(--color-border) bg-(--color-bg) px-4 py-3 hover:border-(--color-cyan)">
+              <HiOutlinePencilSquare aria-hidden className="h-6 w-6 shrink-0 text-(--color-cyan)" />
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold truncate">{e.title}</span>
+                <span className="block text-sm text-(--color-muted)">
+                  {plural(these.length, "submission")} · {waiting ? `${waiting} to grade` : these.length ? "all graded" : "none yet"}
+                </span>
+              </span>
+              <HiArrowTopRightOnSquare aria-hidden className="h-5 w-5 shrink-0 text-(--color-muted)" />
+            </Link>
+          );
+        })}
+        {list.length > 0 && <Link href={`${base}?tab=exams${modQ}`} className="portal-link text-sm justify-self-start">Open or close exams</Link>}
+      </Fold>
+
+      <Fold id="feedback-summary" title="Post Course Feedback Summary" action={<Link href={`${base}?tab=feedback${modQ}`} className="portal-link text-sm">View all feedback</Link>}>
+        <div className="flex flex-wrap gap-8">
+          <div>
+            <div className="text-sm text-(--color-muted)">Average rating</div>
+            <div className="font-display text-2xl font-bold">{rating === null ? "–" : `${rating.toFixed(1)} / 5`}</div>
+          </div>
+          <div>
+            <div className="text-sm text-(--color-muted)">Responses</div>
+            <div className="font-display text-2xl font-bold">{feedback.length} of {students.length}</div>
+          </div>
+          {FEEDBACK_QUESTIONS.map((q) => {
+            const a = avg(feedback.map((f) => f.ratings?.[q.key]).filter((n): n is number => typeof n === "number"));
+            return (
+              <div key={q.key}>
+                <div className="text-sm text-(--color-muted)">{q.short}</div>
+                <div className="font-display text-2xl font-bold">{a === null ? "–" : `${a.toFixed(1)} / 5`}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${base}/qr?show=feedback${modQ}`} className="portal-btn-sm">Feedback QR</Link>
+        </div>
+      </Fold>
+
+      <Fold id="quiz-results" title="Quiz Results">
+        {list.length === 0 || students.length === 0 ? (
+          <p className="text-(--color-muted)">{list.length === 0 ? "No published exams yet." : "No students in this class yet."}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="portal-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  {list.map((e) => <th key={e.id}>{e.title}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((st) => (
+                  <tr key={st.userId}>
+                    <td className="font-semibold">{st.name}</td>
+                    {list.map((e) => {
+                      const x = mine.find((m) => m.examId === e.id && m.userId === st.userId);
+                      const p = x ? pct(x) : null;
+                      return (
+                        <td key={e.id}>
+                          {x ? (
+                            <>
+                              {p !== null && <span className="mr-2">{p}%</span>}
+                              <span className={`status-text ${resultClass(x.result)}`}>{resultText(x.result)}</span>
+                            </>
+                          ) : (
+                            <span className="text-(--color-muted)">Not taken</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Fold>
+    </>
   );
 }
 
@@ -866,11 +994,15 @@ async function Lessons({ courseId, classId, onlyModule }: { courseId: number; cl
   if (list.length === 0) {
     return <p className="portal-panel p-5 text-(--color-muted)">Lessons for this course will appear here.</p>;
   }
-  // The session that teaches each lesson; older timetables (no lesson id) follow the lesson order, as in progress.ts.
-  const linked = sessions.filter((s) => s.lessonId != null);
-  const sessionOf = new Map(
-    linked.length ? linked.map((s) => [s.lessonId!, s] as const) : list.map((l, i) => [l.id, sessions[i]] as const).filter(([, s]) => s),
-  );
+  // The sessions that teach each lesson (a topic runs over several); older timetables (no lesson id) follow the lesson order, as in progress.ts.
+  const linked = sessions.some((s) => s.lessonId != null);
+  const slots = lessonSlots(list);
+  const sessionsOf = new Map<number, (typeof sessions)[number][]>();
+  sessions.forEach((s, i) => {
+    const id = linked ? s.lessonId : slots[i]?.id;
+    if (id != null) sessionsOf.set(id, [...(sessionsOf.get(id) ?? []), s]);
+  });
+  const isAssessment = (t: string) => /assessment/i.test(t);
   const groups = [
     ...modules.map((m, i) => ({ key: `module-${i + 1}`, no: i + 1, title: m.title, meta: [m.sessions, m.duration].filter(Boolean).join(" · "), lessons: list.filter((l) => l.moduleId === m.id) })),
     { key: "other", no: 0, title: modules.length ? "Other lessons" : "Lessons", meta: "", lessons: list.filter((l) => !modules.some((m) => m.id === l.moduleId)) },
@@ -894,25 +1026,33 @@ async function Lessons({ courseId, classId, onlyModule }: { courseId: number; cl
             <span className="min-w-0">
               <span className="block font-display text-base font-bold">{g.title}</span>
               <span className="block text-sm text-(--color-muted)">
-                {[g.meta, plural(g.lessons.length, "lesson")].filter(Boolean).join(" · ")}
+                {[g.meta, plural(g.lessons.filter((l) => !isAssessment(l.title)).length, "topic")].filter(Boolean).join(" · ")}
               </span>
             </span>
             <HiChevronDown aria-hidden className="h-5 w-5 shrink-0 text-(--color-muted) transition-transform group-open:rotate-180" />
           </summary>
           <ol className="border-t border-(--color-border) bg-(--color-bg) p-4 grid gap-4">
-            {g.lessons.map((l, i) => {
-              const s = sessionOf.get(l.id);
+            {g.lessons.map((l) => {
+              const ss = sessionsOf.get(l.id) ?? [];
+              const s = ss[0];
+              const topicNo = g.lessons.filter((x) => !isAssessment(x.title)).indexOf(l) + 1;
               const yt = l.videoUrl ? youtubeId(l.videoUrl) : null;
               const meta = [
-                s ? `${formatDate(s.sessionDate)}${s.startTime ? `, ${s.startTime}–${s.endTime ?? ""} SGT` : ""}` : null,
+                ss.length > 1
+                  ? `${ss.length} sessions, ${formatDate(s.sessionDate)} to ${formatDate(ss[ss.length - 1].sessionDate)}`
+                  : s
+                    ? `${formatDate(s.sessionDate)}${s.startTime ? `, ${s.startTime}–${s.endTime ?? ""} SGT` : ""}`
+                    : null,
                 l.durationMinutes ? (l.durationMinutes % 60 === 0 ? `${l.durationMinutes / 60} h` : `${l.durationMinutes} min`) : null,
               ].filter(Boolean);
               return (
                 <li key={l.id} className="grid gap-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <HiOutlineDocumentText aria-hidden className="h-4 w-4 shrink-0 text-(--ui-ok)" />
-                    <span className="font-semibold">{/^(lesson|session)\s*\d/i.test(l.title) ? l.title : `Lesson ${i + 1}: ${l.title}`}</span>
-                    {meta.length > 0 && <span className="text-sm text-(--color-muted)">· {meta.join(" · ")}</span>}
+                  <div className="flex items-start gap-2">
+                    <HiOutlineDocumentText aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-(--ui-ok)" />
+                    <div className="min-w-0">
+                      <div className="font-semibold">{isAssessment(l.title) || /^(lesson|session|topic)\s*\d/i.test(l.title) ? l.title : `Topic ${topicNo}: ${l.title}`}</div>
+                      {meta.length > 0 && <div className="text-sm text-(--color-muted)">{meta.join(" · ")}</div>}
+                    </div>
                   </div>
                   <div className="ml-6 grid gap-2">
                     {l.videoUrl && yt ? (

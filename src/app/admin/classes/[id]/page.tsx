@@ -148,20 +148,26 @@ export default async function ClassAdminPage({
     const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
     if (n > 0) redirect(`${self}?err=sessions`);
     const lessons = await db
-      .select({ id: courseLessons.id, title: courseLessons.title, module: courseModules.title })
+      .select({ id: courseLessons.id, title: courseLessons.title, minutes: courseLessons.durationMinutes, module: courseModules.title })
       .from(courseLessons)
       .leftJoin(courseModules, eq(courseModules.id, courseLessons.moduleId))
       // A class of one module is timetabled from that module's lessons only.
       .where(c.moduleId ? and(eq(courseLessons.courseId, c.courseId), eq(courseLessons.moduleId, c.moduleId)) : eq(courseLessons.courseId, c.courseId))
       .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
     if (lessons.length === 0) redirect(`${self}?err=nolessons`);
-    // One session per lesson, on the chosen weekdays from the start date.
+    // A lesson (a topic) runs over as many sessions as its hours fill, on the chosen weekdays from the start date.
+    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const sessionMinutes = Math.max(1, toMin(endTime) - toMin(startTime));
     const d = new Date(`${start}T00:00:00Z`);
-    const rows = lessons.map((l) => {
-      while (!days.includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
-      const sessionDate = d.toISOString().slice(0, 10);
-      d.setUTCDate(d.getUTCDate() + 1);
-      return { classId, sessionDate, startTime, endTime, lessonId: l.id, title: `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`.slice(0, 255) };
+    const rows = lessons.flatMap((l) => {
+      const n = Math.max(1, Math.round((l.minutes ?? 0) / sessionMinutes));
+      const name = `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`;
+      return Array.from({ length: n }, (_, j) => {
+        while (!days.includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+        const sessionDate = d.toISOString().slice(0, 10);
+        d.setUTCDate(d.getUTCDate() + 1);
+        return { classId, sessionDate, startTime, endTime, lessonId: l.id, title: `${name}${n > 1 ? ` (${j + 1} of ${n})` : ""}`.slice(0, 255) };
+      });
     });
     await db.insert(classSessions).values(rows);
     const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

@@ -5,10 +5,12 @@
  * write-up for the Advanced Certificate in Cyber Security.
  *
  * The write-ups give each module a title, one learning objective and its
- * number of sessions. They list no topics, so a lesson here is one session of
- * a module; Developers add notes and videos to each lesson in the course
- * editor. Generated from the write-ups: change the write-up first, then this.
+ * number of sessions. They list no topics: the three topics of each module
+ * (one lesson each, over several sessions) are in course-topics.ts. Developers
+ * add notes and videos to each lesson in the course editor. Generated from the write-ups: change the write-up first, then this.
  */
+import { splitSessions } from "@/lib/course-topics";
+
 export type ProposalModule = {
   title: string;
   learningObjective: string;
@@ -556,19 +558,25 @@ export function proposalFor(slug: string): CourseProposal | undefined {
 }
 
 /** The lessons of one module: its teaching sessions, then its assessment. */
-export function proposalLessons(m: ProposalModule): { title: string; durationMinutes: number; body: string | null }[] {
+export function proposalLessons(m: ProposalModule, topics?: string[]): { title: string; durationMinutes: number; body: string | null }[] {
   const minutes = m.sessionHours * 60;
+  const assessment = Array.from({ length: m.assessmentSessions }, () => ({
+    title: "Module assessment",
+    durationMinutes: (m.assessmentHours ?? m.sessionHours) * 60,
+    body: "Assessment for this module. A pass is required for the module certificate.",
+  }));
+  // A topic is one lesson over several sessions (src/lib/course-topics.ts).
+  if (topics?.length) {
+    const counts = splitSessions(m.teachingSessions, topics.length);
+    return [...topics.map((title, i) => ({ title, durationMinutes: counts[i] * minutes, body: null })), ...assessment];
+  }
   return [
     ...Array.from({ length: m.teachingSessions }, (_, i) => ({
       title: `Session ${i + 1}`,
       durationMinutes: minutes,
       body: i === 0 && m.learningObjective ? `Learning objective: ${m.learningObjective}` : null,
     })),
-    ...Array.from({ length: m.assessmentSessions }, () => ({
-      title: "Module assessment",
-      durationMinutes: (m.assessmentHours ?? m.sessionHours) * 60,
-      body: "Assessment for this module. A pass is required for the module certificate.",
-    })),
+    ...assessment,
   ];
 }
 
