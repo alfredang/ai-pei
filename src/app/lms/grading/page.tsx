@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { examSubmissions, exams, users } from "@/db/schema";
+import { courseModules, examSubmissions, exams, users } from "@/db/schema";
 import { listMyClasses, requirePortalUser } from "@/lib/lms";
 import { ExamResult } from "@/components/portal/StatusText";
 
@@ -24,6 +24,7 @@ export default async function GradingPage() {
     gradedAt: examSubmissions.gradedAt,
     student: users.name,
     exam: exams.title,
+    module: courseModules.title, // the module the exam belongs to; null = whole course
   };
   const [pending, recent] = ids.length
     ? await Promise.all([
@@ -32,6 +33,7 @@ export default async function GradingPage() {
           .from(examSubmissions)
           .innerJoin(users, eq(users.id, examSubmissions.userId))
           .innerJoin(exams, eq(exams.id, examSubmissions.examId))
+          .leftJoin(courseModules, eq(courseModules.id, exams.moduleId))
           .where(and(inArray(examSubmissions.classId, ids), isNull(examSubmissions.result)))
           .orderBy(asc(examSubmissions.submittedAt)),
         db
@@ -39,6 +41,7 @@ export default async function GradingPage() {
           .from(examSubmissions)
           .innerJoin(users, eq(users.id, examSubmissions.userId))
           .innerJoin(exams, eq(exams.id, examSubmissions.examId))
+          .leftJoin(courseModules, eq(courseModules.id, exams.moduleId))
           .where(and(inArray(examSubmissions.classId, ids), isNotNull(examSubmissions.result)))
           .orderBy(desc(examSubmissions.gradedAt))
           .limit(20),
@@ -60,7 +63,10 @@ export default async function GradingPage() {
             <tr key={r.id}>
               <td className="font-semibold">{r.student}</td>
               <td className="max-w-[20rem] truncate">{r.exam}</td>
-              <td className="whitespace-nowrap font-mono text-sm">{c?.runCode}</td>
+              <td className="max-w-[18rem]">
+                <div className="font-mono text-sm">{c?.runCode}</div>
+                <div className="text-xs text-(--color-muted) truncate">{r.module ?? "Whole course"}</div>
+              </td>
               <td className="whitespace-nowrap">{fmt(graded ? r.gradedAt : r.submittedAt)}</td>
               {graded && <td><ExamResult result={r.result} /></td>}
               <td className="text-right">

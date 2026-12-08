@@ -28,7 +28,7 @@ export function DeleteCourseButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="px-3 py-1 rounded border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs"
+        className="admin-btn-danger"
       >
         Delete
       </button>

@@ -4,7 +4,7 @@ import { HiArrowRight, HiOutlineListBullet, HiOutlineSquares2X2 } from "react-ic
 import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
 import { classProgress } from "@/lib/progress";
 import { issueEarnedCertificates } from "@/lib/certificates";
-import { and, asc, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { classSessions } from "@/db/schema";
 import { dateRange, formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lms";
@@ -23,6 +23,21 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
 type Layout = "grid" | "list";
+/**
+ * One card on My Classes. A course with modules runs as one class per module
+ * (three modules, three classes), each with its own sessions, dates and phase;
+ * a course without modules stays one card.
+ */
+type Unit = Row & {
+  key: string;
+  phase: Phase;
+  moduleNo: number | null;
+  moduleCount: number;
+  moduleTitle: string | null;
+  from: string | null;
+  to: string | null;
+  sessions: number;
+};
 
 /** Current, upcoming or past by the class dates in SGT, as in ai-lms-tms; completed and cancelled classes are past. */
 function phaseOf(c: Row, today: string): Phase {
@@ -39,17 +54,37 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
   const list = await listMyClasses(user);
   const today = todaySgt();
   const phased = list.map((c) => ({ ...c, phase: phaseOf(c, today) }));
+  const progressOf = new Map(await Promise.all(list.map(async (c) => [c.id, await classProgress(c.id, c.courseId, null)] as const)));
+  const units: Unit[] = phased.flatMap((c): Unit[] => {
+    const p = progressOf.get(c.id)!;
+    const mods = p.modules.filter((m) => m.id !== 0 || m.total > 0);
+    if (mods.length === 0) {
+      return [{ ...c, key: `${c.id}`, moduleNo: null, moduleCount: 0, moduleTitle: null, from: c.startDate, to: c.endDate, sessions: p.totalSessions }];
+    }
+    return mods.map((m) => ({
+      ...c,
+      key: `${c.id}-${m.no}`,
+      // A finished or cancelled class closes every module; otherwise the module's own sessions decide.
+      phase: (c.phase === "past" || m.total === 0 ? c.phase : m.state === "done" ? "past" : m.state) as Phase,
+      moduleNo: m.no,
+      moduleCount: mods.length,
+      moduleTitle: m.title,
+      from: m.start,
+      to: m.end,
+      sessions: m.total,
+    }));
+  });
   const counts = { current: 0, upcoming: 0, past: 0 };
-  for (const c of phased) counts[c.phase]++;
+  for (const u of units) counts[u.phase]++;
   // Classes still running or still to come: they feed the next-session card, the week and the timelines.
   const current = phased.filter((c) => c.phase !== "past");
   const view: View = VIEWS.some((v) => v.key === sp.view) ? (sp.view as View) : "all";
   const q = (sp.q ?? "").trim().toLowerCase();
-  const shown = phased
+  const shown = units
     .filter((c) => view === "all" || c.phase === view)
-    .filter((c) => !q || [c.title, c.courseTitle, c.runCode].some((f) => f?.toLowerCase().includes(q)));
-  // Upcoming classes read soonest first; every other view keeps the newest first.
-  if (view === "upcoming") shown.sort((a, b) => (a.startDate ?? "9999").localeCompare(b.startDate ?? "9999"));
+    .filter((c) => !q || [c.title, c.courseTitle, c.runCode, c.moduleTitle].some((f) => f?.toLowerCase().includes(q)));
+  // Upcoming classes read soonest first; every other view keeps the newest class first, its modules in order.
+  if (view === "upcoming") shown.sort((a, b) => (a.from ?? "9999").localeCompare(b.from ?? "9999"));
   const layout: Layout = sp.layout === "list" ? "list" : "grid";
   const tabHref = (v: View, l: Layout = layout) => {
     const p = new URLSearchParams();
@@ -59,18 +94,6 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
     const s = p.toString();
     return s ? `/lms?${s}` : "/lms";
   };
-
-  const sessionCounts = new Map(
-    shown.length
-      ? (
-          await db
-            .select({ classId: classSessions.classId, n: sql<number>`count(*)::int` })
-            .from(classSessions)
-            .where(inArray(classSessions.classId, shown.map((c) => c.id)))
-            .groupBy(classSessions.classId)
-        ).map((r) => [r.classId, r.n])
-      : [],
-  );
 
   const [nextSession] = current.length
     ? await db
@@ -215,7 +238,6 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
         <ClassTable
           rows={shown}
           layout={layout}
-          sessionCounts={sessionCounts}
           header={
             <div className="px-5 pt-2 border-b border-(--color-border) flex flex-wrap items-end justify-between gap-3">
               <nav className="portal-tabs border-b-0" aria-label="Filter classes">
@@ -258,13 +280,11 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
 function ClassTable({
   rows,
   layout,
-  sessionCounts,
   header,
   empty,
 }: {
-  rows: (Row & { phase: Phase })[];
+  rows: Unit[];
   layout: Layout;
-  sessionCounts: Map<number, number>;
   header: ReactNode;
   empty: string;
 }) {
@@ -276,7 +296,7 @@ function ClassTable({
       ) : layout === "grid" ? (
         <ul className="p-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((c) => (
-            <ClassCard key={c.id} c={c} sessions={sessionCounts.get(c.id) ?? 0} />
+            <ClassCard key={c.key} c={c} />
           ))}
         </ul>
       ) : (
@@ -294,22 +314,23 @@ function ClassTable({
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.key}>
                   <td className="max-w-[28rem] truncate">
-                    <Link href={`/lms/classes/${c.id}`} className="font-semibold hover:text-(--color-cyan)">
-                      {c.title ?? c.courseTitle}
+                    <Link href={unitHref(c)} className="font-semibold hover:text-(--color-cyan)">
+                      {c.moduleTitle ?? c.title ?? c.courseTitle}
                     </Link>
+                    {c.moduleTitle && <div className="text-xs text-(--color-muted) truncate">{c.title ?? c.courseTitle}</div>}
                   </td>
-                  <td><ClassStatus status={c.status} /></td>
+                  <td><ClassStatus status={unitStatus(c)} /></td>
                   <td className="font-mono">{c.runCode}</td>
-                  <td>{dateRange(c.startDate, c.endDate) || "To be confirmed"}</td>
+                  <td>{dateRange(c.from, c.to) || "To be confirmed"}</td>
                   <td className="max-w-[16rem] truncate">{c.schedule ?? ""}</td>
                   <td className="text-right">
                     <div className="inline-flex gap-2">
                       {c.meetingUrl && c.phase !== "past" && (
                         <a href={c.meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost">Join</a>
                       )}
-                      <Link href={`/lms/classes/${c.id}`} className="portal-btn-sm">Open class</Link>
+                      <Link href={unitHref(c)} className="portal-btn-sm">Open class</Link>
                     </div>
                   </td>
                 </tr>
@@ -322,27 +343,45 @@ function ClassTable({
   );
 }
 
-/** One class as a card with its course cover, as on the ai-mms My Classes page. */
-function ClassCard({ c, sessions }: { c: Row & { phase: Phase }; sessions: number }) {
-  const href = `/lms/classes/${c.id}`;
+/** The class page of a card: a module's card opens the class scoped to that module. */
+function unitHref(c: Unit, tab?: string): string {
+  const q = [tab && `tab=${tab}`, c.moduleNo != null && `module=${c.moduleNo}`].filter(Boolean).join("&");
+  return `/lms/classes/${c.id}${q ? `?${q}` : ""}`;
+}
+
+/** A module's status from its own phase; a cancelled class stays cancelled. */
+function unitStatus(c: Unit): string {
+  if (c.moduleNo == null || c.status === "cancelled") return c.status;
+  return c.phase === "past" ? "completed" : c.phase === "current" ? "ongoing" : "scheduled";
+}
+
+/** One class (or one module of a class) as a card with its course cover, as on the ai-mms My Classes page. */
+function ClassCard({ c }: { c: Unit }) {
+  const href = unitHref(c);
   const rows: [string, ReactNode][] = [
     ["Course Run ID", <span key="r" className="font-mono">{c.runCode}</span>],
-    ["Live sessions", sessions || "To be scheduled"],
+    ["Live sessions", c.sessions || "To be scheduled"],
     ["Delivery", c.mode === "online" ? "Live online (SGT)" : "In person"],
-    ["Class status", <ClassStatus key="s" status={c.status} />],
-    ["Start date", c.startDate ? formatDate(c.startDate) : "To be confirmed"],
-    ["End date", c.endDate ? formatDate(c.endDate) : "To be confirmed"],
+    ["Class status", <ClassStatus key="s" status={unitStatus(c)} />],
+    ["Start date", c.from ? formatDate(c.from) : "To be confirmed"],
+    ["End date", c.to ? formatDate(c.to) : "To be confirmed"],
   ];
   return (
     <li className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) overflow-hidden flex flex-col hover:border-(--color-cyan) transition-colors">
-      <Link href={href} tabIndex={-1} aria-hidden>
+      <Link href={href} tabIndex={-1} aria-hidden className="relative block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/api/course-cover/${encodeURIComponent(c.courseSlug)}?style=midnight`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
+        {c.moduleNo != null && (
+          <span className="absolute right-3 top-3 rounded-full bg-[#fff] px-3 py-1 text-xs font-bold text-[#0f1d47] shadow">
+            Module {c.moduleNo} of {c.moduleCount}
+          </span>
+        )}
       </Link>
       <div className="p-5 flex-1 grid content-start gap-3">
         <Link href={href} className="font-display text-lg font-semibold leading-snug text-(--color-cyan) hover:underline">
-          {c.title ?? c.courseTitle}
+          {c.moduleTitle ?? c.title ?? c.courseTitle}
         </Link>
+        {c.moduleTitle && <p className="text-sm font-medium -mt-1">{c.title ?? c.courseTitle}</p>}
         {c.schedule && <p className="text-sm text-(--color-muted)">{c.schedule}</p>}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm items-center">
           {rows.map(([k, v]) => (
@@ -354,12 +393,15 @@ function ClassCard({ c, sessions }: { c: Row & { phase: Phase }; sessions: numbe
         </dl>
       </div>
       <div className="px-5 py-3 border-t border-(--color-border) flex items-center justify-between gap-2">
-        <Link href={href} className="portal-link font-semibold">Open class</Link>
+        <span className="flex items-center gap-4">
+          <Link href={href} className="portal-link font-semibold">Open class</Link>
+          <Link href={unitHref(c, "lessons")} className="portal-link font-semibold">Lessons</Link>
+        </span>
         <div className="flex items-center gap-2">
-          {c.meetingUrl && c.phase !== "past" && (
+          {c.meetingUrl && (c.moduleNo == null ? c.phase !== "past" : c.phase === "current") && (
             <a href={c.meetingUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-sm">Join</a>
           )}
-          <Link href={href} aria-label={`Open ${c.title ?? c.courseTitle}`} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-(--color-cyan) text-[#fff]">
+          <Link href={href} aria-label={`Open ${c.moduleTitle ?? c.title ?? c.courseTitle}`} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-(--color-cyan) text-[#fff]">
             <HiArrowRight aria-hidden className="h-5 w-5" />
           </Link>
         </div>

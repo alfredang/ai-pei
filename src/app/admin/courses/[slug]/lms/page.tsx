@@ -118,7 +118,12 @@ export default async function CourseLmsPage({
     if (!title) return;
     if (!url) redirect(`${self}?err=url`);
     const audience = formData.get("audience") === "teacher" ? "teacher" : "all";
-    await db.insert(courseMaterials).values({ courseId, title, url, audience, sortOrder: await nextSort(courseMaterials, courseId) });
+    // A module of this course, or none (the whole course).
+    const moduleId = Number(formData.get("moduleId")) || null;
+    const [mod] = moduleId
+      ? await db.select({ id: courseModules.id }).from(courseModules).where(and(eq(courseModules.id, moduleId), eq(courseModules.courseId, courseId))).limit(1)
+      : [];
+    await db.insert(courseMaterials).values({ courseId, title, url, audience, moduleId: mod?.id ?? null, sortOrder: await nextSort(courseMaterials, courseId) });
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -219,13 +224,14 @@ export default async function CourseLmsPage({
           <h2 className="font-display text-xl font-semibold">Materials</h2>
           <div className="glass rounded-xl overflow-x-auto">
             <table className="admin-table">
-              <thead><tr><th>Material</th><th>Who sees it</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th>Material</th><th>Module</th><th>Who sees it</th><th className="text-right">Actions</th></tr></thead>
               <tbody>
                 {materials.map((m) => (
                   <tr key={m.id}>
                     <td className="max-w-[12rem] truncate">
                       <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-(--color-cyan)">{m.title}</a>
                     </td>
+                    <td className="max-w-[10rem] truncate">{modules.find((x) => x.id === m.moduleId)?.title ?? "Whole course"}</td>
                     <td>{m.audience === "teacher" ? "Teachers only" : "Everyone"}</td>
                     <td className="text-right">
                       <form action={deleteMaterial}>
@@ -235,7 +241,7 @@ export default async function CourseLmsPage({
                     </td>
                   </tr>
                 ))}
-                {materials.length === 0 && <tr><td colSpan={3} className="text-(--color-muted)">No materials yet.</td></tr>}
+                {materials.length === 0 && <tr><td colSpan={4} className="text-(--color-muted)">No materials yet.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -249,6 +255,15 @@ export default async function CourseLmsPage({
               <label htmlFor="m-url" className="admin-label">Link</label>
               <input id="m-url" name="url" type="url" required placeholder="https://drive.google.com/…" className="admin-input" />
             </div>
+            {modules.length > 0 && (
+              <div>
+                <label htmlFor="m-mod" className="admin-label">Module</label>
+                <select id="m-mod" name="moduleId" defaultValue="" className="admin-input">
+                  <option value="">Whole course (shown in every module)</option>
+                  {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="m-aud" className="admin-label">Who can see it</label>
               <select id="m-aud" name="audience" className="admin-input">

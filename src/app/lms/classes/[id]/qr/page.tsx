@@ -12,7 +12,7 @@ const KINDS = ["checkin", "feedback", "whatsapp"] as const;
 type Kind = (typeof KINDS)[number];
 
 /** A class QR for the teacher to show on screen: attendance check-in, course feedback or the WhatsApp group. */
-export default async function ClassQrPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string }> }) {
+export default async function ClassQrPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string; module?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const classId = Number(id);
@@ -23,6 +23,9 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
   const kind: Kind = (KINDS as readonly string[]).includes(sp.show ?? "") ? (sp.show as Kind) : "checkin";
   if (kind === "whatsapp" && !cls.whatsappUrl) notFound();
 
+  // Feedback for one module of the course: the QR opens that module's form.
+  const moduleNo = Number(sp.module);
+  const modQ = Number.isInteger(moduleNo) && moduleNo > 0 ? `&module=${moduleNo}` : "";
   const origin = await requestOrigin();
   const session = kind === "checkin" ? await openSession(classId) : null;
   const view = {
@@ -36,8 +39,8 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
       help: "Students scan with their phone camera, sign in to the LMS and sign with a finger. Teachers scan the same code to sign as the trainer. For a live online class, share the link in the chat.",
     },
     feedback: {
-      kicker: "Course feedback",
-      url: `${origin}/lms/classes/${classId}?tab=feedback`,
+      kicker: modQ ? `Module ${moduleNo} feedback` : "Course feedback",
+      url: `${origin}/lms/classes/${classId}?tab=feedback${modQ}`,
       back: "feedback",
       line: "Three short questions and a comment box. It takes about a minute.",
       help: "Students scan with their phone camera, sign in to the LMS and rate the course, the trainer and the training environment. For a live online class, share the link in the chat.",
@@ -51,7 +54,7 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
     },
   }[kind];
   const svg = await QRCode.toString(view.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0b1f17", light: "#ffffff" } });
-  const backHref = `/lms/classes/${classId}?tab=${view.back}`;
+  const backHref = `/lms/classes/${classId}?tab=${view.back}${kind === "feedback" ? modQ : ""}`;
 
   return (
     <div className="grid gap-4 justify-items-center text-center">

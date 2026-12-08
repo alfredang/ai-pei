@@ -46,7 +46,7 @@ export async function eligibleStudents(classId: number): Promise<number[]> {
  * (all eligible students when userIds is omitted). Existing ones are kept.
  * Returns how many were created.
  */
-export async function generateCertificates(classId: number, issuedById: number | null, userIds?: number[]): Promise<number> {
+export async function generateCertificates(classId: number, issuedById: number | null, userIds?: number[], onlyModuleId?: number): Promise<number> {
   const plan = await classAwards(classId);
   if (!plan) return 0;
   const eligible = await eligibleStudents(classId);
@@ -54,6 +54,8 @@ export async function generateCertificates(classId: number, issuedById: number |
   let created = 0;
   for (const uid of target) {
     for (const a of plan.awards) {
+      // One module's certificate only, when asked for from that module's class.
+      if (onlyModuleId && a.moduleId !== onlyModuleId) continue;
       const rows = await db
         .insert(certificates)
         .values({ classId, userId: uid, moduleId: a.moduleId, title: a.title, certNo: a.certNo(uid), issuedById })

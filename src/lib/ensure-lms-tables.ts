@@ -207,7 +207,6 @@ export async function ensureLmsTables(): Promise<string[]> {
       created_at timestamp NOT NULL DEFAULT now(),
       updated_at timestamp NOT NULL DEFAULT now()
     )`);
-  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS class_feedback_uq ON class_feedback (class_id, user_id)`);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS certificates (
@@ -372,6 +371,14 @@ export async function ensureLmsTables(): Promise<string[]> {
     )`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS login_codes_email_idx ON login_codes (email, purpose)`);
   ran.push("login_codes");
+
+  // ── classes by module: courseware and feedback per module ──────────────
+  // A material with no module belongs to the whole course; feedback module 0 is the whole course.
+  await db.execute(sql`ALTER TABLE course_materials ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
+  await db.execute(sql`ALTER TABLE class_feedback ADD COLUMN IF NOT EXISTS module_id integer NOT NULL DEFAULT 0`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS class_feedback_module_uq ON class_feedback (class_id, user_id, module_id)`);
+  await db.execute(sql`DROP INDEX IF EXISTS class_feedback_uq`);
+  ran.push("course_materials.module_id, class_feedback.module_id");
 
   return ran;
 }

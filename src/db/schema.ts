@@ -209,6 +209,8 @@ export const courseMaterials = pgTable(
     title: varchar("title", { length: 500 }).notNull(),
     url: text("url").notNull(),
     audience: varchar("audience", { length: 16 }).notNull().default("all"),
+    // The module it belongs to; null = the whole course (shown in every module).
+    moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("course_materials_course_idx").on(t.courseId)],
@@ -433,10 +435,12 @@ export const classFeedback = pgTable(
     // Per-question ratings (1–5) keyed by the question id in src/lib/feedback.ts.
     ratings: jsonb("ratings").$type<Record<string, number>>().notNull().default({}),
     comments: text("comments"),
+    // The course module the feedback is about; 0 = the whole course.
+    moduleId: integer("module_id").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("class_feedback_uq").on(t.classId, t.userId)],
+  (t) => [uniqueIndex("class_feedback_module_uq").on(t.classId, t.userId, t.moduleId)],
 );
 
 // Certificates for a class: one per module of the course (module_id = the
