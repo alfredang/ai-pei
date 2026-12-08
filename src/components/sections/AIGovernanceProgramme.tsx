@@ -1,8 +1,9 @@
 import Image from "next/image";
-import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck } from "react-icons/hi2";
+import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiClock, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck, HiVideoCamera, HiWrenchScrewdriver } from "react-icons/hi2";
 import { Container } from "@/components/layout/Container";
 import {
   AI_GOVERNANCE_BROCHURE,
+  AI_GOVERNANCE_CLASSES,
   AI_GOVERNANCE_IMAGE,
   AI_GOVERNANCE_OFFER,
   AI_GOVERNANCE_PERMISSION_DIRECTORY,
@@ -32,14 +33,26 @@ export function AIGovernanceHero({
       <section data-theme="dark" className="overflow-hidden bg-(--color-bg) text-(--color-text)">
         <Container width="default" className="relative grid items-stretch gap-6 py-7 md:grid-cols-[1.05fr_1fr] lg:gap-10">
           <div className="reveal relative z-10 self-center">
-            {intake && <p className="mb-2 text-sm font-semibold text-(--color-cyan)">{intake} · 100% live online</p>}
+            <p className="mb-2 text-sm font-semibold text-(--color-cyan)">{intake ? `${intake} · ` : ""}Live online · Instructor-led</p>
             <h1 className="max-w-[34rem] font-display text-[clamp(1.85rem,4vw,3.45rem)] leading-[1.03] font-extrabold text-balance">{title}</h1>
             <p className="mt-4 max-w-xl text-[clamp(1.2rem,2.4vw,1.7rem)] leading-tight font-semibold text-white">
               Your team is about to launch an AI system. Would you sign off?
             </p>
             <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-(--color-muted) sm:text-base">
-              Learn how AI security engineers assess risk and decide which safeguards an organisation needs before launch.
+              Learn how AI security engineers assess AI cyber security risk and decide which safeguards an organisation needs before launch.
             </p>
+            <ul aria-label="How the classes run" className="mt-4 grid max-w-lg gap-2 text-sm sm:grid-cols-3">
+              {[
+                { icon: HiVideoCamera, text: AI_GOVERNANCE_CLASSES.delivery },
+                { icon: HiClock, text: `${AI_GOVERNANCE_CLASSES.schedule} (SGT)` },
+                { icon: HiWrenchScrewdriver, text: AI_GOVERNANCE_CLASSES.style },
+              ].map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-start gap-2 rounded-lg border border-(--color-border) bg-(--color-bg-elevated) px-3 py-2 leading-snug">
+                  <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-(--color-cyan)" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
             <div className="mt-5 max-w-lg border-s-2 border-(--color-cyan) bg-(--color-bg-elevated) px-4 py-3">
               <h2 id="governance-fee" className="text-sm font-semibold text-(--color-muted)">
                 {status === "upcoming" ? "2027 promotional course fee" : status === "active" ? "Promotional course fee" : "Course fee"}
@@ -141,7 +154,7 @@ export function AIGovernanceStory() {
         <div className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) p-5 sm:p-6">
           <h2 id="governance-story" className="font-display text-[clamp(1.65rem,3.25vw,2.65rem)] leading-tight font-extrabold">Build a launch decision you can defend</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-(--color-muted) sm:text-base">
-            Imagine your company is about to use AI to answer customer enquiries. In this live online AI security course from Singapore, you apply AI governance management to that launch decision. The three modules show how to assign responsibility, assess supplier and model risks, and choose safeguards.
+            Imagine your company is about to use AI to answer customer enquiries. In this instructor-led AI security and AI governance course, taught live online from Singapore, you practise AI security management on that launch decision. The three modules show how to assign responsibility, assess AI cyber security risks in models and suppliers, and choose safeguards.
           </p>
           <ol className="mt-4 border-t border-(--color-border)">
             {launchDecisions.map(({ question, answer }, index) => (
@@ -240,7 +253,10 @@ export function AIGovernanceCurriculum({
           <p className="mt-2 text-sm leading-relaxed text-(--color-muted) sm:text-base">
             Three modules over approximately 3.5 months. Each module has 12 teaching sessions and one assessment, for 39 hours per module.
           </p>
-          <p className="mt-1 text-sm text-(--color-muted)">Admissions confirms the live class timetable with applicants.</p>
+          <p className="mt-1 text-sm text-(--color-muted)">
+            An instructor teaches every class live online, {AI_GOVERNANCE_CLASSES.schedule} {AI_GOVERNANCE_CLASSES.timeZone}.
+            Classes are highly hands-on and practical. Admissions confirms the class days with applicants.
+          </p>
           <ol className="mt-5 border-s-2 border-(--color-cyan)/25">
             {modules.map((module, index) => (
               <li key={module.id} className="group relative pb-3 ps-5 last:pb-0">

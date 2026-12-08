@@ -6,7 +6,7 @@ import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AIGovernanceCurriculum, AIGovernanceHero, AIGovernancePillars, AIGovernanceStory } from "@/components/sections/AIGovernanceProgramme";
-import { AI_GOVERNANCE_IMAGE, AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
+import { AI_GOVERNANCE_CLASSES, AI_GOVERNANCE_IMAGE, AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG, aiGovernanceJanuaryIntake, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import { CourseCareersAndTrainers, type CareerPathway, type CourseTrainer } from "@/components/sections/CourseCareersAndTrainers";
 import styles from "./CoursePage.module.css";
 import { CourseRegisterForm } from "@/components/sections/CourseRegisterForm";
@@ -740,7 +740,7 @@ export default async function CourseDetail({
     ...(structuredDescription ? { description: structuredDescription } : {}),
     ...(isAIGovernance ? {
       image: new URL(AI_GOVERNANCE_IMAGE.url, schemaOrigin).href,
-      about: ["AI security", "AI governance management", "AI security engineering"].map((name) => ({ "@type": "Thing", name })),
+      about: ["AI security", "AI governance", "AI cyber security", "AI security management", "AI governance management"].map((name) => ({ "@type": "Thing", name })),
     } : {}),
     ...(c.courseCode ? { courseCode: c.courseCode } : {}),
     inLanguage: isAIGovernance ? "en-SG" : "en",
@@ -773,7 +773,12 @@ export default async function CourseDetail({
     hasCourseInstance: {
       "@type": "CourseInstance",
       courseMode: "Online",
-      ...(isAIGovernance ? { courseWorkload: "PT117H" } : {}),
+      ...(isAIGovernance ? {
+        courseWorkload: "PT117H",
+        // Live instructor-led: 3 evenings x 3 hours a week for 13 weeks (39 sessions).
+        courseSchedule: { "@type": "Schedule", duration: "PT9H", repeatFrequency: "Weekly", repeatCount: 13 },
+        description: `${AI_GOVERNANCE_CLASSES.delivery}, ${AI_GOVERNANCE_CLASSES.schedule} ${AI_GOVERNANCE_CLASSES.timeZone}. ${AI_GOVERNANCE_CLASSES.style}.`,
+      } : {}),
     },
   };
 
@@ -1078,7 +1083,7 @@ export default async function CourseDetail({
                 <HiMapPin className="w-5 h-5 text-(--color-cyan)" />
                 <h2 className="font-display font-bold text-xl">Delivery &amp; Venue</h2>
               </div>
-              <p className="text-sm text-(--color-muted) leading-relaxed">{isAIGovernance ? "All classes and assessments are delivered live online. Admissions will confirm the timetable and joining details." : VENUE}</p>
+              <p className="text-sm text-(--color-muted) leading-relaxed">{isAIGovernance ? `All classes and assessments are delivered live online by an instructor, ${AI_GOVERNANCE_CLASSES.schedule} ${AI_GOVERNANCE_CLASSES.timeZone}. Sessions are highly hands-on and practical. Admissions will confirm the class days and joining details.` : VENUE}</p>
             </div>
           </Container>
         </section>

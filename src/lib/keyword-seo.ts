@@ -5,7 +5,8 @@ import { AI_GOVERNANCE_SLUG } from "./ai-governance-intake";
 // JSON-LD by plain(). Keyword → page map:
 //   "AI certifications", "advanced AI certifications"  → /courses
 //   "advanced AI audit certification(s)"               → /courses/advanced-certificate-in-ai-audit-and-assurance
-//   "AI security & governance course"                   → /courses/advanced-certificate-in-ai-security-and-governance-management
+//   "AI security", "AI governance", "AI cyber security",
+//   "AI security management"                           → /courses/advanced-certificate-in-ai-security-and-governance-management
 //   "Advanced Certificate in Cyber Security in Singapore",
 //   "advanced cyber security certification"            → /courses/advanced-certificate-in-cyber-security
 //   "Advanced Certificate in Quantum Computing in Singapore"
@@ -171,13 +172,17 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
     ],
   },
   [AI_GOVERNANCE_SLUG]: {
-    title: "AI Security & Governance Course",
+    title: "AI Security Management & AI Governance Course",
     description:
-      "Study AI security and AI governance management in a 117-hour live online course from Singapore. Build skills for AI security engineer roles. View the syllabus.",
+      "Live instructor-led AI security and AI governance course from Singapore: 3 evenings a week, 7pm to 10pm SGT, hands-on AI cyber security practice. Enquire now.",
     keywords:
-      "AI security, AI governance, AI governance management, AI security engineer, AI security engineers, AI security course Singapore, AI governance course Singapore",
-    faqHeading: "AI Security and Governance FAQs",
+      "AI security, AI governance, AI cyber security, AI security management, AI governance management, AI security course, AI governance course, AI cyber security course, AI security course Singapore, AI governance course Singapore, live online AI security course, AI security engineer",
+    faqHeading: "AI Security and AI Governance FAQs",
     faqs: [
+      {
+        q: "What is AI security management?",
+        a: "AI security management is the work of deciding who owns an AI system, which AI cyber security risks matter, and which safeguards and monitoring it needs. It joins AI governance (policies, responsibilities and approvals) with the technical controls that protect models, data, APIs and AI agents.",
+      },
       {
         q: "What does this AI security course cover?",
         a: "Study AI security policies, risk assessment, supplier reviews, and the design and monitoring of security controls. The course applies these skills to the four pillars of AI security: LLM security, AI APIs and MCP, agentic AI, and vibe coding.",
@@ -191,8 +196,12 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
         a: "Learn to assign ownership for AI systems, develop security policies, assess vendor risk, and decide which actions require human approval. You also learn how to plan for incidents and monitor controls after launch.",
       },
       {
-        q: "How long is the course, and can I study live online?",
-        a: "The course runs fully live online and part-time. It covers 117 hours over approximately 3.5 months, with 12 teaching sessions and one assessment in each of its three modules.",
+        q: "How are the live online classes run?",
+        a: "An instructor teaches every class live online, 3 evenings a week from 7pm to 10pm Singapore time (SGT, GMT+8). The course is part-time and covers 117 hours over approximately 3.5 months, with 12 teaching sessions and one assessment in each of its three modules.",
+      },
+      {
+        q: "Is the course hands-on?",
+        a: "Yes. The classes are highly hands-on and practical: you work through realistic AI launch decisions, assess AI cyber security risks, review suppliers, and choose and monitor controls for LLMs, AI APIs and MCP integrations, AI agents and AI-generated code.",
       },
       {
         q: "What qualification will I receive?",

@@ -13,6 +13,14 @@ export const AI_GOVERNANCE_IMAGE = {
 };
 export const AI_GOVERNANCE_BROCHURE = "/brochures/ai-security-and-governance-january-2027.pdf";
 
+/** Class format (owner, 8 Dec 2026). 39 sessions of 3 hours = 13 weeks of 3 evenings. */
+export const AI_GOVERNANCE_CLASSES = {
+  delivery: "Live online, led by an instructor",
+  schedule: "3 evenings a week, 7pm to 10pm",
+  timeZone: "Singapore time (SGT, GMT+8)",
+  style: "Highly hands-on and practical",
+};
+
 const startsAt = Date.parse("2027-01-01T00:00:00+08:00");
 const januaryEndsAt = Date.parse("2027-02-01T00:00:00+08:00");
 const endsAt = Date.parse("2028-01-01T00:00:00+08:00");
