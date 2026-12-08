@@ -71,15 +71,7 @@ export default async function EditPost({
   const [p] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
   if (!p) notFound();
 
-  // WordPress-imported posts have a placeholder TipTap doc and the real body
-  // in contentHtml. Detect that case and feed the HTML string to the editor
-  // (Editor.tsx will parse it back into JSON on first render).
-  const isWpPlaceholder =
-    JSON.stringify(p.content).includes("(Imported from WordPress)");
-  const editorContent: JSONContent | string =
-    isWpPlaceholder && p.contentHtml
-      ? p.contentHtml
-      : (p.content as JSONContent);
+  const editorContent = p.content as JSONContent;
 
   // Load current category + tag slugs so the editor can display + edit them.
   const [currentCat] = p.categoryId

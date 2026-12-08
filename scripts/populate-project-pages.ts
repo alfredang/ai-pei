@@ -58,7 +58,7 @@ function normalizeForMatch(s: string): string {
     .toLowerCase()
     .replace(/[_]+/g, "-")
     .replace(/[^a-z0-9-]/g, "")
-    .replace(/^e281a0/, "") // strip the WP UTF-8 encoding artefact
+    .replace(/^e281a0/, "") // strip a UTF-8 encoding artefact
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

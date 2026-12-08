@@ -345,10 +345,10 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
     },
     processIntro: "From discovery to your custom-branded CMS live on your domain — predictable, fixed-fee.",
     timeline: [
-      { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "30-min call. We map your content model, traffic goals, lead funnel and existing CMS (WordPress / Webflow / static)." },
+      { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "30-min call. We map your content model, traffic goals, lead funnel and existing site." },
       { title: "Demo & Scoping", duration: "Week 1", accent: "blue", body: "Live walkthrough on a staging URL. Confirm migration scope, design direction, integrations." },
       { title: "Quotation", duration: "Week 2", accent: "purple", body: "Fixed-fee proposal with timeline guarantees." },
-      { title: "Build & Migrate", duration: "Weeks 3–6", accent: "amber", body: "Custom branding, content migration (incl. WordPress 301 redirects), AI chatbot config, lead-form wiring." },
+      { title: "Build & Migrate", duration: "Weeks 3–6", accent: "amber", body: "Custom branding, content migration with 301 redirects, AI chatbot config, lead-form wiring." },
       { title: "Go Live", duration: "Week 6+", accent: "green", body: "Production deployment, admin training, 30-day support. You own the data, code, and domain." },
     ],
     benefits: [
@@ -366,11 +366,8 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       "AI chatbot with editable system prompt + FAQ",
       "Admin AI Assist — Draft / Rewrite / Summarize / Suggest SEO meta",
       "Gmail OAuth2 lead-notification pipeline",
-      "WordPress migration (SQL dump → posts + 301 redirects)",
     ],
     faq: [
-      { q: "How is this different from WordPress?", a: "Next.js performance + native AI authoring + first-class SEO/JSON-LD + no plugin sprawl. The codebase is yours; we don't host you or charge per-seat." },
-      { q: "Can you migrate our existing WordPress site?", a: "Yes — scripts/migrate-wp.ts imports a SQL dump, downloads images, preserves Yoast/RankMath SEO and writes 301 redirects." },
       { q: "Is the AI metered?", a: "No. The chatbot and admin AI Assist use your Claude OAuth subscription token via the official Agent SDK — flat subscription, no per-call billing." },
       { q: "Can we customize the design?", a: "Yes — every component is a Next.js Server Component you can edit. We also expose homepage + service-page copy in the admin so non-devs can update without redeploys." },
     ],

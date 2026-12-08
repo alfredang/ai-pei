@@ -21,7 +21,6 @@ const READY_ITEMS: Array<{ label: string; desc: string; href?: string }> = [
   { label: "Lead Capture", desc: "Contact form → admin inbox + Gmail OAuth2 email" },
   { label: "Encrypted Vault", desc: "AES-256-GCM secrets · never returned to browser" },
   { label: "SEO Built-In", desc: "Per-route metadata · JSON-LD · sitemap · canonical · OG" },
-  { label: "WP Migration", desc: "Import SQL dump · rewrite images · 301 redirects" },
 ];
 
 export function CMSShowcase() {

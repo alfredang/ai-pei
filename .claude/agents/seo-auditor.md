@@ -18,7 +18,7 @@ description: |
 
   Stop conditions: never edit `.env`, never call any external paid API, never
   introduce an Anthropic API key (use only Claude Agent SDK with the OAuth
-  subscription token per CLAUDE.md). Never rewrite published WordPress-imported
+  subscription token per CLAUDE.md). Never rewrite published
   slugs without writing a 301 in the `redirects` table.
 tools: All tools
 model: opus
@@ -69,7 +69,7 @@ Weave naturally into titles, H1s, intro copy — never stuff. One primary + one 
 - `LMS for training providers Singapore`, `WSQ LMS`, `Singapore training LMS`
 - `Training Management System Singapore`, `TMS for training providers`
 - `Agentic AI Singapore`, `custom AI agent Singapore`, `AI chatbot Singapore`
-- `CMS for training providers`, `WordPress migration Singapore`
+- `CMS for training providers`
 
 ## Audit checklist — apply this to EVERY public route
 

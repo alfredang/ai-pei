@@ -64,7 +64,7 @@ export default async function CmsPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  // Reserved top-level routes are handled by their own pages; redirects table covers WP legacy paths.
+  // Reserved top-level routes are handled by their own pages; the redirects table covers moved paths.
   const [redir] = await db
     .select()
     .from(redirects)
