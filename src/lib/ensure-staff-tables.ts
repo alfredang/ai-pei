@@ -46,6 +46,39 @@ export async function ensureStaffTables(): Promise<void> {
     )`);
   await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS newsletter_sends_uq ON newsletter_sends (campaign_id, subscriber_id)`);
 
+  // The affiliate tables came from an early migration that production never
+  // ran; affiliate_payouts below refers to them.
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS affiliates (
+      id serial PRIMARY KEY,
+      code varchar(64) NOT NULL CONSTRAINT affiliates_code_unique UNIQUE,
+      name varchar(255) NOT NULL,
+      email varchar(255),
+      phone varchar(50),
+      country varchar(100),
+      notes text,
+      active boolean NOT NULL DEFAULT true,
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS affiliate_referrals (
+      id serial PRIMARY KEY,
+      affiliate_id integer CONSTRAINT affiliate_referrals_affiliate_id_affiliates_id_fk REFERENCES affiliates(id) ON DELETE SET NULL,
+      affiliate_code varchar(64),
+      name varchar(255) NOT NULL,
+      email varchar(255) NOT NULL,
+      phone varchar(50) NOT NULL,
+      nationality varchar(100) NOT NULL,
+      program varchar(500) NOT NULL,
+      preferred_start varchar(50) NOT NULL,
+      mode varchar(20),
+      message text,
+      status varchar(32) NOT NULL DEFAULT 'new',
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS affiliate_referrals_affiliate_idx ON affiliate_referrals (affiliate_id)`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS affiliate_referrals_created_idx ON affiliate_referrals (created_at)`);
+
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS affiliate_payouts (
       id serial PRIMARY KEY,

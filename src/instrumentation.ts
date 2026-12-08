@@ -11,17 +11,16 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  try {
-    const { ensureLmsTables } = await import("@/lib/ensure-lms-tables");
-    await ensureLmsTables();
-    console.log("[boot] LMS tables ready");
-    const { ensureStaffTables } = await import("@/lib/ensure-staff-tables");
-    await ensureStaffTables();
-    console.log("[boot] staff tables ready");
-    const { ensureCourseContent } = await import("@/lib/course-content");
-    const added = await ensureCourseContent();
-    console.log(`[boot] course content ready${added.length ? `: ${added.join("; ")}` : ""}`);
-  } catch (err) {
-    console.error("[boot] ensureLmsTables failed:", err instanceof Error ? err.message : err);
-  }
+  // Each step runs on its own: one failing must not stop the ones after it.
+  const step = async (name: string, run: () => Promise<string | void>) => {
+    try {
+      const note = await run();
+      console.log(`[boot] ${name} ready${note ? `: ${note}` : ""}`);
+    } catch (err) {
+      console.error(`[boot] ${name} failed:`, err instanceof Error ? err.message : err);
+    }
+  };
+  await step("LMS tables", async () => (await import("@/lib/ensure-lms-tables")).ensureLmsTables());
+  await step("staff tables", async () => (await import("@/lib/ensure-staff-tables")).ensureStaffTables());
+  await step("course content", async () => (await (await import("@/lib/course-content")).ensureCourseContent()).join("; "));
 }

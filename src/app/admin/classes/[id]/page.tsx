@@ -231,6 +231,7 @@ export default async function ClassAdminPage({
     const members = await db.select({ id: classMembers.id }).from(classMembers).where(and(eq(classMembers.classId, classId), eq(classMembers.role, "student"))).limit(1);
     if (members.length) redirect(`${self}?err=inuse`);
     await db.delete(classes).where(eq(classes.id, classId));
+    await calendarLater(classId); // its sessions are gone, so their calendar events go too
     revalidatePath("/admin/classes");
     redirect("/admin/classes");
   }
