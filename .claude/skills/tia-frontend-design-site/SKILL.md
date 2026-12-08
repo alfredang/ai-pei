@@ -30,7 +30,7 @@ What the owner has asked for on this site:
 Why light: the audience is adult learners and families comparing education providers, and a lighter theme is more pleasing to them. Dark is only an accent here, for contrast.
 
 - **Light (default):** the root `@theme` in [globals.css](../../../src/app/globals.css).
-- **Dark scope (`data-theme="dark"`):** the hero, the `#why-us` band (`.home-singapore`) and `/admin`. Everything else is light.
+- **Dark scope (`data-theme="dark"`):** the hero and the `#why-us` band (`.home-singapore`). Everything else is light.
 - Token names are legacy: `--color-cyan` holds the primary green and `--color-purple` holds emerald.
 
 | Token | Light | Dark scope |
@@ -127,7 +127,7 @@ Show learners studying **online from their home country**, not arriving in Singa
 ## Site exceptions
 
 - The hero and the `#why-us` band are dark on an otherwise light site, for contrast.
-- `/admin` stays dark.
+- **Back office (`/admin`, `/lms`)**: wrapper `data-ui="backend"`. Same look as ai-lms-tms and ai-mms: page `#E8EEFA`, white surfaces, navy ink `#0F1D47`, blue actions `#2F5BE6`, Inter for headings too. Light by default (owner, 8 Dec 2026); Light / Dark / System switch in the admin sidebar and the LMS header (`ThemeSwitcher`, cookie `ti_theme`). Dark is the slate set (`#0F172A` page, `#1E293B` surfaces). Use the tokens (`--color-*`, `--ui-btn`, `--ui-ok/warn/bad`, `--ui-field`); a `data-theme="dark"` block inside the back office is a slate accent panel. Check both themes after any back-office change.
 
 ## Known violations
 

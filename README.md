@@ -124,6 +124,7 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 ### Platform — auth, security, design
 - **Auth.js v5** — credentials provider with bcrypt, JWT sessions, persistent 10-year sliding cookie, middleware-protected `/admin/*`
 - **Never-logout admin** — cookie-presence guard everywhere; no code path in the admin chrome calls `auth()` and risks emitting a clearing `Set-Cookie`
+- **Back-office theme** — `/admin` and `/lms` share the group's back-office look (pale blue page, white surfaces, navy ink, blue actions, Inter), light by default, with a Light / Dark / System switch per person
 - **Green design system** — light mint-white pages with deep-green ink and emerald / teal accents, a dark matrix digital-rain hero with a futuristic rotating **fibre-optic globe** (Canvas 2D, zero dependencies — discipline-coloured light pulses race between world cities and the Singapore hub, HUD rings, orbiting satellites, holographic scan sweep; pauses off-screen and honours `prefers-reduced-motion`), branded green blog covers, Exo 2 + Inter, custom Tailwind 4 design tokens (dark scope kept for the hero and `/admin`)
 
 ## Tech Stack

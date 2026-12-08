@@ -1,10 +1,11 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSiteBrand } from "@/lib/site-settings";
 import { getAdminSession, canAccessRoute } from "@/lib/admin-role";
 import { endSession } from "@/lib/session";
 import { landingPath, type Role } from "@/lib/roles";
 import { SidebarShell, type NavItem } from "./_components/SidebarShell";
+import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
 
 // Menu per view. The active role (role switcher) picks the menu; access is
 // still checked against every role the user holds (canAccessRoute).
@@ -51,14 +52,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/adminlogin");
   }
 
+  const theme = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
-    <div data-theme="dark" className="min-h-screen flex bg-(--color-bg) text-(--color-text)">
+    <div
+      data-ui="backend"
+      data-theme={theme === "dark" ? "dark" : "light"}
+      data-theme-pref={theme}
+      suppressHydrationWarning
+      className="min-h-screen flex bg-(--color-bg) text-(--color-text)"
+    >
+      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       <SidebarShell
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
         email={session.email}
         role={session.role}
         roles={session.roles}
         items={items}
+        theme={theme}
         signOutAction={signOutAction}
       />
       <main className="flex-1 min-w-0 px-8 py-8">{children}</main>

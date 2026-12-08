@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { HiArrowRightOnRectangle, HiBars3, HiXMark } from "react-icons/hi2";
 import { RoleSwitcher } from "./RoleSwitcher";
+import { ThemeSwitcher } from "./ThemeSwitcher";
+import type { ThemePref } from "@/lib/ui-theme";
 import type { Role } from "@/lib/roles";
 import { isNavActive, portalNav } from "@/lib/portal-nav";
 
@@ -14,12 +16,14 @@ export function PortalHeader({
   roles,
   activeRole,
   isStaff,
+  theme,
 }: {
   brand: { shortName: string; logoUrl: string | null };
   name: string;
   roles: Role[];
   activeRole: Role | null;
   isStaff: boolean;
+  theme: ThemePref;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -60,6 +64,7 @@ export function PortalHeader({
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <ThemeSwitcher initial={theme} className="hidden md:inline-flex" />
           <RoleSwitcher roles={roles} active={activeRole} />
           <span className="hidden lg:block text-sm text-(--color-muted) max-w-[12rem] truncate" title={name}>{name}</span>
           <button type="button" onClick={signOut} className="portal-icon-btn" aria-label="Sign out" title="Sign out">
@@ -78,6 +83,7 @@ export function PortalHeader({
             </Link>
           ))}
           {isStaff && <Link href="/admin" className="portal-nav-link">Staff portal</Link>}
+          <ThemeSwitcher initial={theme} className="md:hidden my-2 justify-self-start" />
         </nav>
       )}
     </header>

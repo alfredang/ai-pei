@@ -58,7 +58,20 @@
   --shadow-card: 0 8px 30px rgba(6, 78, 59, 0.08);
 }
 
-/* ===== DARK THEME (scoped to /admin) =====
+/* Component colours that differ per theme (buttons, status text, fields). */
+:root {
+  --ui-btn: #065F46;
+  --ui-btn-hover: #064E3B;
+  --ui-btn-fg: #FFFFFF;
+  --ui-ok: #047857;
+  --ui-warn: #B45309;
+  --ui-bad: #B91C1C;
+  --ui-field: #FFFFFF;
+  --ui-row-line: rgba(6, 78, 59, 0.08);
+  --ui-row-hover: rgba(6, 78, 59, 0.04);
+}
+
+/* ===== DARK THEME (matrix green: hero, sign-in welcome panel) =====
  * Re-asserts the original neon-on-dark palette for any subtree marked
  * data-theme="dark". Because every utility/class references these CSS vars,
  * overriding them here flips the whole admin back to dark with no per-file edits.
@@ -100,8 +113,132 @@
   --shadow-glow-amber: 0 0 40px rgba(246, 174, 100, 0.25);
   --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.45);
 
+  --ui-btn: #10B981;
+  --ui-btn-hover: #3CE07C;
+  --ui-btn-fg: #04120B;
+  --ui-ok: #3CE07C;
+  --ui-warn: #F6AE64;
+  --ui-bad: #FCA5A5;
+  --ui-field: rgba(255, 255, 255, 0.03);
+  --ui-row-line: rgba(255, 255, 255, 0.05);
+  --ui-row-hover: rgba(255, 255, 255, 0.03);
+
   background-color: var(--color-bg);
   color: var(--color-text);
+}
+
+/* ===== BACK OFFICE (/admin and /lms) =====
+ * The same palette and typeface as the group's other back offices
+ * (ai-lms-tms, ai-mms): pale blue page, white surfaces, navy ink, blue
+ * actions. Light is the default; data-theme="dark" on the same element
+ * switches to the slate dark set. The Tailwind palette steps used for
+ * state text (red-300, amber-300, …) are remapped so they stay readable
+ * on a light surface.
+ */
+[data-ui="backend"] {
+  color-scheme: light;
+  --color-bg: #E8EEFA;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-deeper: #DCE5F6;
+  --color-border: rgba(15, 29, 71, 0.18);
+  --color-text: #0F1D47;
+  --color-muted: #43507F;
+  --color-white: #0F1D47;
+  --ink-rgb: 15 29 71;
+
+  --color-cyan: #2F5BE6;
+  --color-amber: #92400E;
+  --color-green: #047857;
+  --color-purple: #1D4ED8;
+  --color-purple-light: #3B6FF0;
+  --gt-from: #2F5BE6;
+  --gt-via: #3B6FF0;
+  --gt-to: #1D4ED8;
+
+  --color-dark-primary: #FFFFFF;
+  --color-dark-deeper: #E8EEFA;
+  --color-dark-surface: #FFFFFF;
+  --color-neon-blue: #2F5BE6;
+  --color-neon-cyan: #2F5BE6;
+  --color-neon-purple: #1D4ED8;
+  --color-neon-pink: #92400E;
+
+  --font-display: var(--font-sans);
+
+  --shadow-glow-cyan: 0 1px 2px rgba(15, 29, 71, 0.08);
+  --shadow-glow-purple: 0 1px 2px rgba(15, 29, 71, 0.08);
+  --shadow-glow-amber: 0 1px 2px rgba(15, 29, 71, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 29, 71, 0.05), 0 1px 3px rgba(15, 29, 71, 0.06);
+
+  --ui-btn: #2F5BE6;
+  --ui-btn-hover: #1D4ED8;
+  --ui-btn-fg: #FFFFFF;
+  --ui-ok: #047857;
+  --ui-warn: #92400E;
+  --ui-bad: #B91C1C;
+  --ui-field: #FFFFFF;
+  --ui-row-line: rgba(15, 29, 71, 0.09);
+  --ui-row-hover: rgba(47, 91, 230, 0.05);
+
+  --color-red-200: #B91C1C; --color-red-300: #B91C1C; --color-red-400: #B91C1C;
+  --color-amber-100: #92400E; --color-amber-200: #92400E; --color-amber-300: #92400E; --color-amber-400: #92400E;
+  --color-yellow-300: #92400E;
+  --color-emerald-200: #047857; --color-emerald-300: #047857;
+  --color-sky-300: #1E40AF; --color-blue-300: #1E40AF;
+
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+/* Also a dark accent panel inside the light back office. */
+[data-ui="backend"][data-theme="dark"],
+[data-ui="backend"] [data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0F172A;
+  --color-bg-elevated: #1E293B;
+  --color-bg-deeper: #0B1220;
+  --color-border: rgba(148, 163, 184, 0.24);
+  --color-text: #F1F5F9;
+  --color-muted: #A5B2C7;
+  --color-white: #FFFFFF;
+  --ink-rgb: 255 255 255;
+
+  --color-cyan: #7AA7FB;
+  --color-amber: #FBBF24;
+  --color-green: #34D399;
+  --color-purple: #2563EB;
+  --color-purple-light: #60A5FA;
+  --gt-from: #7AA7FB;
+  --gt-via: #60A5FA;
+  --gt-to: #2563EB;
+
+  --color-dark-primary: #1E293B;
+  --color-dark-deeper: #0F172A;
+  --color-dark-surface: #1E293B;
+  --color-neon-blue: #7AA7FB;
+  --color-neon-cyan: #7AA7FB;
+  --color-neon-purple: #2563EB;
+  --color-neon-pink: #FBBF24;
+
+  --shadow-glow-cyan: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --shadow-glow-purple: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --shadow-glow-amber: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.35);
+
+  --ui-btn: #2563EB;
+  --ui-btn-hover: #1D4ED8;
+  --ui-btn-fg: #FFFFFF;
+  --ui-ok: #34D399;
+  --ui-warn: #FBBF24;
+  --ui-bad: #F87171;
+  --ui-field: #0F172A;
+  --ui-row-line: rgba(148, 163, 184, 0.14);
+  --ui-row-hover: rgba(148, 163, 184, 0.08);
+
+  --color-red-200: #FECACA; --color-red-300: #FCA5A5; --color-red-400: #F87171;
+  --color-amber-100: #FEF3C7; --color-amber-200: #FDE68A; --color-amber-300: #FCD34D; --color-amber-400: #FBBF24;
+  --color-yellow-300: #FDE047;
+  --color-emerald-200: #A7F3D0; --color-emerald-300: #6EE7B7;
+  --color-sky-300: #7DD3FC; --color-blue-300: #93C5FD;
 }
 
 @keyframes gradient-shift {
@@ -250,8 +387,10 @@ body::before {
     radial-gradient(ellipse at 85% 0%, rgba(14, 116, 144, 0.06), transparent 50%);
   z-index: 0;
 }
-/* The dark admin scope renders an opaque background over <body>, so the
- * vignette above only ever shows on the light public site. */
+/* The vignette belongs to the public site only. */
+body:has([data-ui="backend"])::before { display: none; }
+[data-ui="backend"] .btn-primary { background: var(--ui-btn); color: var(--ui-btn-fg); box-shadow: none; letter-spacing: 0; }
+[data-ui="backend"] .btn-primary:hover { background: var(--ui-btn-hover); transform: none; }
 
 /* Utilities */
 .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
@@ -986,14 +1125,12 @@ body::before {
     min-height: 46px;
     padding: 0.6rem 1rem;
     border-radius: 0.55rem;
-    background: #065F46;
-    color: #FFFFFF;
+    background: var(--ui-btn);
+    color: var(--ui-btn-fg);
     font-weight: 600;
     transition: background 0.15s, transform 0.15s;
   }
-  [data-theme="dark"] .portal-btn { background: #10B981; color: #04120B; }
-  .portal-btn:hover { background: #064E3B; }
-  [data-theme="dark"] .portal-btn:hover { background: #3CE07C; }
+  .portal-btn:hover { background: var(--ui-btn-hover); }
   .portal-btn:active { transform: translateY(1px); }
   .portal-btn:disabled { background: var(--color-bg-deeper); color: var(--color-muted); border: 1px solid var(--color-border); cursor: not-allowed; }
   .portal-google {
@@ -1015,7 +1152,7 @@ body::before {
   .portal-divider::before, .portal-divider::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
   .portal-link { color: var(--color-cyan); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .portal-link:hover { text-decoration-thickness: 2px; }
-  .portal-error { color: #B91C1C; font-size: 0.875rem; }
+  .portal-error { color: var(--ui-bad); font-size: 0.875rem; }
   [data-theme="dark"] .portal-error { color: #FCA5A5; }
   .portal-segment { display: inline-flex; gap: 1rem; min-height: 44px; align-items: center; }
   .portal-segment label { cursor: pointer; padding: 0.4rem 0; color: var(--color-muted); font-weight: 600; border-bottom: 2px solid transparent; }
@@ -1043,8 +1180,8 @@ body::before {
   .portal-table td { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--color-border); white-space: nowrap; vertical-align: middle; }
   .portal-table tr:last-child td { border-bottom: 0; }
   .portal-table tbody tr:hover { background: color-mix(in srgb, var(--color-cyan) 5%, transparent); }
-  .portal-btn-sm { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.35rem 0.8rem; border-radius: 0.45rem; background: #065F46; color: #FFFFFF; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
-  .portal-btn-sm:hover { background: #064E3B; }
+  .portal-btn-sm { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.35rem 0.8rem; border-radius: 0.45rem; background: var(--ui-btn); color: var(--ui-btn-fg); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+  .portal-btn-sm:hover { background: var(--ui-btn-hover); }
   .portal-btn-ghost { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.35rem 0.8rem; border-radius: 0.45rem; border: 1px solid var(--color-border); background: var(--color-bg-elevated); color: var(--color-text); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
   .portal-btn-ghost:hover { border-color: var(--color-cyan); color: var(--color-cyan); }
   .portal-tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--color-border); }
@@ -1052,29 +1189,34 @@ body::before {
   .portal-tabs a:hover { color: var(--color-text); }
   .portal-tabs a[aria-current="page"] { color: var(--color-cyan); border-bottom-color: var(--color-cyan); }
   .status-text { font-weight: 700; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: uppercase; display: inline-block; min-width: 6.5rem; }
-  .status-ok { color: #047857; }
-  .status-warn { color: #B45309; }
-  .status-bad { color: #B91C1C; }
+  .status-ok { color: var(--ui-ok); }
+  .status-warn { color: var(--ui-warn); }
+  .status-bad { color: var(--ui-bad); }
   .status-muted { color: var(--color-muted); }
-  [data-theme="dark"] .status-ok { color: #3CE07C; }
-  [data-theme="dark"] .status-warn { color: #F6AE64; }
-  [data-theme="dark"] .status-bad { color: #FCA5A5; }
   .lms-card-row { animation: portal-rise 0.35s ease-out both; }
   @media (prefers-reduced-motion: reduce) { .lms-card-row { animation: none; } }
 
-  /* ─── Admin form controls (dark back office) ──────────────────────────── */
-  .admin-input { width: 100%; min-height: 40px; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--color-border); background: rgba(255, 255, 255, 0.03); color: var(--color-text); font-size: 0.9rem; }
+  /* ─── Admin form controls ──────────────────────────── */
+  .admin-input { width: 100%; min-height: 40px; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--ui-field); color: var(--color-text); font-size: 0.9rem; }
   .admin-input:focus { outline: none; border-color: var(--color-cyan); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cyan) 20%, transparent); }
-  select.admin-input option { background: #082016; }
+  select.admin-input option { background: var(--color-bg-elevated); color: var(--color-text); }
   .admin-label { display: block; margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--color-text); }
   .admin-table { width: 100%; font-size: 0.9rem; }
   .admin-table th { text-align: left; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: var(--color-muted); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
-  .admin-table td { padding: 0.55rem 0.9rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); white-space: nowrap; vertical-align: middle; }
-  .admin-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
-  .admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 38px; padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: #10B981; color: #04120B; font-weight: 700; font-size: 0.875rem; white-space: nowrap; }
-  .admin-btn:hover { background: #3CE07C; }
+  .admin-table td { padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--ui-row-line); white-space: nowrap; vertical-align: middle; }
+  .admin-table tbody tr:hover { background: var(--ui-row-hover); }
+  .admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 38px; padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: var(--ui-btn); color: var(--ui-btn-fg); font-weight: 700; font-size: 0.875rem; white-space: nowrap; }
+  .admin-btn:hover { background: var(--ui-btn-hover); }
   .admin-btn-ghost { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 34px; padding: 0.3rem 0.75rem; border-radius: 0.45rem; border: 1px solid var(--color-border); color: var(--color-text); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
   .admin-btn-ghost:hover { border-color: var(--color-cyan); color: var(--color-cyan); }
-  .admin-btn-danger { display: inline-flex; align-items: center; min-height: 34px; padding: 0.3rem 0.75rem; border-radius: 0.45rem; border: 1px solid rgba(252, 165, 165, 0.45); color: #FCA5A5; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
-  .admin-btn-danger:hover { background: rgba(252, 165, 165, 0.1); }
+  .admin-btn-danger { display: inline-flex; align-items: center; min-height: 34px; padding: 0.3rem 0.75rem; border-radius: 0.45rem; border: 1px solid color-mix(in srgb, var(--ui-bad) 45%, transparent); color: var(--ui-bad); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+  .admin-btn-danger:hover { background: color-mix(in srgb, var(--ui-bad) 10%, transparent); }
+
+  /* ─── Theme switch (Light / Dark / System) ────────────────────────────── */
+  .theme-switch { display: inline-flex; border: 1px solid var(--color-border); border-radius: 0.5rem; overflow: hidden; background: var(--color-bg-elevated); }
+  .theme-switch button { min-height: 32px; padding: 0.2rem 0.6rem; font-size: 0.8rem; font-weight: 600; color: var(--color-muted); cursor: pointer; }
+  .theme-switch button + button { border-left: 1px solid var(--color-border); }
+  .theme-switch button:hover { color: var(--color-text); }
+  .theme-switch button[aria-checked="true"] { background: var(--ui-btn); color: var(--ui-btn-fg); }
+  .theme-switch button:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: -2px; }
 }

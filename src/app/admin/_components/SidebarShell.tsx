@@ -27,6 +27,8 @@ import {
   HiBuildingOffice2,
 } from "react-icons/hi2";
 import { RoleSwitcher } from "@/components/portal/RoleSwitcher";
+import { ThemeSwitcher } from "@/components/portal/ThemeSwitcher";
+import type { ThemePref } from "@/lib/ui-theme";
 import { canUsePortal, ROLE_LABELS, type Role } from "@/lib/roles";
 
 const ICONS = {
@@ -60,6 +62,7 @@ export function SidebarShell({
   role,
   roles,
   items,
+  theme,
   signOutAction,
 }: {
   brand: Brand;
@@ -67,6 +70,7 @@ export function SidebarShell({
   role: Role;
   roles: Role[];
   items: NavItem[];
+  theme: ThemePref;
   signOutAction: () => Promise<void>;
 }) {
   const [collapsed, setCollapsed] = useState<boolean>(false);
@@ -185,6 +189,7 @@ export function SidebarShell({
           LMS class portal
         </Link>
       )}
+      {!collapsed && <ThemeSwitcher initial={theme} className="mx-3 mb-2" />}
       <div className="px-3 pb-1 text-xs text-white/55 truncate" title={email}>
         {!collapsed && email}
       </div>
