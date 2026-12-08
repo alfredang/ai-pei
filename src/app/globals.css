@@ -952,6 +952,17 @@ body:has([data-ui="backend"])::before { display: none; }
   .programme-card, .programme-art img, .programme-arrow { transition: none; }
 }
 
+/* Academic and Examination Board page: a slow ring turns around the lead portrait. */
+.board-ring { position: relative; padding: 6px; border-radius: 9999px; }
+.board-ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 0;
+  background: conic-gradient(from 0deg, var(--color-cyan), var(--color-purple-light), transparent 55%, var(--color-cyan));
+  animation: board-ring-spin 14s linear infinite;
+}
+.board-ring > * { position: relative; z-index: 1; }
+@keyframes board-ring-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .board-ring::before { animation: none; } }
+
 /* Compact homepage spacing: adjacent sections have 32px total separation. */
 .home-page > section > div > .mb-8 { margin-bottom: 1rem; }
 .home-page > section .kicker.mb-4 { margin-bottom: .5rem; }

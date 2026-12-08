@@ -73,7 +73,7 @@ export const DEFAULT_BOARD_MEMBERS: BoardMember[] = [
     credentials: "PhD in Operations Research, MSc and BEng (NTU)",
     summary:
       "A data science and analytics educator with a doctorate in Operations Research from Nanyang Technological University. He holds the Advanced Certificate in Learning and Performance (ACLP) and a series of IBM data science credentials, and teaches Python, statistics and optimisation.",
-    photoUrl: "",
+    photoUrl: "https://www.tertiaryinfotech.edu.sg/images/trainers/alvin-ang.webp",
     linkedinUrl: "https://www.linkedin.com/in/dr-alvin/",
     boards: BOTH_BOARDS,
   },
@@ -83,8 +83,8 @@ export const DEFAULT_BOARD_MEMBERS: BoardMember[] = [
     credentials: "PhD (Universiti Putra Malaysia), MSc ICT (Aalborg University)",
     summary:
       "A cyber security trainer and practitioner with over 15 years in IT. His doctoral research is in security in computing and blockchain technology. He is a Certified Ethical Hacker (CEH) and Computer Hacking Forensic Investigator (CHFI), and has headed university IT services.",
-    photoUrl: "",
-    linkedinUrl: "",
+    photoUrl: "https://www.tertiaryinfotech.edu.sg/images/trainers/muhammed-siraj.webp",
+    linkedinUrl: "https://www.linkedin.com/in/muhammed-siraj-phd-a941732b/",
     boards: BOTH_BOARDS,
   },
 ];
