@@ -126,7 +126,8 @@ export default async function ClassPage({
   // lessons, courseware, exams, feedback and certificate tabs to that module.
   const progress = await classProgress(classId, course.id, teaching ? null : user.id);
   const courseMods = progress.modules.filter((m) => m.id !== 0);
-  const mod = courseMods.find((m) => m.no === Number(sp.module)) ?? null;
+  // A class of one module is always that module; an older whole-course class picks one with `?module=N`.
+  const mod = (progress.ownModuleId ? courseMods[0] : courseMods.find((m) => m.no === Number(sp.module))) ?? null;
   const modQ = mod ? `&module=${mod.no}` : "";
   // A module's own status, from its sessions; a finished or cancelled class closes every module.
   const shownStatus =
@@ -357,7 +358,7 @@ export default async function ClassPage({
           {mod && <p className="mt-1 font-medium">{cls.title ?? course.title}</p>}
           <p className="mt-2 text-(--color-muted) meta-line">
             <span className="font-mono">{cls.runCode}</span>
-            {mod && <span>Module {mod.no} of {courseMods.length}</span>}
+            {mod && <span>Module {mod.no} of {progress.moduleCount}</span>}
             <span>{(mod ? dateRange(mod.start, mod.end) : dateRange(cls.startDate, cls.endDate)) || "Dates to be confirmed"}</span>
             {cls.schedule && <span>{cls.schedule}</span>}
             <span>{cls.mode === "online" ? "Live online" : cls.venue ?? "In person"}</span>
@@ -376,7 +377,7 @@ export default async function ClassPage({
         </div>
       </header>
 
-      {courseMods.length > 0 && (
+      {courseMods.length > 0 && !progress.ownModuleId && (
         <nav className="flex flex-wrap items-center gap-2" aria-label="Modules of this course">
           <span className="text-sm text-(--color-muted)">Class:</span>
           {[{ no: 0, label: "Whole course" }, ...courseMods.map((m) => ({ no: m.no, label: `Module ${m.no}` }))].map((m) => {
@@ -449,7 +450,7 @@ export default async function ClassPage({
         (teaching ? (
           <TeacherCertificates classId={classId} issue={issueCertificates} revoke={revokeCertificate} mod={mod} />
         ) : (
-          <StudentCertificate classId={classId} userId={user.id} mod={mod} />
+          <StudentCertificate classId={classId} userId={user.id} mod={mod} ownModule={!!progress.ownModuleId} />
         ))}
       {tab === "students" && teaching && <Students classId={classId} />}
     </div>
@@ -1522,8 +1523,9 @@ async function FeedbackSummary({ classId, base, mod }: { classId: number; base: 
 
 /* ─── Certificate ──────────────────────────────────────────────────────── */
 
-async function StudentCertificate({ classId, userId, mod }: { classId: number; userId: number; mod: ModuleProgress | null }) {
-  const list = (await studentCertificates(classId, userId)).filter((c) => !mod || c.moduleId === mod.id);
+async function StudentCertificate({ classId, userId, mod, ownModule }: { classId: number; userId: number; mod: ModuleProgress | null; ownModule: boolean }) {
+  // A module shows its own certificate, and the course's final certificate when it was awarded in this class.
+  const list = (await studentCertificates(classId, userId)).filter((c) => !mod || c.moduleId === mod.id || (ownModule && c.moduleId === FINAL));
   if (list.length === 0) {
     return (
       <p className="portal-panel p-5 text-(--color-muted)">

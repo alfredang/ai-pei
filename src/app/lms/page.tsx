@@ -67,7 +67,7 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
       // A finished or cancelled class closes every module; otherwise the module's own sessions decide.
       phase: (c.phase === "past" || m.total === 0 ? c.phase : m.state === "done" ? "past" : m.state) as Phase,
       moduleNo: m.no,
-      moduleCount: mods.length,
+      moduleCount: p.moduleCount,
       moduleTitle: m.title,
       from: m.start,
       to: m.end,

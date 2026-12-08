@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, classMembers, courses } from "@/db/schema";
+import { classes, classMembers, courseModules, courses } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { CLASS_STATUSES, dateRange, nextRunCode } from "@/lib/lms";
 import { ClassStatus } from "@/components/portal/StatusText";
@@ -24,14 +24,16 @@ export default async function ClassesAdminPage({
   if (q) filters.push(or(ilike(classes.runCode, `%${q}%`), ilike(classes.title, `%${q}%`), ilike(courses.title, `%${q}%`)));
   if (status) filters.push(eq(classes.status, status));
 
-  const [list, courseList, counts] = await Promise.all([
+  const [list, courseList, moduleList, counts] = await Promise.all([
     db
-      .select({ c: classes, courseTitle: courses.title })
+      .select({ c: classes, courseTitle: courses.title, moduleTitle: courseModules.title })
       .from(classes)
       .innerJoin(courses, eq(courses.id, classes.courseId))
+      .leftJoin(courseModules, eq(courseModules.id, classes.moduleId))
       .where(filters.length ? and(...filters) : undefined)
       .orderBy(desc(classes.startDate), desc(classes.id)),
     db.select({ id: courses.id, title: courses.title }).from(courses).orderBy(asc(courses.sortOrder), asc(courses.title)),
+    db.select({ id: courseModules.id, courseId: courseModules.courseId, title: courseModules.title }).from(courseModules).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
     db
       .select({
         classId: classMembers.classId,
@@ -47,31 +49,46 @@ export default async function ClassesAdminPage({
   async function createClass(formData: FormData) {
     "use server";
     await requireStaff(["admin", "principal"]);
-    const courseId = Number(formData.get("courseId"));
+    // "<courseId>:each" = one class for every module; "<courseId>:<moduleId>" = that module; "<courseId>:all" = one class for the whole course.
+    const [courseRaw, what = ""] = String(formData.get("target") ?? "").split(":");
+    const courseId = Number(courseRaw);
     if (!courseId) redirect("/admin/classes?err=course");
-    const runCode = String(formData.get("runCode") ?? "").trim().toUpperCase() || (await nextRunCode());
-    if (!/^[A-Z0-9-]{3,32}$/.test(runCode)) redirect("/admin/classes?err=code");
+    const mods = await db
+      .select({ id: courseModules.id })
+      .from(courseModules)
+      .where(eq(courseModules.courseId, courseId))
+      .orderBy(asc(courseModules.sortOrder), asc(courseModules.id));
+    const moduleIds: (number | null)[] =
+      what === "each" ? mods.map((m) => m.id) : what === "all" ? [null] : mods.filter((m) => m.id === Number(what)).map((m) => m.id);
+    if (moduleIds.length === 0) redirect("/admin/classes?err=course");
+    const typed = String(formData.get("runCode") ?? "").trim().toUpperCase();
+    if (typed && !/^[A-Z0-9-]{3,32}$/.test(typed)) redirect("/admin/classes?err=code");
     const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
-    let newId: number;
+    const ids: number[] = [];
     try {
-      const [row] = await db
-        .insert(classes)
-        .values({
-          courseId,
-          runCode,
-          title: String(formData.get("title") ?? "").trim().slice(0, 500) || null,
-          startDate: date("startDate"),
-          endDate: date("endDate"),
-          schedule: String(formData.get("schedule") ?? "").trim().slice(0, 255) || null,
-          mode: formData.get("mode") === "physical" ? "physical" : "online",
-        })
-        .returning();
-      newId = row.id;
+      for (const [i, moduleId] of moduleIds.entries()) {
+        const [row] = await db
+          .insert(classes)
+          .values({
+            courseId,
+            moduleId,
+            // A typed Course Run ID names the first class; the others are generated.
+            runCode: i === 0 && typed ? typed : await nextRunCode(),
+            title: String(formData.get("title") ?? "").trim().slice(0, 500) || null,
+            // Dates typed here are one class's; several classes get theirs from "Generate timetable".
+            startDate: moduleIds.length === 1 ? date("startDate") : null,
+            endDate: moduleIds.length === 1 ? date("endDate") : null,
+            schedule: String(formData.get("schedule") ?? "").trim().slice(0, 255) || null,
+            mode: formData.get("mode") === "physical" ? "physical" : "online",
+          })
+          .returning();
+        ids.push(row.id);
+      }
     } catch {
       redirect("/admin/classes?err=duplicate");
     }
     revalidatePath("/admin/classes");
-    redirect(`/admin/classes/${newId}?saved=1`);
+    redirect(ids.length === 1 ? `/admin/classes/${ids[0]}?saved=1` : "/admin/classes?saved=1");
   }
 
   const errors: Record<string, string> = {
@@ -110,9 +127,18 @@ export default async function ClassesAdminPage({
         ) : (
           <form action={createClass} className="mt-4 grid gap-3 md:grid-cols-3">
             <div className="md:col-span-2">
-              <label htmlFor="courseId" className="admin-label">Course</label>
-              <select id="courseId" name="courseId" required className="admin-input">
-                {courseList.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              <label htmlFor="target" className="admin-label">Course and module (each module runs as its own class)</label>
+              <select id="target" name="target" required className="admin-input">
+                {courseList.map((c) => {
+                  const mods = moduleList.filter((m) => m.courseId === c.id);
+                  return (
+                    <optgroup key={c.id} label={c.title}>
+                      {mods.length > 1 && <option value={`${c.id}:each`}>All {mods.length} modules: one class each</option>}
+                      {mods.map((m) => <option key={m.id} value={`${c.id}:${m.id}`}>{m.title}</option>)}
+                      {mods.length === 0 && <option value={`${c.id}:all`}>{c.title} (no modules yet)</option>}
+                    </optgroup>
+                  );
+                })}
               </select>
             </div>
             <div>
@@ -164,13 +190,13 @@ export default async function ClassesAdminPage({
             </tr>
           </thead>
           <tbody>
-            {list.map(({ c, courseTitle }) => {
+            {list.map(({ c, courseTitle, moduleTitle }) => {
               const n = byClass.get(c.id);
               return (
                 <tr key={c.id}>
                   <td className="max-w-[26rem] truncate">
-                    <Link href={`/admin/classes/${c.id}`} className="font-semibold hover:text-(--color-cyan)">{c.title ?? courseTitle}</Link>
-                    {c.title && <div className="text-xs text-(--color-muted) truncate">{courseTitle}</div>}
+                    <Link href={`/admin/classes/${c.id}`} className="font-semibold hover:text-(--color-cyan)">{moduleTitle ?? c.title ?? courseTitle}</Link>
+                    {(moduleTitle || c.title) && <div className="text-xs text-(--color-muted) truncate">{[moduleTitle && c.title, courseTitle].filter(Boolean).join(" · ")}</div>}
                   </td>
                   <td><ClassStatus status={c.status} /></td>
                   <td className="font-mono">{c.runCode}</td>

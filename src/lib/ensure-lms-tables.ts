@@ -378,7 +378,8 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE class_feedback ADD COLUMN IF NOT EXISTS module_id integer NOT NULL DEFAULT 0`);
   await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS class_feedback_module_uq ON class_feedback (class_id, user_id, module_id)`);
   await db.execute(sql`DROP INDEX IF EXISTS class_feedback_uq`);
-  ran.push("course_materials.module_id, class_feedback.module_id");
+  await db.execute(sql`ALTER TABLE classes ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
+  ran.push("course_materials.module_id, class_feedback.module_id, classes.module_id");
 
   return ran;
 }

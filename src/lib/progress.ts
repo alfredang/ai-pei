@@ -6,7 +6,7 @@
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { attendance, certificates, classExams, classSessions, courseLessons, courseModules, examSubmissions, exams } from "@/db/schema";
+import { attendance, certificates, classExams, classSessions, classes, courseLessons, courseModules, examSubmissions, exams } from "@/db/schema";
 import { todaySgt } from "@/lib/lms";
 
 export type ModuleState = "upcoming" | "current" | "done";
@@ -27,7 +27,9 @@ export type ModuleProgress = {
 };
 
 export type ClassProgress = {
-  modules: ModuleProgress[];
+  modules: ModuleProgress[]; // a class of one module holds that module only
+  moduleCount: number; // modules of the whole course
+  ownModuleId: number | null; // the module this class runs; null = the whole course
   moduleOfSession: Map<number, number>; // session id → module no
   totalSessions: number;
   heldSessions: number;
@@ -40,7 +42,7 @@ export type ClassProgress = {
 
 export async function classProgress(classId: number, courseId: number, userId: number | null): Promise<ClassProgress> {
   const today = todaySgt();
-  const [mods, lessons, sessions, setExams] = await Promise.all([
+  const [mods, allLessons, sessions, setExams, [cls]] = await Promise.all([
     db.select({ id: courseModules.id, title: courseModules.title }).from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
     db.select({ id: courseLessons.id, moduleId: courseLessons.moduleId }).from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
     db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime), asc(classSessions.id)),
@@ -50,7 +52,11 @@ export async function classProgress(classId: number, courseId: number, userId: n
       .innerJoin(exams, eq(exams.id, classExams.examId))
       .where(eq(classExams.classId, classId))
       .orderBy(asc(exams.id)),
+    db.select({ moduleId: classes.moduleId }).from(classes).where(eq(classes.id, classId)).limit(1),
   ]);
+  // A class that runs one module follows that module's lessons only.
+  const own = cls?.moduleId != null && mods.some((m) => m.id === cls.moduleId) ? cls.moduleId : null;
+  const lessons = own ? allLessons.filter((l) => l.moduleId === own) : allLessons;
   const sessionIds = sessions.map((s) => s.id);
   const [marks, subs, certs] = userId
     ? await Promise.all([
@@ -70,7 +76,7 @@ export async function classProgress(classId: number, courseId: number, userId: n
   // A session belongs to its lesson's module; older timetables (no lesson id)
   // follow the lesson order they were generated in.
   const moduleIdOf = (s: (typeof sessions)[number], i: number): number =>
-    s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (lessons[i]?.moduleId ?? 0);
+    s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (lessons[i]?.moduleId ?? own ?? 0);
 
   const buckets = new Map<number, (typeof sessions)[number][]>();
   sessions.forEach((s, i) => {
@@ -100,12 +106,14 @@ export async function classProgress(classId: number, courseId: number, userId: n
       certificateId: id === 0 ? null : (certOf.get(id) ?? null),
     };
   };
-  const modules = mods.map((m, i) => build(m.id, i + 1, m.title));
+  const modules = mods.map((m, i) => ({ m, no: i + 1 })).filter(({ m }) => !own || m.id === own).map(({ m, no }) => build(m.id, no, m.title));
   if ((buckets.get(0) ?? []).length) modules.push(build(0, modules.length + 1, "Other sessions"));
 
   const heldSessions = sessions.filter((s) => s.sessionDate <= today).length;
   return {
     modules,
+    moduleCount: mods.length,
+    ownModuleId: own,
     moduleOfSession,
     totalSessions: sessions.length,
     heldSessions,

@@ -224,6 +224,8 @@ export const classes = pgTable(
     courseId: integer("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "restrict" }),
+    // The one course module this class runs (a module is a class); null = an older class that runs the whole course.
+    moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
     runCode: varchar("run_code", { length: 32 }).notNull(), // Course Run ID, e.g. C000123
     title: varchar("title", { length: 500 }),
     startDate: varchar("start_date", { length: 10 }), // YYYY-MM-DD

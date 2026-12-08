@@ -66,9 +66,10 @@ export default async function ClassAdminPage({
   const classId = Number(id);
   const [row] = Number.isFinite(classId)
     ? await db
-        .select({ c: classes, courseTitle: courses.title })
+        .select({ c: classes, courseTitle: courses.title, moduleTitle: courseModules.title })
         .from(classes)
         .innerJoin(courses, eq(courses.id, classes.courseId))
+        .leftJoin(courseModules, eq(courseModules.id, classes.moduleId))
         .where(eq(classes.id, classId))
         .limit(1)
     : [];
@@ -92,6 +93,8 @@ export default async function ClassAdminPage({
       .update(classes)
       .set({
         courseId: Number(formData.get("courseId")) || c.courseId,
+        // A module belongs to one course: moving the class to another course clears it.
+        ...((Number(formData.get("courseId")) || c.courseId) !== c.courseId ? { moduleId: null } : {}),
         title: String(formData.get("title") ?? "").trim().slice(0, 500) || null,
         startDate: date("startDate"),
         endDate: date("endDate"),
@@ -148,7 +151,8 @@ export default async function ClassAdminPage({
       .select({ id: courseLessons.id, title: courseLessons.title, module: courseModules.title })
       .from(courseLessons)
       .leftJoin(courseModules, eq(courseModules.id, courseLessons.moduleId))
-      .where(eq(courseLessons.courseId, c.courseId))
+      // A class of one module is timetabled from that module's lessons only.
+      .where(c.moduleId ? and(eq(courseLessons.courseId, c.courseId), eq(courseLessons.moduleId, c.moduleId)) : eq(courseLessons.courseId, c.courseId))
       .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
     if (lessons.length === 0) redirect(`${self}?err=nolessons`);
     // One session per lesson, on the chosen weekdays from the start date.
@@ -249,9 +253,10 @@ export default async function ClassAdminPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link href="/admin/classes" className="text-sm text-(--color-muted) hover:text-(--color-cyan)">← Classes</Link>
-          <h1 className="text-3xl font-bold truncate">{c.title ?? row.courseTitle}</h1>
+          <h1 className="text-3xl font-bold truncate">{row.moduleTitle ?? c.title ?? row.courseTitle}</h1>
           <p className="mt-1 text-(--color-muted) meta-line">
             <span className="font-mono">{c.runCode}</span>
+            {row.moduleTitle && c.title && <span>{c.title}</span>}
             <span>{row.courseTitle}</span>
             <ClassStatus status={c.status} />
           </p>

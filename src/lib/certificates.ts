@@ -11,10 +11,15 @@ import { classProgress } from "@/lib/progress";
 
 export const FINAL = 0;
 
-/** The awards for a class: each course module, then the final certificate. */
+/**
+ * The awards for a class: each course module, then the final certificate. A
+ * class that runs one module awards that module; the final certificate of the
+ * course follows once the student holds every module's certificate, from
+ * whichever classes they took them in.
+ */
 export async function classAwards(classId: number) {
   const [row] = await db
-    .select({ runCode: classes.runCode, courseId: classes.courseId, courseTitle: courses.title })
+    .select({ runCode: classes.runCode, courseId: classes.courseId, courseTitle: courses.title, moduleId: classes.moduleId })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
     .where(eq(classes.id, classId))
@@ -25,13 +30,34 @@ export async function classAwards(classId: number) {
     .from(courseModules)
     .where(eq(courseModules.courseId, row.courseId))
     .orderBy(asc(courseModules.sortOrder), asc(courseModules.id));
+  const own = row.moduleId != null && mods.some((m) => m.id === row.moduleId) ? row.moduleId : null;
   return {
     runCode: row.runCode,
+    courseId: row.courseId,
+    ownModuleId: own,
+    moduleIds: mods.map((m) => m.id),
     awards: [
-      ...mods.map((m, i) => ({ moduleId: m.id, title: m.title, certNo: (uid: number) => `${row.runCode}-M${i + 1}-${uid}` })),
+      ...mods
+        .map((m, i) => ({ moduleId: m.id, title: m.title, certNo: (uid: number) => `${row.runCode}-M${i + 1}-${uid}` }))
+        .filter((a) => !own || a.moduleId === own),
       { moduleId: FINAL, title: row.courseTitle, certNo: (uid: number) => `${row.runCode}-${uid}` },
     ],
   };
+}
+
+/**
+ * For a class of one module: may this student now receive the course's final
+ * certificate? Yes when they hold every module's certificate (from any class of
+ * the course) and no final certificate of the course yet.
+ */
+async function finalDue(plan: { courseId: number; moduleIds: number[] }, userId: number): Promise<boolean> {
+  const held = await db
+    .select({ moduleId: certificates.moduleId })
+    .from(certificates)
+    .innerJoin(classes, eq(classes.id, certificates.classId))
+    .where(and(eq(classes.courseId, plan.courseId), eq(certificates.userId, userId)));
+  const ids = new Set(held.map((h) => h.moduleId));
+  return !ids.has(FINAL) && plan.moduleIds.length > 0 && plan.moduleIds.every((id) => ids.has(id));
 }
 
 /** Students who may receive certificates: enrolled or completed. */
@@ -56,6 +82,7 @@ export async function generateCertificates(classId: number, issuedById: number |
     for (const a of plan.awards) {
       // One module's certificate only, when asked for from that module's class.
       if (onlyModuleId && a.moduleId !== onlyModuleId) continue;
+      if (a.moduleId === FINAL && plan.ownModuleId && !(await finalDue(plan, uid))) continue;
       const rows = await db
         .insert(certificates)
         .values({ classId, userId: uid, moduleId: a.moduleId, title: a.title, certNo: a.certNo(uid), issuedById })
@@ -86,9 +113,11 @@ export async function issueEarnedCertificates(classId: number, userId: number): 
   const earned = taught.filter((m) => m.state === "done" && m.competent);
   const due = earned.filter((m) => !m.certificateId).map((m) => m.id);
   const everyModule = taught.length > 0 && earned.length === taught.length && p.modules.every((m) => m.id !== FINAL || m.state === "done");
-  if (everyModule && p.finalExams.every((e) => e.result === "C") && !p.finalCertificateId) due.push(FINAL);
+  // A class of the whole course decides the final certificate here; a class of one module after its own certificate (below).
+  if (!plan.ownModuleId && everyModule && p.finalExams.every((e) => e.result === "C") && !p.finalCertificateId) due.push(FINAL);
   let created = 0;
-  for (const a of plan.awards.filter((x) => due.includes(x.moduleId))) {
+  for (const a of plan.awards.filter((x) => due.includes(x.moduleId) || (x.moduleId === FINAL && plan.ownModuleId))) {
+    if (a.moduleId === FINAL && plan.ownModuleId && !(p.finalExams.every((e) => e.result === "C") && (await finalDue(plan, userId)))) continue;
     const rows = await db
       .insert(certificates)
       .values({ classId, userId, moduleId: a.moduleId, title: a.title, certNo: a.certNo(userId), issuedById: null })
