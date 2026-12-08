@@ -1271,14 +1271,6 @@ body:has([data-ui="backend"])::before { display: none; }
   @media (min-width: 640px) { .bo-footer .bo-version { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); margin: 0; } }
   .progress-track { height: 8px; border-radius: 999px; background: var(--color-border); overflow: hidden; }
   .progress-track > span { display: block; height: 100%; border-radius: 999px; background: var(--ui-btn); }
-  .module-gantt { display: grid; gap: 6px; }
-  .module-gantt-row { display: flex; align-items: center; gap: 0.5rem; }
-  .module-gantt-label { width: 2rem; font-size: 0.75rem; font-weight: 600; color: var(--color-muted); }
-  .module-gantt-track { position: relative; flex: 1; height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--color-border) 55%, transparent); }
-  .module-gantt-bar { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--chart-6); }
-  .module-gantt-bar[data-state="done"] { background: var(--ui-ok); }
-  .module-gantt-bar[data-state="current"] { background: var(--ui-btn); }
-  .module-gantt-today { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--color-cyan); }
   .module-steps { display: grid; gap: 0.9rem; }
   .module-steps > li { display: flex; gap: 0.75rem; align-items: flex-start; }
   .module-step-dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 2px solid var(--color-border); color: var(--color-muted); background: var(--color-bg-elevated); }

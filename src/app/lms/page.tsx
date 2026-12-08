@@ -217,7 +217,7 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
       )}
 
       {timelines.map((t) => (
-        <ModuleTimeline key={t.id} title={t.title} href={`/lms/classes/${t.id}`} progress={t.progress} student today={todaySgt()} />
+        <ModuleTimeline key={t.id} title={t.title} href={`/lms/classes/${t.id}`} progress={t.progress} student />
       ))}
 
       <section aria-labelledby="my-classes" className="grid gap-4">

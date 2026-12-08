@@ -3,31 +3,26 @@ import { formatDate } from "@/lib/lms";
 import type { ClassProgress, ModuleProgress } from "@/lib/progress";
 
 const STATE_LABEL: Record<ModuleProgress["state"], string> = { done: "Completed", current: "In progress", upcoming: "Upcoming" };
-const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
- * A course's modules over time: a bar per module across the class dates with a
- * "today" marker, then each module with its dates, sessions, exams and
- * certificate. `student` adds the student's own attendance and certificates.
+ * A course's progress: one bar across the class dates, then each module with
+ * its dates, sessions, exams and certificate. `student` adds the student's own attendance and certificates.
  */
 export function ModuleTimeline({
   title,
   href,
   progress: p,
   student,
-  today,
 }: {
   title: string;
   href?: string;
   progress: ClassProgress;
   student: boolean;
-  today: string;
 }) {
-  const span = p.start && p.end ? Math.max(1, days(p.start, p.end)) : 0;
-  const pos = (d: string) => (span ? Math.min(100, Math.max(0, (days(p.start!, d) / span) * 100)) : 0);
-  const dated = p.modules.filter((m) => m.start && m.end);
   const doneCount = p.modules.filter((m) => m.state === "done").length;
+  // One module (a module class): no "x of N modules" count.
+  const single = p.modules.length === 1;
 
   return (
     <section className="portal-panel p-5" aria-label={`Module progress: ${title}`}>
@@ -38,7 +33,7 @@ export function ModuleTimeline({
         <p className="text-sm text-(--color-muted)">
           {p.totalSessions === 0
             ? "The timetable is not set yet."
-            : `${doneCount} of ${p.modules.length} modules completed · ${p.heldSessions} of ${p.totalSessions} sessions · ${p.percent}%`}
+            : `${single ? "" : `${doneCount} of ${p.modules.length} modules completed · `}${p.heldSessions} of ${p.totalSessions} sessions · ${p.percent}%`}
         </p>
       </div>
 
@@ -47,31 +42,10 @@ export function ModuleTimeline({
           <span style={{ width: `${p.percent}%` }} />
         </div>
       )}
-
-      {/* Timeline bars (tablet and up) */}
-      {span > 0 && dated.length > 0 && (
-        <div className="hidden md:block mt-5" aria-hidden>
-          <div className="module-gantt">
-            {dated.map((m) => (
-              <div key={m.id} className="module-gantt-row">
-                <span className="module-gantt-label">M{m.no}</span>
-                <div className="module-gantt-track">
-                  <span
-                    className="module-gantt-bar"
-                    data-state={m.state}
-                    style={{ left: `${pos(m.start!)}%`, width: `${Math.max(1.5, pos(m.end!) - pos(m.start!))}%` }}
-                    title={`${m.title}: ${short(m.start!)} to ${short(m.end!)}`}
-                  />
-                  {today >= p.start! && today <= p.end! && <span className="module-gantt-today" style={{ left: `${pos(today)}%` }} />}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between text-xs text-(--color-muted) mt-1 pl-10">
-            <span>{formatDate(p.start)}</span>
-            {today >= p.start! && today <= p.end! && <span className="text-(--color-cyan) font-semibold">Today</span>}
-            <span>{formatDate(p.end)}</span>
-          </div>
+      {p.totalSessions > 0 && p.start && p.end && (
+        <div className="flex justify-between text-xs text-(--color-muted) mt-1">
+          <span>{formatDate(p.start)}</span>
+          <span>{formatDate(p.end)}</span>
         </div>
       )}
 

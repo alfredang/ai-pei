@@ -417,9 +417,10 @@ export default async function ClassPage({
               title="Module progress"
               progress={progress}
               student={!teaching}
-              today={todaySgt()}
             />
           }
+          courseware={<Materials courseId={course.id} teaching={teaching} moduleId={mod?.id ?? null} />}
+          lessons={<Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} />}
           saveMeetingUrl={saveMeetingUrl}
           saveWhatsappUrl={saveWhatsappUrl}
           base={base}
@@ -466,6 +467,8 @@ async function Overview({
   roleLabel,
   teaching,
   timeline,
+  courseware,
+  lessons: lessonsPanel,
   saveMeetingUrl,
   saveWhatsappUrl,
   base,
@@ -477,6 +480,9 @@ async function Overview({
   roleLabel: string;
   teaching: boolean;
   timeline: ReactNode;
+  /** The Courseware and Lessons tabs, shown on the overview too, as on the ai-mms class page. */
+  courseware: ReactNode;
+  lessons: ReactNode;
   saveMeetingUrl: (f: FormData) => Promise<void>;
   saveWhatsappUrl: (f: FormData) => Promise<void>;
   base: string;
@@ -722,6 +728,16 @@ async function Overview({
           )}
         </section>
 
+        {courseware}
+
+        <section className="portal-panel p-5 grid gap-3" aria-labelledby="lessons-card">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="lessons-card" className="font-display text-lg font-semibold">Lessons</h2>
+            <Link href={`${base}?tab=lessons${modQ}`} className="portal-link text-sm">Open lessons</Link>
+          </div>
+          {lessonsPanel}
+        </section>
+
         <section className="portal-panel p-5 grid gap-3" aria-labelledby="feedback-card">
           <h2 id="feedback-card" className="font-display text-lg font-semibold">Course feedback</h2>
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
@@ -943,7 +959,12 @@ async function Materials({ courseId, teaching, moduleId }: { courseId: number; t
     .orderBy(asc(courseMaterials.sortOrder), asc(courseMaterials.id));
   const list = moduleId ? all.filter((m) => m.moduleId === null || m.moduleId === moduleId) : all;
   if (list.length === 0) {
-    return <p className="portal-panel p-5 text-(--color-muted)">{moduleId ? "Courseware for this module will appear here." : "Course materials will appear here."}</p>;
+    return (
+      <section className="portal-panel p-5 grid gap-2" aria-labelledby="courseware">
+        <h2 id="courseware" className="font-display text-lg font-semibold">Courseware</h2>
+        <p className="text-(--color-muted)">{moduleId ? "Courseware for this module will appear here." : "Course materials will appear here."}</p>
+      </section>
+    );
   }
   return (
     <section className="portal-panel p-5 grid gap-3" aria-labelledby="courseware">
