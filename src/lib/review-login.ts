@@ -1,15 +1,17 @@
 /**
  * Sign-in for the app stores' reviewers, who cannot receive the email code.
- * One demo student account (setting `app_review_login`: `{ email, codeHash }`)
- * signs in to the mobile API with a fixed 6-digit code. Only a keyed hash of
- * the code is stored, the account must hold the student role and nothing else,
- * and the web sign-in pages never accept this code. Removing the setting
- * switches it off.
+ * One demo account (setting `app_review_login`: `{ email, codeHash }`) signs
+ * in to the mobile API with a fixed 6-digit code. Only a keyed hash of the
+ * code is stored, and the web sign-in pages never accept this code. The
+ * account is a student, and may also be a teacher so that reviewers can see
+ * the teacher view, but only of the reviewers' demo course: any other role, or
+ * a teaching place in any other class, refuses the fixed code. Removing the
+ * setting switches it off.
  */
 import crypto from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { settings } from "@/db/schema";
+import { classes, classMembers, courses, settings } from "@/db/schema";
 
 const KEY = "app_review_login";
 
@@ -38,9 +40,27 @@ export async function isReviewEmail(email: string): Promise<boolean> {
   return (await reviewLogin())?.email === email;
 }
 
-/** True when the roles are exactly "student": the demo account can never be staff or a teacher. */
+/** True when the roles are "student", or "student" and "teacher": the demo account can never be staff. */
 export function reviewRolesOk(roles: readonly string[]): boolean {
-  return roles.length === 1 && roles[0] === "student";
+  const set = new Set(roles);
+  return set.size === roles.length && set.has("student") && roles.every((r) => r === "student" || r === "teacher");
+}
+
+/**
+ * True when the demo account may sign in: its roles pass `reviewRolesOk` and,
+ * when it is a teacher, every class it teaches belongs to the demo course.
+ */
+export async function reviewAccountOk(userId: number, roles: readonly string[]): Promise<boolean> {
+  if (!reviewRolesOk(roles)) return false;
+  if (!roles.includes("teacher")) return true;
+  const [other] = await db
+    .select({ id: classMembers.id })
+    .from(classMembers)
+    .innerJoin(classes, eq(classes.id, classMembers.classId))
+    .innerJoin(courses, eq(courses.id, classes.courseId))
+    .where(and(eq(classMembers.userId, userId), eq(classMembers.role, "teacher"), ne(courses.slug, APP_REVIEW_COURSE_SLUG)))
+    .limit(1);
+  return !other;
 }
 
 export async function reviewCodeValid(email: string, code: string): Promise<boolean> {
