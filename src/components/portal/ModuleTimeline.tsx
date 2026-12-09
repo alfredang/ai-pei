@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fold } from "@/components/portal/Fold";
 import { formatDate } from "@/lib/lms";
 import type { ClassProgress, ModuleProgress } from "@/lib/progress";
 
@@ -14,29 +15,25 @@ export function ModuleTimeline({
   href,
   progress: p,
   student,
+  collapsible,
 }: {
   title: string;
   href?: string;
   progress: ClassProgress;
   student: boolean;
+  /** Draw as a collapsible section (the class page). */
+  collapsible?: boolean;
 }) {
   const doneCount = p.modules.filter((m) => m.state === "done").length;
   // One module (a module class): no "x of N modules" count.
   const single = p.modules.length === 1;
 
-  return (
-    <section className="portal-panel p-5" aria-label={`Module progress: ${title}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">
-          {href ? <Link href={href} className="hover:text-(--color-cyan)">{title}</Link> : title}
-        </h2>
-        <p className="text-sm text-(--color-muted)">
-          {p.totalSessions === 0
-            ? "The timetable is not set yet."
-            : `${single ? "" : `${doneCount} of ${p.modules.length} modules completed · `}${p.heldSessions} of ${p.totalSessions} sessions · ${p.percent}%`}
-        </p>
-      </div>
-
+  const summary =
+    p.totalSessions === 0
+      ? "The timetable is not set yet."
+      : `${single ? "" : `${doneCount} of ${p.modules.length} modules completed · `}${p.heldSessions} of ${p.totalSessions} sessions · ${p.percent}%`;
+  const body = (
+    <>
       {p.totalSessions > 0 && (
         <div className="progress-track mt-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent} aria-label="Course progress">
           <span style={{ width: `${p.percent}%` }} />
@@ -89,6 +86,25 @@ export function ModuleTimeline({
           <Link href={`/lms/certificates/${p.finalCertificateId}`} className="portal-btn-sm">View your final certificate</Link>
         </p>
       )}
+    </>
+  );
+
+  if (collapsible) {
+    return (
+      <Fold id="module-progress" title={title} meta={summary} open>
+        <div>{body}</div>
+      </Fold>
+    );
+  }
+  return (
+    <section className="portal-panel p-5" aria-label={`Module progress: ${title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-semibold">
+          {href ? <Link href={href} className="hover:text-(--color-cyan)">{title}</Link> : title}
+        </h2>
+        <p className="text-sm text-(--color-muted)">{summary}</p>
+      </div>
+      {body}
     </section>
   );
 }

@@ -251,14 +251,117 @@ export const MODULE_TOPICS: Record<string, string[][]> = {
   ],
 };
 
+/**
+ * Topics of modules whose stored titles are not the proposal's (the modules were
+ * rewritten after the proposal), keyed by the bare module title. Each is taken
+ * from the module's own description ("What students learn").
+ */
+const TOPICS_BY_MODULE_TITLE: Record<string, string[]> = {
+  // Advanced Certificate in Cyber Security (CompTIA track)
+  "comptia a+ — it support & infrastructure fundamentals": [
+    "Hardware, Mobile Devices and Operating Systems",
+    "Networking Basics and IT Infrastructure",
+    "Troubleshooting, Diagnostics and Secure Device Configuration",
+  ],
+  "comptia security+ — core cyber security principles": [
+    "Threat Intelligence and Security Controls",
+    "Network Security, Cryptography and Access Management",
+    "Risk Management and Incident Response",
+  ],
+  "comptia linux+ — linux systems & security administration": [
+    "Command-Line Operations and File Permissions",
+    "Shell Scripting and System Administration",
+    "Network Configuration and Linux Security",
+  ],
+  "comptia cysa+ — cybersecurity analyst": [
+    "Security Analytics, SIEM Monitoring and Threat Detection",
+    "Behavioural Analysis and Incident Response",
+    "Vulnerability Management and Security Automation",
+  ],
+  "comptia pentest+ — penetration testing & ethical hacking": [
+    "Vulnerability Assessment and Reconnaissance",
+    "Exploiting Network and Application Weaknesses",
+    "Post-Exploitation with Industry-Standard Tools",
+  ],
+  // Advanced Certificate in Applied Quantum Computing
+  "quantum computing foundations and mathematical models": [
+    "Core Quantum Phenomena",
+    "Bits, Qubits, Measurement and State Vectors",
+    "Linear Algebra and Classical Logic Foundations",
+  ],
+  "qiskit development and single-qubit circuit programming": [
+    "Setting Up Python, Anaconda and Qiskit",
+    "X, Y, Z, Hadamard and Phase Gates",
+    "Parameterised Circuits, Simulation and Measurement Outputs",
+  ],
+  "multi-qubit circuits, entanglement and gate equivalences": [
+    "Multi-Qubit States and CNOT, Controlled, SWAP and Toffoli Gates",
+    "Entanglement and Control-Target Behaviour",
+    "Verifying Equivalent Circuit Transformations in Qiskit",
+  ],
+  "quantum algorithms and ibm quantum hardware execution": [
+    "The Deutsch-Jozsa Algorithm",
+    "Oracles and Circuit Structures",
+    "Running Circuits on IBM Quantum Hardware",
+  ],
+  "quantum communication protocols and applied practice portfolio": [
+    "Quantum Key Distribution",
+    "Quantum Teleportation",
+    "Applied Qiskit Practice Portfolio and Next Steps",
+  ],
+  // Advanced Certificate in Enterprise Information Security Leadership
+  "enterprise security governance and risk stewardship": [
+    "Professional Ethics, Governance, Policy and Accountability",
+    "Legal, Privacy, Compliance, Investigation and Third-Party Risk",
+    "Continuity, Personnel Security, Threat Modelling and Awareness",
+  ],
+  "information asset classification and protection": [
+    "Information and System Assets, Owners and Custodians",
+    "Classification, Handling, Retention and Disposal",
+    "Protecting Data in Use, in Transit and at Rest",
+  ],
+  "secure architecture, engineering and cryptography": [
+    "Secure Design Principles and Zero Trust",
+    "System, Cloud, Container, Embedded and IoT Risks",
+    "Cryptographic and Lifecycle Controls",
+  ],
+  "protected networks and communications": [
+    "Network Models, Secure Protocols and Segmentation",
+    "Wireless, Mobile, SDN and Cloud Networking",
+    "Infrastructure, Endpoint Safeguards and Secure Remote Channels",
+  ],
+  "digital identity and access control": [
+    "Controlling Access to Information, Systems and Facilities",
+    "Identification, Authentication, Federation and Single Sign-On",
+    "Access Models and the Account Lifecycle",
+  ],
+  "security validation, audit and assurance": [
+    "Assessment, Testing and Audit Strategies",
+    "Vulnerability Assessment, Penetration Testing, Log and Code Review",
+    "Compliance Validation and Remediation Reporting",
+  ],
+  "cyber defence operations and resilience": [
+    "Investigations, Evidence Handling, Monitoring and Threat Intelligence",
+    "SIEM/IDPS Operations, Configuration, Patch and Vulnerability Management",
+    "Incident, Change, Recovery and Continuity Management",
+  ],
+  "secure software lifecycle and application protection": [
+    "Security in Development Methodologies and DevSecOps",
+    "Securing CI/CD Pipelines, Repositories and Application Testing",
+    "Acquired Software, Open-Source Components and Secure Coding Standards",
+  ],
+};
+
 /** "Module 2: Securing AI Systems" → "securing ai systems". */
 export const bareModuleTitle = (t: string) => t.replace(/^Module\s+\w+(\s*\([^)]*\))?\s*:\s*/i, "").trim().toLowerCase();
 
-/** The topics of a stored module, found by its title among the course's proposal modules. */
+/**
+ * The topics of a stored module: found by its title among the course's proposal
+ * modules, else by the stored title itself (TOPICS_BY_MODULE_TITLE).
+ */
 export function topicsFor(proposal: CourseProposal | undefined, moduleTitle: string): string[] | undefined {
-  if (!proposal) return undefined;
-  const i = proposal.modules.findIndex((m) => bareModuleTitle(m.title) === bareModuleTitle(moduleTitle));
-  return i >= 0 ? MODULE_TOPICS[proposal.slug]?.[i] : undefined;
+  const i = proposal ? proposal.modules.findIndex((m) => bareModuleTitle(m.title) === bareModuleTitle(moduleTitle)) : -1;
+  return (proposal && i >= 0 ? MODULE_TOPICS[proposal.slug]?.[i] : undefined) ?? TOPICS_BY_MODULE_TITLE[bareModuleTitle(moduleTitle)];
 }
 
 /** Share `sessions` teaching sessions out between `topics` topics, the extra ones going to the first topics: 10 → 4, 3, 3. */

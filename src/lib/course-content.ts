@@ -8,15 +8,17 @@
  * `alignCourseWithProposal()` is the explicit admin action that replaces a
  * course's modules and lessons with the proposal's.
  */
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classSessions, classes, courseLessons, courseModules, courses } from "@/db/schema";
 import { COURSE_PROPOSALS, moduleTitle, proposalFor, proposalLessons, type CourseProposal, type ProposalModule } from "@/lib/course-proposals";
-import { bareModuleTitle, splitSessions, topicsFor } from "@/lib/course-topics";
+import { bareModuleTitle, lessonSlots, splitSessions, topicsFor } from "@/lib/course-topics";
 import { AI_GOVERNANCE_COURSE_CODE, AI_GOVERNANCE_GOBUSINESS_APPLICATION_REF, AI_GOVERNANCE_SLUG } from "@/lib/ai-governance-intake";
 
 const SEEDED_KEY = "lms:course_content_seeded";
-const TOPICS_KEY = "lms:lessons_by_topic";
+// v2: also the modules whose titles are not the proposal's (TOPICS_BY_MODULE_TITLE).
+const TOPICS_KEY = "lms:lessons_by_topic:v2";
+const ASSESSMENT_KEY = "lms:assessment_lessons_removed";
 
 const bare = bareModuleTitle;
 
@@ -130,6 +132,7 @@ export async function ensureCourseContent(): Promise<string[]> {
   `);
 
   ran.push(...(await lessonsByTopic()));
+  ran.push(...(await assessmentLessonsToExams()));
   return ran;
 }
 
@@ -146,7 +149,6 @@ async function lessonsByTopic(): Promise<string[]> {
   const all = await db.select({ id: courses.id, slug: courses.slug }).from(courses);
   for (const c of all) {
     const proposal = proposalFor(c.slug);
-    if (!proposal) continue;
     const mods = await db.select().from(courseModules).where(eq(courseModules.courseId, c.id));
     for (const mod of mods) {
       const topics = topicsFor(proposal, mod.title);
@@ -182,6 +184,56 @@ async function lessonsByTopic(): Promise<string[]> {
   }
   await db.execute(sql`INSERT INTO settings (key, value, updated_at) VALUES (${TOPICS_KEY}, 'true'::jsonb, now()) ON CONFLICT (key) DO NOTHING`);
   return ran;
+}
+
+/** The "Module assessment" lessons seeded before exams replaced them, untouched by a Developer. */
+const SEEDED_ASSESSMENT = sql`${courseLessons.title} = 'Module assessment' AND ${courseLessons.videoUrl} IS NULL
+  AND (${courseLessons.body} IS NULL OR ${courseLessons.body} LIKE 'Assessment for this module.%')
+  AND ${courseLessons.quiz} = '[]'::jsonb`;
+
+/**
+ * Once: remove the seeded "Module assessment" lessons; the module's exam is the
+ * assessment. Their timetabled sessions keep their module (class_sessions.module_id)
+ * and are renamed "… · Exam". Timetables made before sessions carried a lesson
+ * are first pinned to the lessons they were generated from, so removing a
+ * lesson does not move any session to another module.
+ */
+async function assessmentLessonsToExams(): Promise<string[]> {
+  const res = await db.execute(sql`SELECT 1 FROM settings WHERE key = ${ASSESSMENT_KEY}`);
+  if (res.rows.length) return [];
+  const gone = await db.select({ id: courseLessons.id, courseId: courseLessons.courseId }).from(courseLessons).where(SEEDED_ASSESSMENT);
+  let pinned = 0;
+  if (gone.length) {
+    const courseIds = [...new Set(gone.map((l) => l.courseId))];
+    const list = await db.select().from(classes).where(inArray(classes.courseId, courseIds));
+    for (const cls of list) {
+      const sessions = await db
+        .select()
+        .from(classSessions)
+        .where(eq(classSessions.classId, cls.id))
+        .orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime), asc(classSessions.id));
+      if (!sessions.some((s) => s.lessonId == null && s.moduleId == null)) continue;
+      // The same lesson order progress.ts falls back to.
+      const all = await db.select().from(courseLessons).where(eq(courseLessons.courseId, cls.courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+      const own = cls.moduleId != null && all.some((l) => l.moduleId === cls.moduleId) ? cls.moduleId : null;
+      const slots = lessonSlots(own ? all.filter((l) => l.moduleId === own) : all);
+      for (const [i, s] of sessions.entries()) {
+        const slot = slots[i];
+        if (s.lessonId != null || s.moduleId != null || !slot) continue;
+        await db.update(classSessions).set({ lessonId: slot.id, moduleId: slot.moduleId }).where(eq(classSessions.id, s.id));
+        pinned++;
+      }
+    }
+    const ids = gone.map((l) => l.id);
+    await db.execute(sql`
+      UPDATE class_sessions s
+      SET module_id = l.module_id, lesson_id = NULL, title = replace(s.title, 'Module assessment', 'Exam')
+      FROM course_lessons l
+      WHERE s.lesson_id = l.id AND l.id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+    await db.delete(courseLessons).where(and(inArray(courseLessons.id, ids), SEEDED_ASSESSMENT));
+  }
+  await db.execute(sql`INSERT INTO settings (key, value, updated_at) VALUES (${ASSESSMENT_KEY}, 'true'::jsonb, now()) ON CONFLICT (key) DO NOTHING`);
+  return gone.length ? [`assessment lessons removed: ${gone.length} (${pinned} older sessions pinned to their lesson)`] : [];
 }
 
 /** How a course's stored modules differ from its proposal (null when there is no proposal). */

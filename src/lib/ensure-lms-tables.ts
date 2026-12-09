@@ -381,5 +381,22 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE classes ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
   ran.push("course_materials.module_id, class_feedback.module_id, classes.module_id");
 
+  // ── topic quizzes; exam sessions belong to their module ────────────────
+  await db.execute(sql`ALTER TABLE course_lessons ADD COLUMN IF NOT EXISTS quiz jsonb NOT NULL DEFAULT '[]'::jsonb`);
+  await db.execute(sql`ALTER TABLE class_sessions ADD COLUMN IF NOT EXISTS module_id integer REFERENCES course_modules(id) ON DELETE SET NULL`);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS quiz_attempts (
+      id serial PRIMARY KEY,
+      class_id integer NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+      lesson_id integer NOT NULL REFERENCES course_lessons(id) ON DELETE CASCADE,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      answers jsonb NOT NULL DEFAULT '[]'::jsonb,
+      score integer NOT NULL,
+      total integer NOT NULL,
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS quiz_attempts_class_idx ON quiz_attempts (class_id, lesson_id)`);
+  ran.push("course_lessons.quiz, class_sessions.module_id, quiz_attempts");
+
   return ran;
 }

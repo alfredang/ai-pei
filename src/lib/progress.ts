@@ -75,10 +75,12 @@ export async function classProgress(classId: number, courseId: number, userId: n
   const slots = lessonSlots(lessons);
   const examRow = (e: { id: number; title: string }) => ({ id: e.id, title: e.title, result: resultOf.get(e.id) ?? null });
 
-  // A session belongs to its lesson's module; older timetables (no lesson id)
-  // follow the lesson order they were generated in.
+  // A session belongs to its own module (an exam session), else to its lesson's
+  // module; older timetables (no lesson id) follow the lesson order they were generated in.
   const moduleIdOf = (s: (typeof sessions)[number], i: number): number =>
-    s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (slots[i]?.moduleId ?? own ?? 0);
+    s.moduleId != null && mods.some((m) => m.id === s.moduleId)
+      ? s.moduleId
+      : s.lessonId != null && moduleOfLesson.has(s.lessonId) ? moduleOfLesson.get(s.lessonId)! : (slots[i]?.moduleId ?? own ?? 0);
 
   const buckets = new Map<number, (typeof sessions)[number][]>();
   sessions.forEach((s, i) => {

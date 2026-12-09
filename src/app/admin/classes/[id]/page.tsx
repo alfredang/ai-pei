@@ -147,28 +147,41 @@ export default async function ClassAdminPage({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || days.length === 0 || !startTime || !endTime) redirect(`${self}?err=timetable`);
     const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
     if (n > 0) redirect(`${self}?err=sessions`);
-    const lessons = await db
-      .select({ id: courseLessons.id, title: courseLessons.title, minutes: courseLessons.durationMinutes, module: courseModules.title })
-      .from(courseLessons)
-      .leftJoin(courseModules, eq(courseModules.id, courseLessons.moduleId))
-      // A class of one module is timetabled from that module's lessons only.
-      .where(c.moduleId ? and(eq(courseLessons.courseId, c.courseId), eq(courseLessons.moduleId, c.moduleId)) : eq(courseLessons.courseId, c.courseId))
-      .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+    const [lessons, mods] = await Promise.all([
+      db
+        .select({ id: courseLessons.id, title: courseLessons.title, minutes: courseLessons.durationMinutes, moduleId: courseLessons.moduleId })
+        .from(courseLessons)
+        // A class of one module is timetabled from that module's lessons only.
+        .where(c.moduleId ? and(eq(courseLessons.courseId, c.courseId), eq(courseLessons.moduleId, c.moduleId)) : eq(courseLessons.courseId, c.courseId))
+        .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
+      db.select().from(courseModules).where(eq(courseModules.courseId, c.courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
+    ]);
     if (lessons.length === 0) redirect(`${self}?err=nolessons`);
     // A lesson (a topic) runs over as many sessions as its hours fill, on the chosen weekdays from the start date.
     const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
     const sessionMinutes = Math.max(1, toMin(endTime) - toMin(startTime));
+    const fill = (minutes: number | null) => Math.max(1, Math.round((minutes ?? 0) / sessionMinutes));
+    // Each module: its topics, then its exam sessions (the "+ N assessment" of the module's sessions, else one).
+    // Lessons in no module come last.
+    const plan: { lessonId: number | null; moduleId: number | null; name: string; n: number }[] = [];
+    for (const m of mods) {
+      const mine = lessons.filter((l) => l.moduleId === m.id);
+      if (mine.length === 0) continue;
+      const short = m.title.replace(/^(Module\s+\w+).*$/i, "$1");
+      for (const l of mine) plan.push({ lessonId: l.id, moduleId: null, name: `${short} · ${l.title}`, n: fill(l.minutes) });
+      const examSessions = Number(/(\d+)\s*assessment/i.exec(m.sessions ?? "")?.[1] ?? 1);
+      if (examSessions > 0) plan.push({ lessonId: null, moduleId: m.id, name: `${short} · Exam`, n: examSessions });
+    }
+    for (const l of lessons.filter((l) => !mods.some((m) => m.id === l.moduleId))) plan.push({ lessonId: l.id, moduleId: null, name: l.title, n: fill(l.minutes) });
     const d = new Date(`${start}T00:00:00Z`);
-    const rows = lessons.flatMap((l) => {
-      const n = Math.max(1, Math.round((l.minutes ?? 0) / sessionMinutes));
-      const name = `${l.module ? `${l.module.replace(/^(Module\s+\w+).*$/i, "$1")} · ` : ""}${l.title}`;
-      return Array.from({ length: n }, (_, j) => {
+    const rows = plan.flatMap((p) =>
+      Array.from({ length: p.n }, (_, j) => {
         while (!days.includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
         const sessionDate = d.toISOString().slice(0, 10);
         d.setUTCDate(d.getUTCDate() + 1);
-        return { classId, sessionDate, startTime, endTime, lessonId: l.id, title: `${name}${n > 1 ? ` (${j + 1} of ${n})` : ""}`.slice(0, 255) };
-      });
-    });
+        return { classId, sessionDate, startTime, endTime, lessonId: p.lessonId, moduleId: p.moduleId, title: `${p.name}${p.n > 1 ? ` (${j + 1} of ${p.n})` : ""}`.slice(0, 255) };
+      }),
+    );
     await db.insert(classSessions).values(rows);
     const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     await db

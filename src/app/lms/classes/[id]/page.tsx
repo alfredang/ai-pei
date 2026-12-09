@@ -7,6 +7,8 @@ import {
   HiOutlineBellAlert,
   HiOutlineBookOpen,
   HiOutlineChatBubbleLeftRight,
+  HiOutlineClipboardDocumentList,
+  HiOutlineMagnifyingGlassPlus,
   HiOutlineClipboardDocumentCheck,
   HiOutlineDocumentText,
   HiOutlinePencilSquare,
@@ -16,6 +18,9 @@ import {
 import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
 import { lessonSlots } from "@/lib/course-topics";
 import { ExpandAllButton } from "@/components/portal/ExpandAllButton";
+import { Fold } from "@/components/portal/Fold";
+import QRCode from "qrcode";
+import { classQuizBoard } from "@/lib/quiz";
 import { classProgress, type ModuleProgress } from "@/lib/progress";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
@@ -37,6 +42,7 @@ import {
   courses,
   examSubmissions,
   exams,
+  quizAttempts,
   users,
 } from "@/db/schema";
 import {
@@ -418,11 +424,14 @@ export default async function ClassPage({
               title="Module progress"
               progress={progress}
               student={!teaching}
+              collapsible
             />
           }
           courseware={<Materials courseId={course.id} teaching={teaching} moduleId={mod?.id ?? null} />}
-          lessons={<Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} />}
+          lessons={<Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} userId={user.id} teaching={teaching} base={base} />}
           results={teaching ? <TeacherResults classId={classId} courseId={course.id} base={base} modQ={modQ} moduleId={mod?.id ?? null} /> : null}
+          certificate={<CertificateCard classId={classId} userId={user.id} teaching={teaching} mod={mod} ownModule={!!progress.ownModuleId} base={base} modQ={modQ} />}
+          quizResults={teaching ? <QuizResults classId={classId} courseId={course.id} base={base} mod={mod} /> : null}
           saveMeetingUrl={saveMeetingUrl}
           saveWhatsappUrl={saveWhatsappUrl}
           base={base}
@@ -433,7 +442,7 @@ export default async function ClassPage({
       {tab === "announcements" && (
         <Announcements classId={classId} teaching={teaching} post={postAnnouncement} remove={deleteAnnouncement} />
       )}
-      {tab === "lessons" && <Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} />}
+      {tab === "lessons" && <Lessons courseId={course.id} classId={classId} onlyModule={mod?.no ?? 0} userId={user.id} teaching={teaching} base={base} />}
       {tab === "materials" && <Materials courseId={course.id} teaching={teaching} moduleId={mod?.id ?? null} />}
       {tab === "attendance" &&
         (teaching ? (
@@ -472,6 +481,8 @@ async function Overview({
   courseware,
   lessons: lessonsPanel,
   results,
+  certificate,
+  quizResults,
   saveMeetingUrl,
   saveWhatsappUrl,
   base,
@@ -486,8 +497,11 @@ async function Overview({
   /** The Courseware and Lessons tabs, shown on the overview too, as on the ai-mms class page. */
   courseware: ReactNode;
   lessons: ReactNode;
-  /** The teacher's Exam Grading, Post Course Feedback Summary and Quiz Results panels. */
+  /** The teacher's Exam Grading and Post Course Feedback Summary panels. */
   results: ReactNode;
+  certificate: ReactNode;
+  /** The teacher's Quiz Results, the last section. */
+  quizResults: ReactNode;
   saveMeetingUrl: (f: FormData) => Promise<void>;
   saveWhatsappUrl: (f: FormData) => Promise<void>;
   base: string;
@@ -540,17 +554,16 @@ async function Overview({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr] items-start">
       <aside className="grid gap-4">
-        <section className="portal-panel p-5" aria-labelledby="course-details">
-          <h2 id="course-details" className="font-display text-lg font-semibold">Course details</h2>
+        <Fold id="course-details" title="Course details" open>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/course-cover/${encodeURIComponent(course.slug)}?style=midnight&v=${COVER_VERSION}`}
             alt=""
             width={1200}
             height={630}
-            className="mt-3 w-full h-auto rounded-lg border border-(--color-border)"
+            className="w-full h-auto rounded-lg border border-(--color-border)"
           />
-          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-(--color-muted)">Course</dt>
             <dd className="text-right font-semibold">{course.title}</dd>
             {course.courseCode && (
@@ -576,11 +589,10 @@ async function Overview({
               </>
             )}
           </dl>
-        </section>
+        </Fold>
 
-        <section className="portal-panel p-5" aria-labelledby="class-details">
-          <h2 id="class-details" className="font-display text-lg font-semibold">Class details</h2>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm items-center">
+        <Fold id="class-details" title="Class details" open>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm items-center">
             <dt className="text-(--color-muted)">Course Run ID</dt>
             <dd className="text-right font-mono font-semibold">{cls.runCode}</dd>
             <dt className="text-(--color-muted)">Class start date</dt>
@@ -610,12 +622,11 @@ async function Overview({
               </Link>
             ))}
           </nav>
-        </section>
+        </Fold>
       </aside>
 
       <div className="grid gap-4 min-w-0">
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="e-attendance">
-          <h2 id="e-attendance" className="font-display text-lg font-semibold">E-Attendance</h2>
+        <Fold id="e-attendance" title="E-Attendance" open>
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
             <HiOutlineClipboardDocumentCheck aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
             <div className="flex-1 min-w-[12rem]">
@@ -634,19 +645,15 @@ async function Overview({
               <Link href={`${base}?tab=attendance`} className="portal-btn-ghost">{teaching ? "Take attendance" : "My attendance"}</Link>
             </div>
           </div>
-        </section>
+        </Fold>
 
         {timeline}
 
-        <section className="portal-panel p-5" aria-labelledby="upcoming">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="upcoming" className="font-display text-lg font-semibold">Upcoming sessions</h2>
-            <Link href="/lms/calendar" className="portal-link text-sm">Calendar and Google Calendar sync</Link>
-          </div>
+        <Fold id="upcoming" title="Upcoming sessions" open action={<Link href="/lms/calendar" className="portal-link text-sm">Calendar and Google Calendar sync</Link>}>
           {upcoming.length === 0 ? (
-            <p className="mt-2 text-(--color-muted)">No upcoming sessions are scheduled.</p>
+            <p className="text-(--color-muted)">No upcoming sessions are scheduled.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-(--color-border)">
+            <ul className="-my-2 divide-y divide-(--color-border)">
               {upcoming.map((s) => (
                 <li key={s.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{s.sessionDate === today ? "Today" : formatDate(s.sessionDate)}</span>
@@ -661,13 +668,9 @@ async function Overview({
               ))}
             </ul>
           )}
-        </section>
+        </Fold>
 
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="announcement">
-          <div className="flex items-center justify-between">
-            <h2 id="announcement" className="font-display text-lg font-semibold">Announcements</h2>
-            <Link href={`${base}?tab=announcements`} className="portal-link text-sm">{teaching ? "Post or view all" : "View all"}</Link>
-          </div>
+        <Fold id="announcement" title="Announcements" open action={<Link href={`${base}?tab=announcements`} className="portal-link text-sm">{teaching ? "Post or view all" : "View all"}</Link>}>
           {latest ? (
             <div>
               <div className="font-semibold">{latest.title}</div>
@@ -676,10 +679,9 @@ async function Overview({
           ) : (
             <p className="text-(--color-muted)">No announcements yet.</p>
           )}
-        </section>
+        </Fold>
 
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="virtual-link">
-          <h2 id="virtual-link" className="font-display text-lg font-semibold">Virtual class link</h2>
+        <Fold id="virtual-link" title="Virtual class link" open>
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
             <HiOutlineVideoCamera aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
             <div className="flex-1 min-w-[12rem]">
@@ -706,10 +708,9 @@ async function Overview({
               <p className="text-xs text-(--color-muted)">The link is added to every session in Google Calendar and the calendar feed.</p>
             </form>
           )}
-        </section>
+        </Fold>
 
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="whatsapp">
-          <h2 id="whatsapp" className="font-display text-lg font-semibold">WhatsApp group</h2>
+        <Fold id="whatsapp" title="WhatsApp group" open>
           {whatsappUrl ? (
             <div className="flex flex-wrap items-center gap-2">
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="portal-btn inline-flex items-center px-5">Join WhatsApp Group</a>
@@ -730,58 +731,29 @@ async function Overview({
               <p className="text-xs text-(--color-muted)">In WhatsApp: Group info → Invite via link → Copy link. Save an empty box to remove the group.</p>
             </form>
           )}
-        </section>
+        </Fold>
 
         {courseware}
 
-        <section className="portal-panel p-5 grid gap-3" aria-labelledby="lessons-card">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="lessons-card" className="font-display text-lg font-semibold">Lessons</h2>
-            <Link href={`${base}?tab=lessons${modQ}`} className="portal-link text-sm">Open lessons</Link>
-          </div>
+        <Fold id="lessons-card" title="Lessons" open action={<Link href={`${base}?tab=lessons${modQ}`} className="portal-link text-sm">Open lessons</Link>}>
           {lessonsPanel}
-        </section>
+        </Fold>
 
-        {teaching ? (
-          results
-        ) : (
-          <section className="portal-panel p-5 grid gap-3" aria-labelledby="feedback-card">
-            <h2 id="feedback-card" className="font-display text-lg font-semibold">Course feedback</h2>
-            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
-              <HiOutlineChatBubbleLeftRight aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
-              <div className="flex-1 min-w-[12rem]">
-                <div className="font-semibold">Tell us how the course went</div>
-                <div className="text-sm text-(--color-muted)">Three quick questions, rated 1 to 5.</div>
-              </div>
-              <Link href={`${base}?tab=feedback${modQ}`} className="portal-btn-sm">Give feedback</Link>
-            </div>
-          </section>
-        )}
+        {results}
+
+        <CourseFeedbackQr classId={classId} base={base} modQ={modQ} origin={origin} teaching={teaching} />
+
+        {certificate}
+
+        {quizResults}
       </div>
     </div>
   );
 }
 
-/** A collapsible overview panel, as on the ai-mms class page. */
-function Fold({ id, title, action, open, children }: { id: string; title: string; action?: ReactNode; open?: boolean; children: ReactNode }) {
-  return (
-    <details id={id} open={open} className="group portal-panel overflow-hidden">
-      <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-3 hover:bg-(--ui-row-hover)">
-        <h2 className="font-display text-lg font-semibold">{title}</h2>
-        <span className="flex items-center gap-3">
-          {action}
-          <HiChevronDown aria-hidden className="h-5 w-5 shrink-0 text-(--color-muted) transition-transform group-open:rotate-180" />
-        </span>
-      </summary>
-      <div className="border-t border-(--color-border) p-5 grid gap-3">{children}</div>
-    </details>
-  );
-}
-
 /**
- * The teacher's results on the overview: exams waiting to be graded, the
- * course feedback so far and every student's exam results, for the module
- * shown (or the whole course).
+ * The teacher's results on the overview: exams waiting to be graded and the
+ * course feedback so far, for the module shown (or the whole course).
  */
 async function TeacherResults({ classId, courseId, base, modQ, moduleId }: { classId: number; courseId: number; base: string; modQ: string; moduleId: number | null }) {
   const [published, subs, roster, feedback] = await Promise.all([
@@ -796,12 +768,6 @@ async function TeacherResults({ classId, courseId, base, modQ, moduleId }: { cla
   const students = roster.filter((r) => r.role === "student" && r.status !== "withdrawn");
   const avg = (ns: number[]) => (ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null);
   const rating = avg(feedback.map((f) => f.rating));
-  const pct = (x: (typeof subs)[number]) => {
-    const got = x.score ?? x.autoScore;
-    return got != null && x.totalMarks ? Math.round((got / x.totalMarks) * 100) : null;
-  };
-  const resultText = (r: string | null) => (r === "C" ? "Competent" : r === "NYC" ? "Not yet competent" : "To grade");
-  const resultClass = (r: string | null) => (r === "C" ? "status-ok" : r === "NYC" ? "status-warn" : "status-muted");
 
   return (
     <>
@@ -851,46 +817,179 @@ async function TeacherResults({ classId, courseId, base, modQ, moduleId }: { cla
         </div>
       </Fold>
 
-      <Fold id="quiz-results" title="Quiz Results">
-        {list.length === 0 || students.length === 0 ? (
-          <p className="text-(--color-muted)">{list.length === 0 ? "No published exams yet." : "No students in this class yet."}</p>
-        ) : (
+    </>
+  );
+}
+
+/**
+ * Course Feedback, as on ai-mms: the QR and link to this class's feedback form
+ * (the module's form in a module class). Teachers show it on screen; students open it.
+ */
+async function CourseFeedbackQr({ classId, base, modQ, origin, teaching }: { classId: number; base: string; modQ: string; origin: string; teaching: boolean }) {
+  const url = `${origin}${base}?tab=feedback${modQ}`;
+  const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0b1f17", light: "#ffffff" } });
+  return (
+    <Fold id="course-feedback" title="Course Feedback" open>
+      <div className="rounded-xl border border-(--color-border) overflow-hidden">
+        <div className="flex items-center gap-3 bg-(--ui-btn) text-(--ui-btn-fg) px-5 py-3.5">
+          <HiOutlineClipboardDocumentList aria-hidden className="h-6 w-6 shrink-0" />
+          <span className="flex-1 font-display text-lg font-bold">Course Feedback</span>
+          {teaching && (
+            <Link href={`/lms/classes/${classId}/qr?show=feedback${modQ}`} aria-label="Show the feedback QR full screen" title="Show full screen" className="rounded-md p-1 hover:bg-(--ui-btn-hover)">
+              <HiOutlineMagnifyingGlassPlus aria-hidden className="h-6 w-6" />
+            </Link>
+          )}
+        </div>
+        <div className="grid justify-items-center gap-3 p-5 text-center">
+          <div
+            className="w-[min(60vw,14rem)] aspect-square bg-[#fff] p-2 rounded-lg [&_svg]:w-full [&_svg]:h-full"
+            role="img"
+            aria-label="QR code for the course feedback form"
+            dangerouslySetInnerHTML={{ __html: svg }}
+          />
+          <p className="font-semibold">Scan to share your feedback</p>
+          <p className="text-sm text-(--color-muted) break-all">{url}</p>
+          <div className="flex w-full flex-wrap gap-2">
+            <a href={url} className="portal-btn flex-1 inline-flex items-center justify-center px-5">Open Link</a>
+            <CopyLinkButton value={url} label="Copy" />
+          </div>
+        </div>
+      </div>
+    </Fold>
+  );
+}
+
+/** Certificate of Achievement: the student's certificates, or how many the class has been issued. */
+async function CertificateCard({
+  classId,
+  userId,
+  teaching,
+  mod,
+  ownModule,
+  base,
+  modQ,
+}: {
+  classId: number;
+  userId: number;
+  teaching: boolean;
+  mod: ModuleProgress | null;
+  ownModule: boolean;
+  base: string;
+  modQ: string;
+}) {
+  const open = <Link href={`${base}?tab=certificate${modQ}`} className="portal-link text-sm">{teaching ? "Open certificates" : "View all"}</Link>;
+  if (teaching) {
+    const roster = (await classRoster(classId)).filter((r) => r.role === "student" && (r.status === "enrolled" || r.status === "completed"));
+    const issued = (await certificatesForClass(classId, roster.map((r) => r.userId))).filter((c) => !mod || c.moduleId === mod.id);
+    const holders = new Set(issued.map((c) => c.userId)).size;
+    return (
+      <Fold id="certificate" title="Certificate of Achievement" action={open}>
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
+          <HiOutlineAcademicCap aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
+          <div className="flex-1 min-w-[12rem]">
+            <div className="font-semibold">{holders} of {roster.length} students have {mod ? "this module's" : "a"} certificate</div>
+            <div className="text-sm text-(--color-muted)">Certificates are issued when the class is marked completed, or by you on the Certificate tab.</div>
+          </div>
+          <Link href={`${base}?tab=certificate${modQ}`} className="portal-btn-sm">Certificates</Link>
+        </div>
+      </Fold>
+    );
+  }
+  const list = (await studentCertificates(classId, userId)).filter((c) => !mod || c.moduleId === mod.id || (ownModule && c.moduleId === FINAL));
+  return (
+    <Fold id="certificate" title="Certificate of Achievement" action={open}>
+      {list.length === 0 ? (
+        <p className="text-(--color-muted)">
+          {mod
+            ? "Your certificate for this module appears here once the module's sessions are over and you are Competent in its exams."
+            : "Your certificates appear here once they are issued."}
+        </p>
+      ) : (
+        list.map((c) => (
+          <Link key={c.id} href={`/lms/certificates/${c.id}`} className="flex items-center gap-3 rounded-lg border border-(--color-border) px-4 py-3 hover:border-(--color-cyan)">
+            <HiOutlineAcademicCap aria-hidden className="h-6 w-6 shrink-0 text-(--color-cyan)" />
+            <span className="flex-1 min-w-0">
+              <span className="block font-semibold truncate">{c.title}</span>
+              <span className="block text-sm text-(--color-muted)">{c.moduleId === FINAL ? "Final certificate" : "Module certificate"} · <span className="font-mono">{c.certNo}</span></span>
+            </span>
+            <span className="portal-link text-sm">View and print</span>
+          </Link>
+        ))
+      )}
+    </Fold>
+  );
+}
+
+/**
+ * Quiz Results, the last section of the teacher's overview (as ai-mms and
+ * ai-lms-tms): students down, the topic quizzes across, each student's best
+ * score, ranked by the total of best scores.
+ */
+async function QuizResults({ classId, courseId, base, mod }: { classId: number; courseId: number; base: string; mod: ModuleProgress | null }) {
+  const board = await classQuizBoard(classId, courseId, mod?.id ?? null);
+  const q = mod ? `?module=${mod.no}` : "";
+  const tone = (score: number, total: number) => (total > 0 && score === total ? "status-ok" : total > 0 && score * 2 >= total ? "status-warn" : "status-bad");
+  const when = (d: Date) => d.toLocaleString("en-SG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Singapore" });
+  const action =
+    board.quizzes.length > 0 && board.rows.length > 0 ? (
+      <span className="flex items-center gap-3">
+        <Link href={`${base}/leaderboard${q}`} className="portal-btn-ghost">Leaderboard</Link>
+        <Link href={`${base}${q ? `${q}&` : "?"}tab=overview#quiz-results`} className="portal-link text-sm">Refresh</Link>
+      </span>
+    ) : undefined;
+  return (
+    <Fold id="quiz-results" title="Quiz Results" open action={action}>
+      {board.quizzes.length === 0 ? (
+        <p className="text-(--color-muted) italic">
+          No topic quizzes yet. A Developer adds a quiz at the end of each topic (Courses, Lessons).
+        </p>
+      ) : board.rows.length === 0 ? (
+        <p className="text-(--color-muted) italic">No students in this class yet.</p>
+      ) : (
+        <>
+          <p className="text-sm text-(--color-muted)">
+            {board.taken} of {plural(board.rows.length, "student")} {board.taken === 1 ? "has" : "have"} taken a quiz. Ranked by the total of best scores, shown as a percentage of all quiz points; hover a score for the last score and attempts.
+          </p>
           <div className="overflow-x-auto">
             <table className="portal-table">
               <thead>
                 <tr>
+                  <th className="text-center">#</th>
                   <th>Student</th>
-                  {list.map((e) => <th key={e.id}>{e.title}</th>)}
+                  {board.quizzes.map((x) => (
+                    <th key={x.id} className="text-center" title={`${x.title} · ${plural(x.questions, "question")}`}>{x.label}</th>
+                  ))}
+                  <th className="text-center">Total</th>
                 </tr>
               </thead>
               <tbody>
-                {students.map((st) => (
-                  <tr key={st.userId}>
-                    <td className="font-semibold">{st.name}</td>
-                    {list.map((e) => {
-                      const x = mine.find((m) => m.examId === e.id && m.userId === st.userId);
-                      const p = x ? pct(x) : null;
+                {board.rows.map((r) => (
+                  <tr key={r.userId}>
+                    <td className="text-center text-(--color-muted)">{r.rank ?? "–"}</td>
+                    <td className="font-semibold whitespace-nowrap">{r.name}</td>
+                    {board.quizzes.map((x) => {
+                      const c = r.cells[x.id];
                       return (
-                        <td key={e.id}>
-                          {x ? (
-                            <>
-                              {p !== null && <span className="mr-2">{p}%</span>}
-                              <span className={`status-text ${resultClass(x.result)}`}>{resultText(x.result)}</span>
-                            </>
-                          ) : (
-                            <span className="text-(--color-muted)">Not taken</span>
-                          )}
+                        <td
+                          key={x.id}
+                          className="text-center whitespace-nowrap"
+                          title={c ? `${x.title}: last ${c.last}/${c.total} · ${plural(c.attempts, "attempt")} · ${when(c.lastAt)}` : `${x.title}: not attempted`}
+                        >
+                          {c ? <span className={`status-text ${tone(c.best, c.total)}`}>{c.best}/{c.total}</span> : <span className="text-(--color-muted)">–</span>}
                         </td>
                       );
                     })}
+                    <td className="text-center font-semibold" title={r.rank ? `${r.score}/${board.maxTotal} points` : undefined}>
+                      {r.rank ? `${board.maxTotal ? Math.round((r.score / board.maxTotal) * 100) : 0}%` : <span className="font-normal text-(--color-muted)">–</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </Fold>
-    </>
+        </>
+      )}
+    </Fold>
   );
 }
 
@@ -985,27 +1084,53 @@ function LessonTag({ kind }: { kind: "video" | "notes" }) {
  * collapsible panel per module, each lesson a sub-heading with its date in this
  * class, and its video and notes as tagged items beneath.
  */
-async function Lessons({ courseId, classId, onlyModule }: { courseId: number; classId: number; onlyModule: number }) {
-  const [list, modules, sessions] = await Promise.all([
+async function Lessons({
+  courseId,
+  classId,
+  onlyModule,
+  userId,
+  teaching,
+  base,
+}: {
+  courseId: number;
+  classId: number;
+  onlyModule: number;
+  userId: number;
+  teaching: boolean;
+  base: string;
+}) {
+  const [list, modules, sessions, attempts] = await Promise.all([
     db.select().from(courseLessons).where(eq(courseLessons.courseId, courseId)).orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id)),
     db.select().from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
     db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime), asc(classSessions.id)),
+    teaching
+      ? []
+      : db.select().from(quizAttempts).where(and(eq(quizAttempts.classId, classId), eq(quizAttempts.userId, userId))).orderBy(asc(quizAttempts.createdAt)),
   ]);
   if (list.length === 0) {
     return <p className="portal-panel p-5 text-(--color-muted)">Lessons for this course will appear here.</p>;
   }
   // The sessions that teach each lesson (a topic runs over several); older timetables (no lesson id) follow the lesson order, as in progress.ts.
-  const linked = sessions.some((s) => s.lessonId != null);
+  // Exam sessions carry their module and no lesson.
+  const linked = sessions.some((s) => s.lessonId != null || s.moduleId != null);
   const slots = lessonSlots(list);
   const sessionsOf = new Map<number, (typeof sessions)[number][]>();
   sessions.forEach((s, i) => {
     const id = linked ? s.lessonId : slots[i]?.id;
     if (id != null) sessionsOf.set(id, [...(sessionsOf.get(id) ?? []), s]);
   });
+  const examSessionsOf = (moduleId: number) => sessions.filter((s) => s.lessonId == null && s.moduleId === moduleId);
+  // The student's best score and attempts per quiz.
+  const quizOf = (lessonId: number) => {
+    const mine = attempts.filter((a) => a.lessonId === lessonId);
+    if (mine.length === 0) return null;
+    const best = mine.reduce((a, b) => (b.score / (b.total || 1) > a.score / (a.total || 1) ? b : a));
+    return { best: best.score, total: best.total, attempts: mine.length };
+  };
   const isAssessment = (t: string) => /assessment/i.test(t);
   const groups = [
-    ...modules.map((m, i) => ({ key: `module-${i + 1}`, no: i + 1, title: m.title, meta: [m.sessions, m.duration].filter(Boolean).join(" · "), lessons: list.filter((l) => l.moduleId === m.id) })),
-    { key: "other", no: 0, title: modules.length ? "Other lessons" : "Lessons", meta: "", lessons: list.filter((l) => !modules.some((m) => m.id === l.moduleId)) },
+    ...modules.map((m, i) => ({ key: `module-${i + 1}`, no: i + 1, id: m.id, title: m.title, meta: [m.sessions, m.duration].filter(Boolean).join(" · "), lessons: list.filter((l) => l.moduleId === m.id) })),
+    { key: "other", no: 0, id: 0, title: modules.length ? "Other lessons" : "Lessons", meta: "", lessons: list.filter((l) => !modules.some((m) => m.id === l.moduleId)) },
   ]
     .filter((g) => g.lessons.length > 0)
     .filter((g) => !onlyModule || g.no === onlyModule);
@@ -1079,10 +1204,43 @@ async function Lessons({ courseId, classId, onlyModule }: { courseId: number; cl
                       </div>
                     )}
                     {!l.videoUrl && !l.body && <p className="text-sm italic text-(--color-muted)">Your teacher covers this lesson in the live class.</p>}
+                    {l.quiz.length > 0 && (() => {
+                      const mine = quizOf(l.id);
+                      return (
+                        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-(--color-border) bg-(--color-bg-elevated) px-3 py-2 text-sm">
+                          <HiOutlineClipboardDocumentList aria-hidden className="h-5 w-5 shrink-0 text-(--color-cyan)" />
+                          <span className="flex-1 min-w-[10rem]">
+                            <span className="font-semibold">Topic {topicNo} quiz</span>
+                            <span className="text-(--color-muted)">
+                              {" · "}{plural(l.quiz.length, "question")}
+                              {mine ? ` · best ${mine.best}/${mine.total} · ${plural(mine.attempts, "attempt")}` : ""}
+                            </span>
+                          </span>
+                          <Link href={`${base}/quiz/${l.id}`} className={teaching || mine ? "portal-btn-ghost" : "portal-btn-sm"}>
+                            {teaching ? "Preview quiz" : mine ? "Retake quiz" : "Take quiz"}
+                          </Link>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </li>
               );
             })}
+            {g.id > 0 && examSessionsOf(g.id).length > 0 && (() => {
+              const ex = examSessionsOf(g.id);
+              return (
+                <li className="flex items-start gap-2">
+                  <HiOutlinePencilSquare aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-(--color-cyan)" />
+                  <div className="min-w-0">
+                    <div className="font-semibold">Exam</div>
+                    <div className="text-sm text-(--color-muted)">
+                      {ex.map((s) => `${formatDate(s.sessionDate)}${s.startTime ? `, ${s.startTime}–${s.endTime ?? ""} SGT` : ""}`).join(" · ")} ·{" "}
+                      <Link href={`${base}?tab=exams&module=${g.no}`} className="portal-link">Exams</Link>
+                    </div>
+                  </div>
+                </li>
+              );
+            })()}
           </ol>
         </details>
       ))}
@@ -1098,38 +1256,33 @@ async function Materials({ courseId, teaching, moduleId }: { courseId: number; t
     .where(teaching ? eq(courseMaterials.courseId, courseId) : and(eq(courseMaterials.courseId, courseId), eq(courseMaterials.audience, "all")))
     .orderBy(asc(courseMaterials.sortOrder), asc(courseMaterials.id));
   const list = moduleId ? all.filter((m) => m.moduleId === null || m.moduleId === moduleId) : all;
-  if (list.length === 0) {
-    return (
-      <section className="portal-panel p-5 grid gap-2" aria-labelledby="courseware">
-        <h2 id="courseware" className="font-display text-lg font-semibold">Courseware</h2>
-        <p className="text-(--color-muted)">{moduleId ? "Courseware for this module will appear here." : "Course materials will appear here."}</p>
-      </section>
-    );
-  }
   return (
-    <section className="portal-panel p-5 grid gap-3" aria-labelledby="courseware">
-      <h2 id="courseware" className="font-display text-lg font-semibold">Courseware</h2>
-      <ul className="grid gap-3">
-        {list.map((m) => (
-          <li key={m.id}>
-            <a
-              href={m.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 rounded-xl border border-(--color-border) px-5 py-4 hover:border-(--color-cyan) hover:bg-(--ui-row-hover)"
-            >
-              <HiArrowTopRightOnSquare aria-hidden className="h-6 w-6 shrink-0 text-(--color-cyan)" />
-              <span className="min-w-0">
-                <span className="block font-display font-bold">{m.title}</span>
-                <span className="block text-sm text-(--color-muted)">
-                  Click to open{teaching && m.audience === "teacher" ? " · Teachers only" : ""}
+    <Fold id="courseware" title="Courseware" open>
+      {list.length === 0 ? (
+        <p className="text-(--color-muted)">{moduleId ? "Courseware for this module will appear here." : "Course materials will appear here."}</p>
+      ) : (
+        <ul className="grid gap-3">
+          {list.map((m) => (
+            <li key={m.id}>
+              <a
+                href={m.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-4 rounded-xl border border-(--color-border) px-5 py-4 hover:border-(--color-cyan) hover:bg-(--ui-row-hover)"
+              >
+                <HiArrowTopRightOnSquare aria-hidden className="h-6 w-6 shrink-0 text-(--color-cyan)" />
+                <span className="min-w-0">
+                  <span className="block font-display font-bold">{m.title}</span>
+                  <span className="block text-sm text-(--color-muted)">
+                    Click to open{teaching && m.audience === "teacher" ? " · Teachers only" : ""}
+                  </span>
                 </span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Fold>
   );
 }
 

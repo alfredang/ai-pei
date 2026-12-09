@@ -13,6 +13,8 @@ import { plural } from "@/lib/lms";
 import { moduleSummaries } from "@/lib/course-module-summaries";
 import { ModuleCards } from "@/components/admin/ModuleCards";
 import { CardRows, COVER_VERSION } from "@/components/admin/CardParts";
+import { Fold } from "@/components/portal/Fold";
+import type { QuizQuestion } from "@/lib/quiz";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +114,7 @@ export default async function CourseLmsPage({
   const looseLessons = lessons.filter((l) => !inCourseModule(l.moduleId)).length;
   const moduleExams = current ? courseExams.filter((e) => e.moduleId === current.id) : [];
   const teachers = current ? await approvedTeachers(courseId, current.id) : [];
+  const quizCount = current ? lessons.filter((l) => l.moduleId === current.id && l.quiz.length > 0).length : 0;
 
   async function saveLesson(formData: FormData) {
     "use server";
@@ -145,6 +148,37 @@ export default async function CourseLmsPage({
     await db.delete(courseLessons).where(and(eq(courseLessons.id, Number(formData.get("id"))), eq(courseLessons.courseId, courseId)));
     revalidatePath(self);
     redirect(backTo(self, formData, "saved=1"));
+  }
+
+  /** Add a multiple-choice question to the quiz at the end of a topic. */
+  async function addQuizQuestion(formData: FormData) {
+    "use server";
+    await requireStaff(["developer", "admin"]);
+    const id = Number(formData.get("id"));
+    const q = String(formData.get("q") ?? "").trim().slice(0, 2000);
+    const raw = [0, 1, 2, 3].map((i) => String(formData.get(`o${i}`) ?? "").trim().slice(0, 500));
+    const answer = Number(formData.get("answer"));
+    // Blank options are dropped; the correct one must be filled in.
+    if (!q || !Number.isInteger(answer) || !raw[answer] || raw.filter(Boolean).length < 2) redirect(backTo(self, formData, "err=quiz"));
+    const options = raw.filter(Boolean);
+    const [l] = await db.select({ quiz: courseLessons.quiz }).from(courseLessons).where(and(eq(courseLessons.id, id), eq(courseLessons.courseId, courseId))).limit(1);
+    if (!l) return;
+    const quiz: QuizQuestion[] = [...l.quiz, { q, options, answer: options.indexOf(raw[answer]) }];
+    await db.update(courseLessons).set({ quiz }).where(eq(courseLessons.id, id));
+    revalidatePath(self);
+    redirect(backTo(self, formData, `saved=1#lesson-${id}`));
+  }
+
+  async function deleteQuizQuestion(formData: FormData) {
+    "use server";
+    await requireStaff(["developer", "admin"]);
+    const id = Number(formData.get("id"));
+    const at = Number(formData.get("index"));
+    const [l] = await db.select({ quiz: courseLessons.quiz }).from(courseLessons).where(and(eq(courseLessons.id, id), eq(courseLessons.courseId, courseId))).limit(1);
+    if (!l) return;
+    await db.update(courseLessons).set({ quiz: l.quiz.filter((_, i) => i !== at) }).where(eq(courseLessons.id, id));
+    revalidatePath(self);
+    redirect(backTo(self, formData, `saved=1#lesson-${id}`));
   }
 
   async function moveLesson(formData: FormData) {
@@ -226,11 +260,12 @@ export default async function CourseLmsPage({
                 {g.title && <h3 className="font-semibold text-(--color-muted)">{g.title} · {plural(inGroup.length, "lesson")}</h3>}
                 {inGroup.map((l, i) => {
                   return (
-            <details key={l.id} className="glass">
+            <details key={l.id} id={`lesson-${l.id}`} className="glass scroll-mt-20">
               <summary className="cursor-pointer p-4 flex items-center gap-3">
                 <span className="font-mono text-(--color-cyan)">{String(i + 1).padStart(2, "0")}</span>
                 <span className="font-semibold flex-1 truncate">{l.title}</span>
-                {l.durationMinutes ? <span className="text-sm text-(--color-muted)">{l.durationMinutes} min</span> : null}
+                <span className={`text-sm ${l.quiz.length ? "text-(--ui-btn)" : "text-(--color-muted)"}`}>{l.quiz.length ? `Quiz · ${plural(l.quiz.length, "question")}` : "No quiz"}</span>
+                {l.durationMinutes ? <span className="text-sm text-(--color-muted)">{l.durationMinutes % 60 === 0 ? plural(l.durationMinutes / 60, "hour") : `${l.durationMinutes} min`}</span> : null}
               </summary>
               <div className="px-4 pb-4">
                 <form action={moveLesson} className="flex gap-2 mb-3">
@@ -239,10 +274,11 @@ export default async function CourseLmsPage({
                   <button name="dir" value="down" disabled={i === inGroup.length - 1} className="admin-btn-ghost">↓ Move down</button>
                 </form>
                 <LessonForm action={saveLesson} lesson={l} modules={modules} view={tile?.n} />
-                <form action={deleteLesson} className="mt-2 flex justify-end">
+                <QuizEditor lesson={l} view={tile?.n} add={addQuizQuestion} remove={deleteQuizQuestion} />
+                <form action={deleteLesson} className="mt-3 flex justify-end">
                   <input type="hidden" name="id" value={l.id} />
                   {tile && <input type="hidden" name="module" value={tile.n} />}
-                  <button className="admin-btn-danger">Delete lesson</button>
+                  <button className="admin-btn-danger">Delete topic</button>
                 </form>
               </div>
             </details>
@@ -251,10 +287,11 @@ export default async function CourseLmsPage({
               </div>
             );
           })}
-          {(current ? tile?.lessons === 0 : lessons.length === 0) && <p className="glass p-5 text-(--color-muted)">No lessons yet{current ? " in this module" : ""}.</p>}
+          {(current ? tile?.lessons === 0 : lessons.length === 0) && <p className="glass p-5 text-(--color-muted)">No topics yet{current ? " in this module" : ""}.</p>}
+          {sp.err === "quiz" && <p role="alert" className="status-text status-bad">A quiz question needs the question, at least two options and the correct option filled in.</p>}
           {!overview && (
             <div className="glass p-4">
-              <div className="font-semibold mb-2">New lesson{current ? ` in module ${tile?.n}` : ""}</div>
+              <div className="font-semibold mb-2">New topic{current ? ` in module ${tile?.n}` : ""}</div>
               <LessonForm key={current?.id ?? 0} action={saveLesson} modules={modules} view={tile?.n} defaultModuleId={current?.id} />
             </div>
           )}
@@ -353,8 +390,7 @@ export default async function CourseLmsPage({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(18rem,26rem)_1fr] items-start">
-          <section className="portal-panel p-5 grid gap-4" aria-labelledby="module-details">
-            <h2 id="module-details" className="text-lg font-bold">Module Details</h2>
+          <Fold id="module-details" title="Module Details" open>
             <div className="grid gap-2">
               <div className="text-sm text-(--color-muted)">Module Image</div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -373,11 +409,10 @@ export default async function CourseLmsPage({
                 <p className="text-sm whitespace-pre-line">{current.details}</p>
               </div>
             )}
-          </section>
+          </Fold>
 
           <div className="grid gap-5 min-w-0">
-            <section id="courseware" className="portal-panel p-5 grid gap-3" aria-labelledby="courseware-h">
-              <h2 id="courseware-h" className="text-lg font-bold">Courseware</h2>
+            <Fold id="courseware" title="Courseware" meta={plural(shownMaterials.length, "item")} open>
               {shownMaterials.length === 0 && <p className="text-sm italic text-(--color-muted)">No courseware yet.</p>}
               <ul className="grid gap-2">
                 {shownMaterials.map((m) => (
@@ -404,28 +439,22 @@ export default async function CourseLmsPage({
                 <summary className="cursor-pointer text-sm font-semibold text-(--ui-btn)">+ Add courseware</summary>
                 <div className="mt-3">{coursewareForm}</div>
               </details>
-            </section>
+            </Fold>
 
-            <section id="lessons" className="portal-panel p-5" aria-labelledby="lessons-h">
-              <details open>
-                <summary className="cursor-pointer flex items-center justify-between gap-3">
-                  <h2 id="lessons-h" className="text-lg font-bold">Lessons</h2>
-                  <span className="text-sm text-(--color-muted)">{plural(tile.lessons, "lesson")}</span>
-                </summary>
-                <div className="mt-4 pt-4 border-t border-(--color-border)">{lessonsPart}</div>
-              </details>
-            </section>
+            <Fold id="lessons" title="Lessons" meta={`${plural(tile.lessons, "topic")} · ${plural(quizCount, "quiz", "quizzes")}`} open>
+              <p className="text-sm text-(--color-muted)">
+                Each topic runs over several sessions and ends with a short quiz. The module&rsquo;s exam is under Exams.
+              </p>
+              {lessonsPart}
+            </Fold>
 
-            <section id="exams" className="portal-panel p-5 grid gap-3" aria-labelledby="exams-h">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="exams-h" className="text-lg font-bold">Exams</h2>
-                <form action={createModuleExam} className="flex flex-wrap gap-2">
-                  <input type="hidden" name="moduleId" value={current.id} />
-                  <label htmlFor="mx-title" className="sr-only">New exam title</label>
-                  <input id="mx-title" name="title" required placeholder="e.g. Module assessment" className="admin-input w-56" />
-                  <button className="admin-btn">New exam</button>
-                </form>
-              </div>
+            <Fold id="exams" title="Exams" meta={plural(moduleExams.length, "exam")} open>
+              <form action={createModuleExam} className="flex flex-wrap gap-2">
+                <input type="hidden" name="moduleId" value={current.id} />
+                <label htmlFor="mx-title" className="sr-only">New exam title</label>
+                <input id="mx-title" name="title" required placeholder="e.g. Module 1 exam" className="admin-input w-56" />
+                <button className="admin-btn">New exam</button>
+              </form>
               {moduleExams.length > 0 ? (
                 <ul className="grid gap-1 text-sm">
                   {moduleExams.map((e) => (
@@ -438,10 +467,9 @@ export default async function CourseLmsPage({
               ) : (
                 <p className="text-sm italic text-(--color-muted)">No exams in this module yet.</p>
               )}
-            </section>
+            </Fold>
 
-            <section id="approved-teachers" className="portal-panel p-5 grid gap-3" aria-labelledby="teachers-h">
-              <h2 id="teachers-h" className="text-lg font-bold">Approved Teachers</h2>
+            <Fold id="approved-teachers" title="Approved Teachers" meta={plural(teachers.length, "teacher")} open>
               {teachers.length === 0 ? (
                 <p className="text-sm italic text-(--color-muted)">
                   No approved teachers yet. A teacher is approved on the class page of this module (Class Management, Classes).
@@ -464,7 +492,7 @@ export default async function CourseLmsPage({
                   </table>
                 </div>
               )}
-            </section>
+            </Fold>
           </div>
         </div>
       </div>
@@ -485,12 +513,6 @@ export default async function CourseLmsPage({
         </div>
         <Link href={`/admin/courses/${slug}/edit`} className="admin-btn-ghost">Course details</Link>
       </div>
-      {overview && (
-        <section className="grid gap-3">
-          <h2 className="font-display text-xl font-semibold">Modules</h2>
-          <ModuleCards slug={slug} modules={tiles} />
-        </section>
-      )}
       {overview && (
         <section className="grid gap-3">
           <h2 className="font-display text-xl font-semibold">Modules</h2>
@@ -608,8 +630,84 @@ function LessonForm({
         <input id={`${k}-video`} name="videoUrl" type="url" defaultValue={lesson?.videoUrl ?? ""} className="admin-input" />
       </div>
       <div className="md:col-span-2 flex justify-end">
-        <button className="admin-btn">{lesson ? "Save lesson" : "Add lesson"}</button>
+        <button className="admin-btn">{lesson ? "Save topic" : "Add topic"}</button>
       </div>
     </form>
+  );
+}
+
+/** The quiz at the end of a topic: its questions, and a form to add one. */
+function QuizEditor({
+  lesson,
+  view,
+  add,
+  remove,
+}: {
+  lesson: typeof courseLessons.$inferSelect;
+  view?: number;
+  add: (f: FormData) => Promise<void>;
+  remove: (f: FormData) => Promise<void>;
+}) {
+  const k = `q${lesson.id}`;
+  const letters = ["A", "B", "C", "D"];
+  return (
+    <div className="mt-4 rounded-lg border border-(--color-border) p-4 grid gap-3">
+      <div>
+        <div className="font-semibold">Quiz at the end of this topic</div>
+        <p className="text-sm text-(--color-muted)">
+          Multiple choice, marked at once. Students may retake it; the class&rsquo;s Quiz Results show each student&rsquo;s best score.
+        </p>
+      </div>
+      {lesson.quiz.length > 0 && (
+        <ol className="grid gap-2">
+          {lesson.quiz.map((x, i) => (
+            <li key={i} className="flex items-start gap-3 rounded-md border border-(--ui-row-line) px-3 py-2">
+              <span className="font-mono text-sm text-(--color-muted)">Q{i + 1}</span>
+              <div className="min-w-0 flex-1 text-sm">
+                <div className="font-semibold whitespace-pre-line">{x.q}</div>
+                <ul className="mt-1 grid gap-0.5">
+                  {x.options.map((o, j) => (
+                    <li key={j} className={j === x.answer ? "status-text status-ok" : "text-(--color-muted)"}>
+                      {letters[j]}. {o}{j === x.answer ? " (correct)" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <form action={remove}>
+                <input type="hidden" name="id" value={lesson.id} />
+                <input type="hidden" name="index" value={i} />
+                {view ? <input type="hidden" name="module" value={view} /> : null}
+                <button className="admin-btn-danger" aria-label={`Delete question ${i + 1}`} title="Delete question">
+                  <HiOutlineTrash aria-hidden className="h-4 w-4" />
+                </button>
+              </form>
+            </li>
+          ))}
+        </ol>
+      )}
+      <form action={add} className="grid gap-3 md:grid-cols-2">
+        <input type="hidden" name="id" value={lesson.id} />
+        {view ? <input type="hidden" name="module" value={view} /> : null}
+        <div className="md:col-span-2">
+          <label htmlFor={`${k}-q`} className="admin-label">New question</label>
+          <textarea id={`${k}-q`} name="q" rows={2} required className="admin-input" />
+        </div>
+        {letters.map((L, i) => (
+          <div key={L}>
+            <label htmlFor={`${k}-o${i}`} className="admin-label">Option {L}{i < 2 ? "" : " (optional)"}</label>
+            <input id={`${k}-o${i}`} name={`o${i}`} required={i < 2} className="admin-input" />
+          </div>
+        ))}
+        <div>
+          <label htmlFor={`${k}-a`} className="admin-label">Correct option</label>
+          <select id={`${k}-a`} name="answer" defaultValue="0" className="admin-input">
+            {letters.map((L, i) => <option key={L} value={i}>{L}</option>)}
+          </select>
+        </div>
+        <div className="flex items-end justify-end">
+          <button className="admin-btn">Add question</button>
+        </div>
+      </form>
+    </div>
   );
 }

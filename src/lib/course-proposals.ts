@@ -558,26 +558,23 @@ export function proposalFor(slug: string): CourseProposal | undefined {
 }
 
 /** The lessons of one module: its teaching sessions, then its assessment. */
+/**
+ * The lessons of a module: its teaching sessions only. The assessment sessions
+ * are the module's exam (Exams), which "Generate timetable" schedules after the
+ * module's topics.
+ */
 export function proposalLessons(m: ProposalModule, topics?: string[]): { title: string; durationMinutes: number; body: string | null }[] {
   const minutes = m.sessionHours * 60;
-  const assessment = Array.from({ length: m.assessmentSessions }, () => ({
-    title: "Module assessment",
-    durationMinutes: (m.assessmentHours ?? m.sessionHours) * 60,
-    body: "Assessment for this module. A pass is required for the module certificate.",
-  }));
   // A topic is one lesson over several sessions (src/lib/course-topics.ts).
   if (topics?.length) {
     const counts = splitSessions(m.teachingSessions, topics.length);
-    return [...topics.map((title, i) => ({ title, durationMinutes: counts[i] * minutes, body: null })), ...assessment];
+    return topics.map((title, i) => ({ title, durationMinutes: counts[i] * minutes, body: null }));
   }
-  return [
-    ...Array.from({ length: m.teachingSessions }, (_, i) => ({
-      title: `Session ${i + 1}`,
-      durationMinutes: minutes,
-      body: i === 0 && m.learningObjective ? `Learning objective: ${m.learningObjective}` : null,
-    })),
-    ...assessment,
-  ];
+  return Array.from({ length: m.teachingSessions }, (_, i) => ({
+    title: `Session ${i + 1}`,
+    durationMinutes: minutes,
+    body: i === 0 && m.learningObjective ? `Learning objective: ${m.learningObjective}` : null,
+  }));
 }
 
 /** "Module 2: Securing AI Systems". */

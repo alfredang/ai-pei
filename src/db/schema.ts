@@ -193,6 +193,8 @@ export const courseLessons = pgTable(
     body: text("body"), // plain text / simple HTML notes
     videoUrl: text("video_url"),
     durationMinutes: integer("duration_minutes"),
+    // The quiz at the end of the topic: multiple-choice questions, `answer` = index of the correct option.
+    quiz: jsonb("quiz").$type<{ q: string; options: string[]; answer: number }[]>().notNull().default([]),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("course_lessons_course_idx").on(t.courseId)],
@@ -275,6 +277,8 @@ export const classSessions = pgTable(
     title: varchar("title", { length: 255 }),
     // The course lesson this session delivers (set by "Generate timetable"): ties the session to its module.
     lessonId: integer("lesson_id").references(() => courseLessons.id, { onDelete: "set null" }),
+    // The module of a session that delivers no lesson: the module's exam sessions.
+    moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
   },
   (t) => [index("class_sessions_class_idx").on(t.classId)],
 );
@@ -354,6 +358,28 @@ export const examQuestions = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("exam_questions_exam_idx").on(t.examId)],
+);
+
+// A student's attempt at a topic quiz (course_lessons.quiz) in a class; every attempt is kept.
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id")
+      .notNull()
+      .references(() => courseLessons.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").$type<number[]>().notNull().default([]),
+    score: integer("score").notNull(),
+    total: integer("total").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("quiz_attempts_class_idx").on(t.classId, t.lessonId)],
 );
 
 // Which exams are open in which class (the Teacher opens/closes them).
