@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { HiArrowLeft, HiArrowTopRightOnSquare, HiOutlinePencilSquare, HiOutlineTrash } from "react-icons/hi2";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classMembers, classes, courseLessons, courseMaterials, courseModules, courses, exams, users } from "@/db/schema";
+import { classMembers, classSessions, classes, courseLessons, courseMaterials, courseModules, courses, exams, quizAttempts, users } from "@/db/schema";
 import { alignCourseWithProposal, proposalDiff } from "@/lib/course-content";
 import { requireStaff } from "@/lib/admin-role";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
@@ -15,6 +15,9 @@ import { ModuleCards } from "@/components/admin/ModuleCards";
 import { CardRows, COVER_VERSION } from "@/components/admin/CardParts";
 import { Fold } from "@/components/portal/Fold";
 import type { QuizQuestion } from "@/lib/quiz";
+import { LessonBuilder, type BuilderTopic, type SaveResult } from "@/components/admin/LessonBuilder";
+import { cleanSubs, hasQuizItem, lessonSubs, type LessonSub } from "@/lib/lesson-content";
+import { EXAM_KINDS, examKindLabel, readExamKind } from "@/lib/exam-kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +80,7 @@ export default async function CourseLmsPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ err?: string; module?: string }>;
+  searchParams: Promise<{ err?: string; module?: string; quiz?: string }>;
 }) {
   await requireStaff(["developer", "admin"]);
   const { slug } = await params;
@@ -92,7 +95,7 @@ export default async function CourseLmsPage({
     db.select().from(courseModules).where(eq(courseModules.courseId, courseId)).orderBy(asc(courseModules.sortOrder), asc(courseModules.id)),
     proposalDiff(courseId, slug),
     db.select().from(courseMaterials).where(eq(courseMaterials.courseId, courseId)).orderBy(asc(courseMaterials.sortOrder), asc(courseMaterials.id)),
-    db.select({ id: exams.id, title: exams.title, status: exams.status, moduleId: exams.moduleId }).from(exams).where(eq(exams.courseId, courseId)).orderBy(asc(exams.id)),
+    db.select({ id: exams.id, title: exams.title, status: exams.status, moduleId: exams.moduleId, kind: exams.kind }).from(exams).where(eq(exams.courseId, courseId)).orderBy(asc(exams.id)),
     moduleSummaries(courseId),
   ]);
 
@@ -166,7 +169,7 @@ export default async function CourseLmsPage({
     const quiz: QuizQuestion[] = [...l.quiz, { q, options, answer: options.indexOf(raw[answer]) }];
     await db.update(courseLessons).set({ quiz }).where(eq(courseLessons.id, id));
     revalidatePath(self);
-    redirect(backTo(self, formData, `saved=1#lesson-${id}`));
+    redirect(backTo(self, formData, formData.get("quiz") ? `quiz=${id}&saved=1` : `saved=1#lesson-${id}`));
   }
 
   async function deleteQuizQuestion(formData: FormData) {
@@ -178,7 +181,7 @@ export default async function CourseLmsPage({
     if (!l) return;
     await db.update(courseLessons).set({ quiz: l.quiz.filter((_, i) => i !== at) }).where(eq(courseLessons.id, id));
     revalidatePath(self);
-    redirect(backTo(self, formData, `saved=1#lesson-${id}`));
+    redirect(backTo(self, formData, formData.get("quiz") ? `quiz=${id}&saved=1` : `saved=1#lesson-${id}`));
   }
 
   async function moveLesson(formData: FormData) {
@@ -198,6 +201,61 @@ export default async function CourseLmsPage({
       await db.update(courseLessons).set({ sortOrder: k + 1 }).where(eq(courseLessons.id, list[k].id));
     }
     revalidatePath(self);
+  }
+
+  /**
+   * Save a module's Lesson from the builder: topic titles, order, sub topics and
+   * items. A topic with class sessions or quiz attempts cannot be deleted; a topic
+   * whose quiz item was removed loses its quiz questions.
+   */
+  async function saveModuleTopics(moduleId: number, list: { id: number | null; title: string; subs: LessonSub[] }[]): Promise<SaveResult> {
+    "use server";
+    await requireStaff(["developer", "admin"]);
+    const [mod] = await db.select({ id: courseModules.id }).from(courseModules).where(and(eq(courseModules.id, moduleId), eq(courseModules.courseId, courseId))).limit(1);
+    if (!mod || !Array.isArray(list) || list.length > 60) return { ok: false, error: "This module could not be saved. Reload the page and try again." };
+    const existing = await db
+      .select()
+      .from(courseLessons)
+      .where(and(eq(courseLessons.courseId, courseId), eq(courseLessons.moduleId, moduleId)))
+      .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+    const keep = new Set(list.map((t) => Number(t.id)).filter(Boolean));
+    if ([...keep].some((id) => !existing.some((e) => e.id === id))) return { ok: false, error: "The Lesson was changed elsewhere. Reload the page and try again." };
+    const removed = existing.filter((e) => !keep.has(e.id));
+    if (removed.length) {
+      const ids = removed.map((r) => r.id);
+      const [used, tried] = await Promise.all([
+        db.select({ id: classSessions.lessonId }).from(classSessions).where(inArray(classSessions.lessonId, ids)),
+        db.select({ id: quizAttempts.lessonId }).from(quizAttempts).where(inArray(quizAttempts.lessonId, ids)),
+      ]);
+      const busy = new Set([...used, ...tried].map((r) => r.id));
+      const blocked = removed.find((r) => busy.has(r.id));
+      if (blocked) return { ok: false, error: `"${blocked.title}" has class sessions or quiz attempts, so it cannot be deleted. Keep it and rename it instead.` };
+    }
+    // Keep the module's own sort positions, in the new order; new topics go to the end of the course.
+    const slots = existing.map((e) => e.sortOrder).sort((a, b) => a - b);
+    let next = await nextSort(courseLessons, courseId);
+    for (const [i, t] of list.entries()) {
+      const subs = cleanSubs(t.subs);
+      const title = String(t.title ?? "").trim().slice(0, 500) || `Topic ${i + 1}`;
+      const sortOrder = i < slots.length ? slots[i] : next++;
+      if (t.id) {
+        await db
+          .update(courseLessons)
+          // The builder holds the video now; a topic without its quiz item has no quiz.
+          .set({ title, content: subs, sortOrder, videoUrl: null, ...(hasQuizItem(subs) ? {} : { quiz: [] }) })
+          .where(and(eq(courseLessons.id, Number(t.id)), eq(courseLessons.courseId, courseId)));
+      } else {
+        await db.insert(courseLessons).values({ courseId, moduleId, title, content: subs, sortOrder });
+      }
+    }
+    if (removed.length) await db.delete(courseLessons).where(inArray(courseLessons.id, removed.map((r) => r.id)));
+    revalidatePath(self);
+    const saved = await db
+      .select()
+      .from(courseLessons)
+      .where(and(eq(courseLessons.courseId, courseId), eq(courseLessons.moduleId, moduleId)))
+      .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
+    return { ok: true, topics: saved.map((l) => ({ id: l.id, title: l.title, subs: lessonSubs(l), quizCount: l.quiz.length })) };
   }
 
   async function alignWithProposal() {
@@ -235,7 +293,7 @@ export default async function CourseLmsPage({
       ? await db.select({ id: courseModules.id }).from(courseModules).where(and(eq(courseModules.id, moduleId), eq(courseModules.courseId, courseId))).limit(1)
       : [];
     if (!mod || !title) return;
-    const [e] = await db.insert(exams).values({ courseId, moduleId: mod.id, title }).returning({ id: exams.id });
+    const [e] = await db.insert(exams).values({ courseId, moduleId: mod.id, title, kind: readExamKind(formData.get("kind")) }).returning({ id: exams.id });
     revalidatePath("/admin/exams");
     revalidatePath(self);
     redirect(`/admin/exams/${e.id}`);
@@ -330,6 +388,9 @@ export default async function CourseLmsPage({
   );
 
   if (current && tile) {
+    const moduleTopics = lessons.filter((l) => l.moduleId === current.id);
+    const builderTopics: BuilderTopic[] = moduleTopics.map((l) => ({ id: l.id, title: l.title, subs: lessonSubs(l), quizCount: l.quiz.length }));
+    const quizTopic = moduleTopics.find((l) => String(l.id) === sp.quiz) ?? null;
     const prev = tile.n > 1 ? tile.n - 1 : null;
     const next = tile.n < tiles.length ? tile.n + 1 : null;
     const details: [string, ReactNode][] = [
@@ -442,24 +503,46 @@ export default async function CourseLmsPage({
             </Fold>
 
             <Fold id="lessons" title="Lessons" meta={`${plural(tile.lessons, "topic")} · ${plural(quizCount, "quiz", "quizzes")}`} open>
-              <p className="text-sm text-(--color-muted)">
-                Each topic runs over several sessions and ends with a short quiz. The module&rsquo;s exam is under Exams.
-              </p>
-              {lessonsPart}
+              {quizTopic ? (
+                <div className="grid gap-3">
+                  <Link href={`${self}?module=${tile.n}#lessons`} className="admin-btn-ghost justify-self-start"><HiArrowLeft aria-hidden className="h-4 w-4" /> Back to the Lesson</Link>
+                  <div className="font-semibold">{quizTopic.title}</div>
+                  <QuizEditor lesson={quizTopic} view={tile.n} add={addQuizQuestion} remove={deleteQuizQuestion} stay />
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm text-(--color-muted)">
+                    Build each topic as in ai-mms: sub topics with URL links, embedded videos and the topic&rsquo;s quiz. Students and trainers see it on the class page. The module&rsquo;s exam is under Exams.
+                  </p>
+                  <LessonBuilder
+                    initial={builderTopics}
+                    save={saveModuleTopics.bind(null, current.id)}
+                    quizHref={`${self}?module=${tile.n}&quiz=`}
+                    doneHref={self}
+                  />
+                </>
+              )}
             </Fold>
 
             <Fold id="exams" title="Exams" meta={plural(moduleExams.length, "exam")} open>
               <form action={createModuleExam} className="flex flex-wrap gap-2">
                 <input type="hidden" name="moduleId" value={current.id} />
                 <label htmlFor="mx-title" className="sr-only">New exam title</label>
-                <input id="mx-title" name="title" required placeholder="e.g. Module 1 exam" className="admin-input w-56" />
+                <input id="mx-title" name="title" required placeholder={`e.g. Module ${tile.n} exam`} className="admin-input w-56" />
+                <label htmlFor="mx-kind" className="sr-only">Exam type</label>
+                <select id="mx-kind" name="kind" defaultValue="mcq" className="admin-input w-44">
+                  {EXAM_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+                </select>
                 <button className="admin-btn">New exam</button>
               </form>
               {moduleExams.length > 0 ? (
                 <ul className="grid gap-1 text-sm">
                   {moduleExams.map((e) => (
                     <li key={e.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-(--ui-row-line) last:border-b-0">
-                      <Link href={`/admin/exams/${e.id}`} className="font-semibold hover:text-(--color-cyan)">{e.title}</Link>
+                      <Link href={`/admin/exams/${e.id}`} className="min-w-0 truncate">
+                        <span className="font-semibold hover:text-(--color-cyan)">{e.title}</span>
+                        <span className="ml-2 text-(--color-muted)">{examKindLabel(e.kind)}</span>
+                      </Link>
                       <span className={`status-text text-right ${e.status === "published" ? "status-ok" : "status-muted"}`}>{e.status}</span>
                     </li>
                   ))}
@@ -642,9 +725,12 @@ function QuizEditor({
   view,
   add,
   remove,
+  stay,
 }: {
   lesson: typeof courseLessons.$inferSelect;
   view?: number;
+  /** Return to this quiz editor after a change (the Lesson builder's "Edit Quiz"). */
+  stay?: boolean;
   add: (f: FormData) => Promise<void>;
   remove: (f: FormData) => Promise<void>;
 }) {
@@ -677,6 +763,7 @@ function QuizEditor({
                 <input type="hidden" name="id" value={lesson.id} />
                 <input type="hidden" name="index" value={i} />
                 {view ? <input type="hidden" name="module" value={view} /> : null}
+                {stay && <input type="hidden" name="quiz" value="1" />}
                 <button className="admin-btn-danger" aria-label={`Delete question ${i + 1}`} title="Delete question">
                   <HiOutlineTrash aria-hidden className="h-4 w-4" />
                 </button>
@@ -688,6 +775,7 @@ function QuizEditor({
       <form action={add} className="grid gap-3 md:grid-cols-2">
         <input type="hidden" name="id" value={lesson.id} />
         {view ? <input type="hidden" name="module" value={view} /> : null}
+        {stay && <input type="hidden" name="quiz" value="1" />}
         <div className="md:col-span-2">
           <label htmlFor={`${k}-q`} className="admin-label">New question</label>
           <textarea id={`${k}-q`} name="q" rows={2} required className="admin-input" />

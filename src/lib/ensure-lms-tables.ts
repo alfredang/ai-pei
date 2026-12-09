@@ -398,5 +398,21 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS quiz_attempts_class_idx ON quiz_attempts (class_id, lesson_id)`);
   ran.push("course_lessons.quiz, class_sessions.module_id, quiz_attempts");
 
+  // ── exam type (MCQ, Written Exam, Practical Exam, Case Study, Assignment) and assessment link ──
+  // When the type column is first added, a paper with written answers becomes a Written Exam.
+  await db.execute(sql`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'exams' AND column_name = 'kind') THEN
+        ALTER TABLE exams ADD COLUMN kind varchar(16) NOT NULL DEFAULT 'mcq';
+        UPDATE exams SET kind = 'written' WHERE EXISTS (SELECT 1 FROM exam_questions q WHERE q.exam_id = exams.id AND q.kind = 'short');
+      END IF;
+    END $$`);
+  await db.execute(sql`ALTER TABLE exams ADD COLUMN IF NOT EXISTS link_url text`);
+  ran.push("exams.kind, exams.link_url");
+
+  // ── a topic's sub topics, links, videos and quiz (ai-mms Lesson builder) ──
+  await db.execute(sql`ALTER TABLE course_lessons ADD COLUMN IF NOT EXISTS content jsonb NOT NULL DEFAULT '[]'::jsonb`);
+  ran.push("course_lessons.content");
+
   return ran;
 }

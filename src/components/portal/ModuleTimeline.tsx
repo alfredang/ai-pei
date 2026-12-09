@@ -91,7 +91,7 @@ export function ModuleTimeline({
 
   if (collapsible) {
     return (
-      <Fold id="module-progress" title={title} meta={summary} open>
+      <Fold id="module-progress" title={title} meta={summary}>
         <div>{body}</div>
       </Fold>
     );

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { classExams, examQuestions, examSubmissions, exams, users } from "@/db/schema";
 import { canTeach, getClassForUser, requirePortalUser, plural } from "@/lib/lms";
 import { ExamResult } from "@/components/portal/StatusText";
+import { examKindLabel } from "@/lib/exam-kinds";
 
 type Q = typeof examQuestions.$inferSelect;
 
@@ -121,12 +122,18 @@ export default async function ExamPage({
       <header className="portal-panel p-5">
         <h1 className="page-title">{exam.title}</h1>
         <p className="mt-2 text-(--color-muted) meta-line">
+          <span>{examKindLabel(exam.kind)}</span>
           <span>{plural(questions.length, "question")}</span>
           <span>{total} marks</span>
           <span>Pass mark {exam.passMark}%</span>
           <span>{exam.durationMinutes ? `${exam.durationMinutes} minutes` : "No time limit"}</span>
         </p>
         {exam.instructions && <p className="mt-3 whitespace-pre-line">{exam.instructions}</p>}
+        {exam.linkUrl && (teaching || isOpen) && (
+          <p className="mt-3">
+            <a href={exam.linkUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost">Open Exam Link</a>
+          </p>
+        )}
       </header>
     </>
   );
@@ -253,7 +260,7 @@ export default async function ExamPage({
     return (
       <div className="grid gap-4">
         {header}
-        <p className="portal-panel p-5 text-(--color-muted)">This exam is closed. Your teacher will open it when it is time.</p>
+        <p className="portal-panel p-5 text-(--color-muted)">This exam is not published. Your trainer will publish it when it is time.</p>
       </div>
     );
   }

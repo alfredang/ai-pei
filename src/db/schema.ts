@@ -195,6 +195,8 @@ export const courseLessons = pgTable(
     durationMinutes: integer("duration_minutes"),
     // The quiz at the end of the topic: multiple-choice questions, `answer` = index of the correct option.
     quiz: jsonb("quiz").$type<{ q: string; options: string[]; answer: number }[]>().notNull().default([]),
+    // Sub topics with URL links, embedded videos and the quiz, as the ai-mms Lesson builder (src/lib/lesson-content.ts).
+    content: jsonb("content").$type<{ title: string; links: { type: "web" | "yt" | "qz"; title: string; url: string }[] }[]>().notNull().default([]),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("course_lessons_course_idx").on(t.courseId)],
@@ -334,6 +336,10 @@ export const exams = pgTable(
     passMark: integer("pass_mark").notNull().default(50), // percent of total marks
     // The module this exam assesses; null = the whole course (counts towards the final certificate).
     moduleId: integer("module_id").references(() => courseModules.id, { onDelete: "set null" }),
+    // mcq | written | practical | case_study | assignment (src/lib/exam-kinds.ts)
+    kind: varchar("kind", { length: 16 }).notNull().default("mcq"),
+    // Optional assessment link (question paper as a Google Doc or Form), shown with the exam.
+    linkUrl: text("link_url"),
     status: varchar("status", { length: 16 }).notNull().default("draft"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

@@ -7,6 +7,7 @@ import { courseModules, courses, examQuestions, examSubmissions, exams } from "@
 import { requireStaff } from "@/lib/admin-role";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { plural } from "@/lib/lms";
+import { EXAM_KINDS, examKindLabel, readExamLink, readExamKind } from "@/lib/exam-kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ const ERRORS: Record<string, string> = {
   empty: "Add at least one question before publishing.",
   answers: "Every multiple-choice question needs a correct option before publishing.",
   used: "Students have already submitted this exam; it cannot be deleted.",
+  link: "The exam link must be a full address starting with https://.",
 };
 
 /** Read a question from the form: MCQ options one per line, answer = option number (1-based). */
@@ -62,9 +64,14 @@ export default async function ExamEditPage({
   async function saveExam(formData: FormData) {
     "use server";
     await requireStaff(["developer", "admin"]);
+    const rawLink = String(formData.get("linkUrl") ?? "").trim();
+    const linkUrl = readExamLink(rawLink);
+    if (rawLink && !linkUrl) redirect(`${self}?err=link`);
     await db
       .update(exams)
       .set({
+        kind: readExamKind(formData.get("kind")),
+        linkUrl,
         title: String(formData.get("title") ?? "").trim().slice(0, 500) || e.title,
         instructions: String(formData.get("instructions") ?? "").trim().slice(0, 5000) || null,
         durationMinutes: Number(formData.get("durationMinutes")) || null,
@@ -146,6 +153,7 @@ export default async function ExamEditPage({
           <h1 className="page-title truncate">{e.title}</h1>
           <p className="mt-1 text-(--color-muted) meta-line">
             <span>{row.courseTitle}</span>
+            <span>{examKindLabel(e.kind)}</span>
             <span>{plural(questions.length, "question")}</span>
             <span>{total} marks</span>
             <span className={`status-text ${published ? "status-ok" : "status-warn"}`}>{published ? "● Published" : "○ Draft"}</span>
@@ -206,6 +214,17 @@ export default async function ExamEditPage({
             <div>
               <label htmlFor="title" className="admin-label">Title</label>
               <input id="title" name="title" defaultValue={e.title} className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="kind" className="admin-label">Type</label>
+              <select id="kind" name="kind" defaultValue={e.kind} className="admin-input">
+                {EXAM_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="linkUrl" className="admin-label">Exam link (optional)</label>
+              <input id="linkUrl" name="linkUrl" type="url" defaultValue={e.linkUrl ?? ""} placeholder="https://docs.google.com/…" className="admin-input" />
+              <p className="mt-1 text-sm text-(--color-muted)">The question paper or brief, e.g. a Google Doc or Form. Students see “Open Exam Link” once the trainer publishes the exam.</p>
             </div>
             <div>
               <label htmlFor="instructions" className="admin-label">Instructions to students</label>

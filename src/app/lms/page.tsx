@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { HiArrowRight, HiOutlineListBullet, HiOutlineSquares2X2 } from "react-icons/hi2";
-import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
+import { HiArrowLeft, HiArrowRight, HiOutlineListBullet, HiOutlineSquares2X2 } from "react-icons/hi2";
 import { classProgress } from "@/lib/progress";
 import { issueEarnedCertificates } from "@/lib/certificates";
 import { and, asc, gte, inArray, lte } from "drizzle-orm";
@@ -38,6 +37,10 @@ type Unit = Row & {
   from: string | null;
   to: string | null;
   sessions: number;
+  /** Sessions held so far (up to today, SGT). */
+  held: number;
+  /** The student's sessions attended (present or late); null for a teacher or oversight view. */
+  attended: number | null;
 };
 
 /** Current, upcoming or past by the class dates in SGT, as in ai-lms-tms; completed and cancelled classes are past. */
@@ -49,18 +52,19 @@ function phaseOf(c: Row, today: string): Phase {
   return "current";
 }
 
-export default async function MyClassesPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; layout?: string }> }) {
+export default async function MyClassesPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; layout?: string; course?: string }> }) {
   const user = await requirePortalUser("/lms");
   const sp = await searchParams;
   const list = await listMyClasses(user);
   const today = todaySgt();
   const phased = list.map((c) => ({ ...c, phase: phaseOf(c, today) }));
-  const progressOf = new Map(await Promise.all(list.map(async (c) => [c.id, await classProgress(c.id, c.courseId, null)] as const)));
+  const asStudent = user.activeRole === "student";
+  const progressOf = new Map(await Promise.all(list.map(async (c) => [c.id, await classProgress(c.id, c.courseId, asStudent ? user.id : null)] as const)));
   const units: Unit[] = phased.flatMap((c): Unit[] => {
     const p = progressOf.get(c.id)!;
     const mods = p.modules.filter((m) => m.id !== 0 || m.total > 0);
     if (mods.length === 0) {
-      return [{ ...c, key: `${c.id}`, moduleNo: null, moduleCount: 0, moduleTitle: null, from: c.startDate, to: c.endDate, sessions: p.totalSessions }];
+      return [{ ...c, key: `${c.id}`, moduleNo: null, moduleCount: 0, moduleTitle: null, from: c.startDate, to: c.endDate, sessions: p.totalSessions, held: p.heldSessions, attended: asStudent ? p.modules.reduce((t, m) => t + m.attended, 0) : null }];
     }
     return mods.map((m) => ({
       ...c,
@@ -73,6 +77,8 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
       from: m.start,
       to: m.end,
       sessions: m.total,
+      held: m.held,
+      attended: asStudent ? m.attended : null,
     }));
   });
   const counts = { current: 0, upcoming: 0, past: 0 };
@@ -87,8 +93,14 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
   // Upcoming classes read soonest first; every other view keeps the newest class first, its modules in order.
   if (view === "upcoming") shown.sort((a, b) => (a.from ?? "9999").localeCompare(b.from ?? "9999"));
   const layout: Layout = sp.layout === "list" ? "list" : "grid";
-  const tabHref = (v: View, l: Layout = layout) => {
+  // My Classes opens on the certificate courses the user studies or teaches;
+  // `?course=<slug>` opens one course's module classes.
+  const course = units.find((u) => u.courseSlug === sp.course) ?? null;
+  const courseUnits = course ? shown.filter((u) => u.courseSlug === course.courseSlug) : [];
+  const courseCards = course ? [] : groupByCourse(shown, units);
+  const tabHref = (v: View, l: Layout = layout, slug: string | null = course?.courseSlug ?? null) => {
     const p = new URLSearchParams();
+    if (slug) p.set("course", slug);
     if (v !== "all") p.set("view", v);
     if (q) p.set("q", sp.q!.trim());
     if (l === "list") p.set("layout", "list");
@@ -122,16 +134,8 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
   const nextClass = nextSession ? current.find((c) => c.id === nextSession.classId) : null;
   const viewLabel = user.activeRole ? ROLE_LABELS[user.activeRole] : "";
   const enrolment = user.activeRole === "student" ? await studentEnrolmentSteps(Number(user.id)) : null;
-  // The student's module timeline for each current class (certificates earned so far are issued on the way).
-  const timelines =
-    user.activeRole === "student"
-      ? await Promise.all(
-          current.map(async (c) => {
-            await issueEarnedCertificates(c.id, user.id);
-            return { id: c.id, title: c.title ?? c.courseTitle, progress: await classProgress(c.id, c.courseId, user.id) };
-          }),
-        )
-      : [];
+  // Certificates a student has earned so far are issued on the way (progress shows on each card).
+  if (asStudent) await Promise.all(current.map((c) => issueEarnedCertificates(c.id, user.id)));
   // Greet by title and first name ("Dr. Alfred"), never by the title alone.
   const parts = user.name.trim().split(/\s+/);
   const firstName = /^(dr|mr|mrs|ms|mdm|prof)\.?$/i.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
@@ -216,12 +220,8 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
         </section>
       )}
 
-      {timelines.map((t) => (
-        <ModuleTimeline key={t.id} title={t.title} href={`/lms/classes/${t.id}`} progress={t.progress} student />
-      ))}
-
       <section aria-labelledby="my-classes" className="grid gap-4">
-        <h2 id="my-classes" className="font-display text-xl font-semibold">My Classes</h2>
+        <h2 id="my-classes" className="font-display text-xl font-semibold">{course ? "My Classes" : "My Courses"}</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {(["current", "upcoming", "past"] as const).map((k) => (
             <Link
@@ -236,8 +236,21 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
           ))}
         </div>
 
+        {course && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <Link href={tabHref(view, layout, null)} className="portal-link inline-flex items-center gap-1.5 text-sm font-semibold">
+                <HiArrowLeft aria-hidden className="h-4 w-4" /> All my courses
+              </Link>
+              <h3 className="mt-1 font-display text-lg font-bold leading-snug">{course.courseTitle}</h3>
+            </div>
+          </div>
+        )}
+
         <ClassTable
-          rows={shown}
+          rows={courseUnits}
+          courses={course ? null : courseCards}
+          courseHref={(slug) => tabHref(view, layout, slug)}
           layout={layout}
           header={
             <div className="px-5 pt-2 border-b border-(--color-border) flex flex-wrap items-end justify-between gap-3">
@@ -249,10 +262,11 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
                 ))}
               </nav>
               <form action="/lms" className="flex flex-wrap items-center gap-2 pb-2">
+                {course && <input type="hidden" name="course" value={course.courseSlug} />}
                 {view !== "all" && <input type="hidden" name="view" value={view} />}
                 {layout === "list" && <input type="hidden" name="layout" value="list" />}
                 <label htmlFor="class-search" className="sr-only">Search classes</label>
-                <input id="class-search" name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search title or Course Run ID" className="portal-input w-64" />
+                <input id="class-search" name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search course, module or Course Run ID" className="portal-input w-64" />
                 <button type="submit" className="portal-btn-sm">Search</button>
                 <span className="inline-flex rounded-md border border-(--color-border) p-0.5" role="group" aria-label="Layout">
                   <Link href={tabHref(view, "grid")} aria-current={layout === "grid" ? "true" : undefined} aria-label="Card view" title="Card view" className={`p-1.5 rounded ${layout === "grid" ? "bg-(--color-bg-elevated) text-(--color-cyan)" : "text-(--color-muted)"}`}>
@@ -267,10 +281,10 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
           }
           empty={
             q
-              ? "No classes match your search."
+              ? `No ${course ? "classes" : "courses"} match your search.`
               : view === "all"
-                ? "No classes yet."
-                : `No ${VIEWS.find((v) => v.key === view)!.label.toLowerCase()}.`
+                ? course ? "No classes in this course yet." : "No courses yet."
+                : `No ${VIEWS.find((v) => v.key === view)!.label.toLowerCase()}${course ? " in this course" : ""}.`
           }
         />
       </section>
@@ -278,17 +292,112 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
   );
 }
 
+/** One certificate course on My Courses: the user's module classes of that course, under the filters. */
+type CourseCard = {
+  slug: string;
+  title: string;
+  moduleCount: number;
+  classes: number;
+  shownClasses: number;
+  runCodes: string[];
+  phase: Phase;
+  from: string | null;
+  to: string | null;
+  sessions: number;
+  held: number;
+  attended: number | null;
+};
+
+/**
+ * The courses of the filtered classes, newest first as the classes are. A
+ * course's figures cover all of the user's classes in it; `shownClasses` is
+ * how many of them pass the current tab and search.
+ */
+function groupByCourse(shown: Unit[], all: Unit[]): CourseCard[] {
+  const slugs = [...new Set(shown.map((u) => u.courseSlug))];
+  return slugs.map((slug) => {
+    const mine = all.filter((u) => u.courseSlug === slug);
+    const froms = mine.map((u) => u.from).filter((d): d is string => !!d).sort();
+    const tos = mine.map((u) => u.to).filter((d): d is string => !!d).sort();
+    return {
+      slug,
+      title: mine[0].courseTitle,
+      moduleCount: Math.max(...mine.map((u) => u.moduleCount)),
+      classes: mine.length,
+      shownClasses: shown.filter((u) => u.courseSlug === slug).length,
+      runCodes: [...new Set(mine.map((u) => u.runCode))],
+      phase: mine.some((u) => u.phase === "current") ? "current" : mine.some((u) => u.phase === "upcoming") ? "upcoming" : "past",
+      from: froms[0] ?? null,
+      to: tos[tos.length - 1] ?? null,
+      sessions: mine.reduce((t, u) => t + u.sessions, 0),
+      held: mine.reduce((t, u) => t + u.held, 0),
+      attended: mine.some((u) => u.attended !== null) ? mine.reduce((t, u) => t + (u.attended ?? 0), 0) : null,
+    };
+  });
+}
+
+const COURSE_STATUS: Record<Phase, string> = { current: "ongoing", upcoming: "scheduled", past: "completed" };
+
 function ClassTable({
   rows,
+  courses,
+  courseHref,
   layout,
   header,
   empty,
 }: {
   rows: Unit[];
+  courses: CourseCard[] | null;
+  courseHref: (slug: string) => string;
   layout: Layout;
   header: ReactNode;
   empty: string;
 }) {
+  if (courses) {
+    return (
+      <section className="portal-panel overflow-hidden lms-card-row">
+        {header}
+        {courses.length === 0 ? (
+          <p className="px-5 py-6 text-(--color-muted)">{empty}</p>
+        ) : layout === "grid" ? (
+          <ul className="p-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {courses.map((c) => (
+              <CourseCardItem key={c.slug} c={c} href={courseHref(c.slug)} />
+            ))}
+          </ul>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="portal-table">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Status</th>
+                  <th>Modules</th>
+                  <th>Dates</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {courses.map((c) => (
+                  <tr key={c.slug}>
+                    <td className="max-w-[28rem] truncate">
+                      <Link href={courseHref(c.slug)} className="font-semibold hover:text-(--color-cyan)">{c.title}</Link>
+                    </td>
+                    <td><ClassStatus status={COURSE_STATUS[c.phase]} /></td>
+                    <td>{moduleLabel(c)}</td>
+                    <td>{dateRange(c.from, c.to) || "To be confirmed"}</td>
+                    <td className="text-right">
+                      <Link href={courseHref(c.slug)} className="portal-btn-sm">View modules</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <section className="portal-panel overflow-hidden lms-card-row">
       {header}
@@ -344,10 +453,74 @@ function ClassTable({
   );
 }
 
+/** "2 of 5" modules: the user's module classes of the course against the course's modules. */
+function moduleLabel(c: CourseCard): string {
+  return c.moduleCount ? `${c.classes} of ${c.moduleCount}` : `${c.classes} ${c.classes === 1 ? "class" : "classes"}`;
+}
+
+/** One certificate course as a card with its course cover; it opens the course's module classes. */
+function CourseCardItem({ c, href }: { c: CourseCard; href: string }) {
+  const rows: [string, ReactNode][] = [
+    ["Modules", moduleLabel(c)],
+    ["Course Run ID", <span key="r" className="font-mono">{c.runCodes.length > 2 ? `${c.runCodes.slice(0, 2).join(", ")} +${c.runCodes.length - 2}` : c.runCodes.join(", ")}</span>],
+    ["Live sessions", c.sessions || "To be scheduled"],
+    ["Status", <ClassStatus key="s" status={COURSE_STATUS[c.phase]} />],
+    ["Start date", c.from ? formatDate(c.from) : "To be confirmed"],
+    ["End date", c.to ? formatDate(c.to) : "To be confirmed"],
+  ];
+  return (
+    <li className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) overflow-hidden flex flex-col hover:border-(--color-cyan) transition-colors">
+      <Link href={href} tabIndex={-1} aria-hidden className="block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/api/course-cover/${encodeURIComponent(c.slug)}?style=midnight&v=${COVER_VERSION}`} alt="" width={1200} height={630} loading="lazy" className="w-full h-auto block" />
+      </Link>
+      <div className="p-5 flex-1 grid content-start gap-3">
+        <Link href={href} className="font-display text-lg font-semibold leading-snug text-(--color-cyan) hover:underline">
+          {c.title}
+        </Link>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm items-center">
+          {rows.map(([k, v]) => (
+            <Fragment key={k}>
+              <dt className="text-(--color-muted)">{k}</dt>
+              <dd className="text-right font-semibold">{v}</dd>
+            </Fragment>
+          ))}
+        </dl>
+        <CardProgress sessions={c.sessions} held={c.held} attended={c.attended} label="Course progress" />
+      </div>
+      <div className="px-5 py-3 border-t border-(--color-border) flex items-center justify-between gap-2">
+        <Link href={href} className="portal-link font-semibold">
+          View modules{c.shownClasses !== c.classes ? ` (${c.shownClasses} shown)` : ""}
+        </Link>
+        <Link href={href} aria-label={`Open ${c.title}`} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-(--color-cyan) text-[#fff]">
+          <HiArrowRight aria-hidden className="h-5 w-5" />
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+/** The progress bar on a course or module card: sessions held against the timetable (and the student's attendance). */
+function CardProgress({ sessions, held, attended, label }: { sessions: number; held: number; attended: number | null; label: string }) {
+  if (!sessions) return null;
+  const pct = Math.round((Math.min(held, sessions) / sessions) * 100);
+  return (
+    <div className="grid gap-1.5 pt-3 border-t border-(--color-border)">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="text-(--color-muted)">{label}</span>
+        <span className="font-semibold tabular-nums">{held} of {sessions} sessions · {pct}%</span>
+      </div>
+      <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      {attended !== null && held > 0 && <div className="text-xs text-(--color-muted)">You attended {attended} of {held} {held === 1 ? "session" : "sessions"} held</div>}
+    </div>
+  );
+}
+
 /** The class page of a card: a module's card opens the class scoped to that module. */
-function unitHref(c: Unit, tab?: string): string {
-  const q = [tab && `tab=${tab}`, c.moduleNo != null && `module=${c.moduleNo}`].filter(Boolean).join("&");
-  return `/lms/classes/${c.id}${q ? `?${q}` : ""}`;
+function unitHref(c: Unit): string {
+  return `/lms/classes/${c.id}${c.moduleNo != null ? `?module=${c.moduleNo}` : ""}`;
 }
 
 /** A module's status from its own phase; a cancelled class stays cancelled. */
@@ -392,11 +565,12 @@ function ClassCard({ c }: { c: Unit }) {
             </Fragment>
           ))}
         </dl>
+        <CardProgress sessions={c.sessions} held={c.held} attended={c.attended} label={c.moduleNo != null ? "Module progress" : "Class progress"} />
       </div>
       <div className="px-5 py-3 border-t border-(--color-border) flex items-center justify-between gap-2">
         <span className="flex items-center gap-4">
           <Link href={href} className="portal-link font-semibold">Open class</Link>
-          <Link href={unitHref(c, "lessons")} className="portal-link font-semibold">Lessons</Link>
+          <Link href={`${href}#lessons-card`} className="portal-link font-semibold">Lessons</Link>
         </span>
         <div className="flex items-center gap-2">
           {c.meetingUrl && (c.moduleNo == null ? c.phase !== "past" : c.phase === "current") && (
