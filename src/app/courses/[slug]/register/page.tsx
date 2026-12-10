@@ -36,8 +36,14 @@ async function getCourse(slug: string) {
   return course ?? null;
 }
 
-/** The only intake open for registration (owner, 11 Dec 2026); no dropdown. */
-const INTAKE = "Batch 1-2027";
+/**
+ * The only class open for registration (owner, 11 Dec 2026); no dropdown.
+ * Its Course Run ID is <Course Code>-<MM>-<YYYY> of the start month, the same
+ * code as the class in the LMS (/admin/classes).
+ */
+const RUN_START = { month: "01", year: "2027" };
+const courseRunId = (courseCode: string | null) =>
+  courseCode ? `${courseCode}-${RUN_START.month}-${RUN_START.year}` : `${RUN_START.month}-${RUN_START.year}`;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -45,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!course) return { title: "Page not found" };
   const canonical = absoluteHtmlUrl(SITE_ORIGIN, `/courses/${course.slug}/register`);
   const title = `Register: ${course.title}`;
-  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Register for Batch 1-2027 and Admissions will confirm your place.`;
+  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Classes start in January 2027; register and Admissions will confirm your place.`;
   return {
     title,
     description,
@@ -90,7 +96,7 @@ export default async function ProgrammeRegistrationPage({
             <Link href={coursePage} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-(--color-cyan) hover:underline">
               <HiArrowLeft aria-hidden className="size-4" /> Programme details
             </Link>
-            <p className="mt-2 text-sm font-semibold text-(--color-cyan)">Student registration · {INTAKE}</p>
+            <p className="mt-2 text-sm font-semibold text-(--color-cyan)">Student registration · Course Run ID {courseRunId(course.courseCode)}</p>
             <h1 className="mt-1 max-w-3xl font-display text-[clamp(1.85rem,4vw,3.2rem)] leading-[1.05] font-extrabold text-balance">
               {course.title}
             </h1>
@@ -141,7 +147,7 @@ export default async function ProgrammeRegistrationPage({
         <section className="py-8 sm:py-10">
           <Container width="default" className="grid gap-6">
             <div className="mx-auto w-full max-w-3xl">
-              <ProgrammeRegistrationForm programme={course.title} intake={INTAKE} refCode={refCode} />
+              <ProgrammeRegistrationForm programme={course.title} courseRunId={courseRunId(course.courseCode)} refCode={refCode} />
             </div>
             <div className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) p-5 sm:p-6">
               <h2 className="mb-4 font-display text-xl font-bold">How enrolment works</h2>

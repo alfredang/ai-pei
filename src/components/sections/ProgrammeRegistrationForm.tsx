@@ -35,12 +35,12 @@ function ageToday(dob: string): number {
  */
 export function ProgrammeRegistrationForm({
   programme,
-  intake,
+  courseRunId,
   refCode,
 }: {
   programme: string;
-  /** The one intake open for registration; students cannot pick another. */
-  intake: string;
+  /** The one class open for registration; students cannot pick another. */
+  courseRunId: string;
   refCode: string | null;
 }) {
   const [sending, setSending] = useState(false);
@@ -79,7 +79,7 @@ export function ProgrammeRegistrationForm({
           phone: value("phone"),
           nationality: value("nationality"),
           program: programme,
-          preferredStart: intake,
+          preferredStart: courseRunId,
           mode: "Online",
           message: value("message") || null,
           idType: value("idType"),
@@ -122,7 +122,7 @@ export function ProgrammeRegistrationForm({
         <h2 className="font-display text-2xl font-bold">Registration received</h2>
         <p className="mt-2 text-sm leading-relaxed text-(--color-muted)">
           Thank you. Admissions will email <strong className="break-all text-(--color-text)">{submittedEmail}</strong> within
-          3–5 business days to confirm your place in {intake}, then send your student contract and fee schedule.
+          3–5 business days to confirm your place in Course Run ID {courseRunId}, then send your student contract and fee schedule.
         </p>
       </div>
     );
@@ -141,8 +141,8 @@ export function ProgrammeRegistrationForm({
           <dd className="font-semibold">{programme}</dd>
         </div>
         <div className="rounded-lg border border-(--color-border) bg-(--color-bg) px-3.5 py-2.5">
-          <dt className="text-xs font-semibold text-(--color-muted)">Intake</dt>
-          <dd className="font-semibold whitespace-nowrap">{intake}</dd>
+          <dt className="text-xs font-semibold text-(--color-muted)">Course Run ID</dt>
+          <dd className="font-mono font-semibold whitespace-nowrap">{courseRunId}</dd>
         </div>
       </dl>
 
@@ -218,7 +218,7 @@ export function ProgrammeRegistrationForm({
         <p className="font-semibold">Please note</p>
         <ul className="mt-1.5 list-disc space-y-1 ps-5 text-(--color-muted)">
           <li>Classes are live online, led by an instructor. You can join from anywhere.</li>
-          <li>Admissions confirms your place in {intake} by email. Your student contract then sets out the class dates and the official fee schedule.</li>
+          <li>Admissions confirms your place in Course Run ID {courseRunId} by email. Your student contract then sets out the class dates and the official fee schedule.</li>
           <li>This is a part-time programme. It does not lead to a Student&apos;s Pass or any other pass to live in Singapore.</li>
         </ul>
         <label className="mt-3 flex cursor-pointer items-start gap-3">
