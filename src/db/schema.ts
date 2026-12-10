@@ -737,6 +737,15 @@ export const affiliateReferrals = pgTable(
     preferredStart: varchar("preferred_start", { length: 50 }).notNull(),
     mode: varchar("mode", { length: 20 }), // "Online" | "Physical"; null on rows before the field existed
     message: text("message"),
+    // For the admissions check and the PEI-Student Contract (programme
+    // registration form); null on /apply.html rows. The ID number is shown to
+    // Admin and Principal only (canSeeIdentity).
+    idType: varchar("id_type", { length: 16 }), // passport | nric | fin
+    idNumber: varchar("id_number", { length: 32 }),
+    dateOfBirth: varchar("date_of_birth", { length: 10 }), // YYYY-MM-DD
+    highestQualification: varchar("highest_qualification", { length: 100 }),
+    qualificationDetails: varchar("qualification_details", { length: 500 }),
+    workExperienceYears: integer("work_experience_years"),
     // new | contacted | batch_confirmed | contract_sent | enrolled | withdrawn
     status: varchar("status", { length: 32 }).notNull().default("new"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

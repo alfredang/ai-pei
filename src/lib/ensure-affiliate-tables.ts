@@ -61,6 +61,16 @@ async function create(): Promise<void> {
   `);
   // Added after the first deploy — upgrade tables created before it.
   await db.execute(sql`ALTER TABLE affiliate_referrals ADD COLUMN IF NOT EXISTS mode varchar(20);`);
+  // Contract details from the programme registration form (11 Dec 2026).
+  await db.execute(sql`
+    ALTER TABLE affiliate_referrals
+      ADD COLUMN IF NOT EXISTS id_type varchar(16),
+      ADD COLUMN IF NOT EXISTS id_number varchar(32),
+      ADD COLUMN IF NOT EXISTS date_of_birth varchar(10),
+      ADD COLUMN IF NOT EXISTS highest_qualification varchar(100),
+      ADD COLUMN IF NOT EXISTS qualification_details varchar(500),
+      ADD COLUMN IF NOT EXISTS work_experience_years integer;
+  `);
   await db.execute(
     sql`CREATE INDEX IF NOT EXISTS affiliate_referrals_affiliate_idx ON affiliate_referrals (affiliate_id);`,
   );

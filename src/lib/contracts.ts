@@ -15,6 +15,7 @@ import { GST_RATE, courseFee } from "@/lib/course-fee";
 import { proposalFor } from "@/lib/course-proposals";
 import { formatDate } from "@/lib/lms";
 import { certificateSignatory } from "@/lib/certificates";
+import { AI_GOVERNANCE_OFFER, AI_GOVERNANCE_SLUG } from "@/lib/ai-governance-intake";
 
 export const CONTRACT_STATUSES = ["draft", "sent", "signed", "void"] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
@@ -144,6 +145,24 @@ export function dmy(iso: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
+function addMonths(iso: string, months: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The AI Security and Governance full-certificate promotion (S$1,000 + GST,
+ * two equal instalments: before the first class and two months after it).
+ * It applies to a whole-course class (no module) starting within the offer
+ * period, or with no start date yet while the offer has not ended.
+ */
+function promotionApplies(slug: string, moduleId: number | null, startIso: string | null, todayIso: string): boolean {
+  if (slug !== AI_GOVERNANCE_SLUG || moduleId) return false;
+  if (startIso) return startIso >= AI_GOVERNANCE_OFFER.startsOn && startIso <= AI_GOVERNANCE_OFFER.endsOn;
+  return todayIso <= AI_GOVERNANCE_OFFER.endsOn;
+}
+
 function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
@@ -203,6 +222,7 @@ export async function contractDefaults(classId: number, userId: number): Promise
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
 
   const fee = courseFee(Math.max(1, mods.length));
+  const promo = promotionApplies(course.slug, cls.moduleId, cls.startDate, today) ? AI_GOVERNANCE_OFFER : null;
   const months = monthsOf(proposal?.durationMonths ?? "");
   const end = cls.endDate ?? sessions.at(-1)?.sessionDate ?? null;
   const assessments = sessions.filter((s) => /assess|exam/i.test(s.title ?? ""));
@@ -238,12 +258,30 @@ export async function contractDefaults(classId: number, userId: number): Promise
       : mods.map((m, i) => `Module ${i + 1}: assessment in the last session of the module`).join("\n"),
     resultsDate: end ? dmy(addDays(end, 7)) : "",
     conferDate: end ? dmy(addDays(end, 7)) : "",
-    feeLines: [
-      { item: `Course fee (${mods.length || 1} module${mods.length === 1 ? "" : "s"})`, amount: money(fee.excl) },
-      { item: `GST (${Math.round(GST_RATE * 100)}%)`, amount: money(fee.incl - fee.excl) },
-    ],
-    totalFee: money(fee.incl),
-    instalments: planInstalments(fee.incl, months, 2, cls.startDate, today),
+    ...(promo
+      ? {
+          feeLines: [
+            { item: `Course fee (${mods.length || 1} modules, ${AI_GOVERNANCE_OFFER.dates} promotion)`, amount: money(promo.beforeGst) },
+            { item: `GST (${Math.round(GST_RATE * 100)}%)`, amount: money(promo.includingGst - promo.beforeGst) },
+          ],
+          totalFee: money(promo.includingGst),
+          instalments: [
+            { label: "1st instalment", amount: money(promo.instalment), due: `${formatDate(today)} (before the first class)` },
+            {
+              label: "2nd instalment",
+              amount: money(promo.includingGst - promo.instalment),
+              due: cls.startDate ? formatDate(addMonths(cls.startDate, 2)) : "Two months after the first class",
+            },
+          ],
+        }
+      : {
+          feeLines: [
+            { item: `Course fee (${mods.length || 1} module${mods.length === 1 ? "" : "s"})`, amount: money(fee.excl) },
+            { item: `GST (${Math.round(GST_RATE * 100)}%)`, amount: money(fee.incl - fee.excl) },
+          ],
+          totalFee: money(fee.incl),
+          instalments: planInstalments(fee.incl, months, 2, cls.startDate, today),
+        }),
     instalmentCap: "none",
     miscFees: [],
     refund: DEFAULT_REFUND,

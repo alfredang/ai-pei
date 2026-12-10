@@ -184,6 +184,12 @@ export async function sendApplicationEmail(app: {
   mode: string;
   message?: string | null;
   affiliate: string; // e.g. "Jane Tan (jane-tan-x7k2)" or "Direct (no affiliate)"
+  idType?: string | null;
+  idNumber?: string | null;
+  dateOfBirth?: string | null;
+  highestQualification?: string | null;
+  qualificationDetails?: string | null;
+  workExperienceYears?: number | null;
 }) {
   const rows: [string, string][] = [
     ["Affiliate", app.affiliate],
@@ -196,6 +202,16 @@ export async function sendApplicationEmail(app: {
     ["Study mode", app.mode === "Physical" ? "Physical (classroom in Singapore)" : "Online (live virtual classes)"],
     ["Message", app.message || "—"],
   ];
+  // Contract details (programme registration form). The ID number is masked:
+  // the full number is shown to Admin and Principal on the applications page.
+  if (app.idNumber) {
+    const label = { passport: "Passport", nric: "NRIC", fin: "FIN" }[app.idType ?? ""] ?? "ID";
+    rows.push(["ID document", `${label} ending ${app.idNumber.slice(-4)} (full number in Admin → Applications)`]);
+  }
+  if (app.dateOfBirth) rows.push(["Date of birth", app.dateOfBirth]);
+  if (app.highestQualification) rows.push(["Highest qualification", app.highestQualification]);
+  if (app.qualificationDetails) rows.push(["Qualification details", app.qualificationDetails]);
+  if (app.workExperienceYears != null) rows.push(["Working experience", `${app.workExperienceYears} years`]);
   const html = `<p>New international student application (exploratory phase).</p>
 <table cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px">
 ${rows

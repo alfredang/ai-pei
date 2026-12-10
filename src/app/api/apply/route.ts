@@ -25,8 +25,31 @@ const schema = z.object({
   message: z.string().max(5000).optional().nullable(),
   acknowledged: z.literal(true),
   ref: z.string().trim().max(64).optional().nullable(),
+  // Contract details, sent by the programme registration form only.
+  idType: z.enum(["passport", "nric", "fin"]).optional().nullable(),
+  idNumber: z.string().trim().min(5).max(32).regex(/^[A-Za-z0-9-]+$/).optional().nullable(),
+  dateOfBirth: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((v) => {
+      const age = ageOn(v, new Date());
+      return age >= 15 && age <= 100;
+    })
+    .optional()
+    .nullable(),
+  highestQualification: z.string().trim().min(1).max(100).optional().nullable(),
+  qualificationDetails: z.string().trim().min(1).max(500).optional().nullable(),
+  workExperienceYears: z.number().int().min(0).max(60).optional().nullable(),
   turnstileToken: z.string().max(2048).optional().nullable(),
 });
+
+/** Age in whole years on a date, from "YYYY-MM-DD". */
+function ageOn(dob: string, on: Date): number {
+  const [y, m, d] = dob.split("-").map(Number);
+  let age = on.getUTCFullYear() - y;
+  if (on.getUTCMonth() + 1 < m || (on.getUTCMonth() + 1 === m && on.getUTCDate() < d)) age -= 1;
+  return age;
+}
 
 export async function POST(req: Request) {
   const ip = clientIp(req);
@@ -83,6 +106,12 @@ export async function POST(req: Request) {
     preferredStart: data.preferredStart,
     mode: data.mode,
     message: data.message || null,
+    idType: data.idNumber ? (data.idType ?? "passport") : null,
+    idNumber: data.idNumber?.toUpperCase() ?? null,
+    dateOfBirth: data.dateOfBirth ?? null,
+    highestQualification: data.highestQualification ?? null,
+    qualificationDetails: data.qualificationDetails ?? null,
+    workExperienceYears: data.workExperienceYears ?? null,
   });
 
   try {

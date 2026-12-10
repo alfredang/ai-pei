@@ -76,6 +76,15 @@ export async function ensureStaffTables(): Promise<void> {
       status varchar(32) NOT NULL DEFAULT 'new',
       created_at timestamp NOT NULL DEFAULT now()
     )`);
+  await db.execute(sql`ALTER TABLE affiliate_referrals ADD COLUMN IF NOT EXISTS mode varchar(20)`);
+  await db.execute(sql`
+    ALTER TABLE affiliate_referrals
+      ADD COLUMN IF NOT EXISTS id_type varchar(16),
+      ADD COLUMN IF NOT EXISTS id_number varchar(32),
+      ADD COLUMN IF NOT EXISTS date_of_birth varchar(10),
+      ADD COLUMN IF NOT EXISTS highest_qualification varchar(100),
+      ADD COLUMN IF NOT EXISTS qualification_details varchar(500),
+      ADD COLUMN IF NOT EXISTS work_experience_years integer`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS affiliate_referrals_affiliate_idx ON affiliate_referrals (affiliate_id)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS affiliate_referrals_created_idx ON affiliate_referrals (created_at)`);
 

@@ -13,6 +13,7 @@ import { syncClassCalendar } from "@/lib/google-calendar";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { ContractStatusText } from "./ContractStatusText";
 import { ProcessSteps } from "@/components/portal/ProcessSteps";
+import { ensureAffiliateTables } from "@/lib/ensure-affiliate-tables";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Enrolments" };
@@ -26,9 +27,16 @@ const ERRORS: Record<string, string> = {
 const ID_LABELS: Record<string, string> = { nric: "NRIC", fin: "FIN", passport: "Passport" };
 
 /** Enrol a student in a class and manage their PEI-Student Contracts. */
-export default async function EnrolmentsPage({ searchParams }: { searchParams: Promise<{ err?: string; class?: string }> }) {
+export default async function EnrolmentsPage({ searchParams }: { searchParams: Promise<{ err?: string; class?: string; application?: string }> }) {
   await requireStaff(["admin", "principal"]);
   const sp = await searchParams;
+  // "Enrol and draft contract" on a website application pre-fills the form.
+  const applicationId = Number(sp.application);
+  const application = Number.isInteger(applicationId) && applicationId > 0
+    ? await ensureAffiliateTables().then(() =>
+        db.select().from(affiliateReferrals).where(eq(affiliateReferrals.id, applicationId)).limit(1).then((r) => r[0] ?? null),
+      )
+    : null;
   const [open, contracts] = await Promise.all([
     db
       .select({ id: classes.id, runCode: classes.runCode, title: classes.title, startDate: classes.startDate, endDate: classes.endDate, courseTitle: courses.title })
@@ -119,6 +127,18 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
       <div className="grid gap-5 2xl:grid-cols-[26rem_1fr] items-start">
         <form action={enrol} className="glass p-5 grid gap-3">
           <h2 className="font-display text-lg font-semibold">Enrol a student</h2>
+          {application && (
+            <div className="rounded-lg border border-(--color-border) p-3 text-sm">
+              <p className="font-semibold">From application #{application.id}: {application.name}</p>
+              <p className="text-(--color-muted)">{application.program} · {application.preferredStart}</p>
+              <p className="mt-1 text-(--color-muted)">
+                Check the entry requirements first: born {application.dateOfBirth ?? "not given"}
+                {application.highestQualification ? ` · ${application.highestQualification}` : ""}
+                {application.qualificationDetails ? ` (${application.qualificationDetails})` : ""}
+                {application.workExperienceYears != null ? ` · ${application.workExperienceYears} years' working experience` : ""}.
+              </p>
+            </div>
+          )}
           <div>
             <label htmlFor="e-class" className="admin-label">Class</label>
             <select id="e-class" name="classId" required defaultValue={sp.class ?? ""} className="admin-input">
@@ -131,31 +151,31 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
           </div>
           <div>
             <label htmlFor="e-name" className="admin-label">Full name (as in NRIC, FIN or passport)</label>
-            <input id="e-name" name="name" required minLength={2} className="admin-input" autoComplete="off" />
+            <input id="e-name" name="name" required minLength={2} defaultValue={application?.name ?? ""} className="admin-input" autoComplete="off" />
           </div>
           <div>
             <label htmlFor="e-email" className="admin-label">Email</label>
-            <input id="e-email" name="email" type="email" required className="admin-input" autoComplete="off" />
+            <input id="e-email" name="email" type="email" required defaultValue={application?.email ?? ""} className="admin-input" autoComplete="off" />
           </div>
           <div>
             <label htmlFor="e-phone" className="admin-label">Mobile number</label>
-            <input id="e-phone" name="phone" type="tel" className="admin-input" autoComplete="off" />
+            <input id="e-phone" name="phone" type="tel" defaultValue={application?.phone ?? ""} className="admin-input" autoComplete="off" />
           </div>
           <div className="grid grid-cols-[8rem_1fr] gap-3">
             <div>
               <label htmlFor="e-idtype" className="admin-label">ID type</label>
-              <select id="e-idtype" name="idType" defaultValue="passport" className="admin-input">
+              <select id="e-idtype" name="idType" defaultValue={application?.idType ?? "passport"} className="admin-input">
                 {ID_TYPES.map((t) => <option key={t} value={t}>{ID_LABELS[t]}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="e-idno" className="admin-label">ID number</label>
-              <input id="e-idno" name="idNumber" className="admin-input" autoComplete="off" />
+              <input id="e-idno" name="idNumber" defaultValue={application?.idNumber ?? ""} className="admin-input" autoComplete="off" />
             </div>
           </div>
           <div>
             <label htmlFor="e-nat" className="admin-label">Nationality</label>
-            <input id="e-nat" name="nationality" className="admin-input" autoComplete="off" />
+            <input id="e-nat" name="nationality" defaultValue={application?.nationality ?? ""} className="admin-input" autoComplete="off" />
           </div>
           <button className="admin-btn">Enrol and draft contract</button>
           <p className="text-xs text-(--color-muted)">An existing account with the same email is reused. The student signs in at /studentlogin with an email code.</p>
