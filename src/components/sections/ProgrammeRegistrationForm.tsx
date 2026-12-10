@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type SelectHTMLAttributes } from "react";
 import Link from "next/link";
-import { HiArrowRight, HiCheckCircle } from "react-icons/hi2";
+import { HiArrowRight, HiCheckCircle, HiChevronDown } from "react-icons/hi2";
 import { TurnstileWidget } from "@/components/forms/TurnstileWidget";
+import { COUNTRIES } from "@/lib/countries";
 
 const fieldClass = "min-h-12 w-full rounded-lg border border-(--color-border) bg-(--color-bg) px-3.5 py-2.5 text-base text-(--color-text) placeholder:text-(--color-muted) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-cyan)";
 const labelClass = "mb-1.5 block text-sm font-semibold";
@@ -161,7 +162,11 @@ export function ProgrammeRegistrationForm({
         </div>
         <div>
           <label className={labelClass} htmlFor="reg-nationality">Nationality</label>
-          <input id="reg-nationality" name="nationality" autoComplete="country-name" maxLength={100} required className={fieldClass} />
+          <Select id="reg-nationality" name="nationality" autoComplete="country-name" required defaultValue="Singapore">
+            {COUNTRIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </Select>
         </div>
       </div>
 
@@ -170,11 +175,11 @@ export function ProgrammeRegistrationForm({
         <div className="grid grid-cols-[7.5rem_1fr] gap-3 sm:col-span-2">
           <div>
             <label className={labelClass} htmlFor="reg-idtype">ID type</label>
-            <select id="reg-idtype" name="idType" required defaultValue="nric" className={fieldClass}>
+            <Select id="reg-idtype" name="idType" required defaultValue="nric">
               <option value="nric">NRIC</option>
               <option value="fin">FIN</option>
               <option value="passport">Passport</option>
-            </select>
+            </Select>
           </div>
           <div>
             <label className={labelClass} htmlFor="reg-idno">ID number</label>
@@ -192,12 +197,12 @@ export function ProgrammeRegistrationForm({
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="reg-qual">Highest qualification</label>
-          <select id="reg-qual" name="highestQualification" required defaultValue="" className={fieldClass}>
-            <option value="" disabled>Select your highest qualification</option>
+          <Select id="reg-qual" name="highestQualification" required defaultValue="">
+            <option value="" disabled>Select one</option>
             {QUALIFICATIONS.map((q) => (
               <option key={q} value={q}>{q}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="reg-qualdetails">Qualification name, institution and year</label>
@@ -238,5 +243,23 @@ export function ProgrammeRegistrationForm({
       </p>
       <TurnstileWidget key={verificationAttempt} onToken={setTurnstileToken} />
     </form>
+  );
+}
+
+/**
+ * A select styled like the text fields: no native arrow, a chevron in the
+ * brand colour, and muted text while the placeholder option is chosen.
+ */
+function Select({ className = "", children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <select
+        {...props}
+        className={`${fieldClass} cursor-pointer appearance-none pe-11 invalid:text-(--color-muted) [&_option]:text-(--color-text) hover:border-(--color-cyan)/60 ${className}`}
+      >
+        {children}
+      </select>
+      <HiChevronDown aria-hidden className="pointer-events-none absolute end-3.5 top-1/2 size-5 -translate-y-1/2 text-(--color-cyan)" />
+    </div>
   );
 }
