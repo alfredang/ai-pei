@@ -36,15 +36,8 @@ async function getCourse(slug: string) {
   return course ?? null;
 }
 
-/** Monthly intakes for the next 12 months, starting next month (SGT). */
-function upcomingIntakes(count = 12) {
-  const sgt = new Date(Date.now() + 8 * 3600 * 1000);
-  const year = sgt.getUTCFullYear();
-  const month = sgt.getUTCMonth();
-  return Array.from({ length: count }, (_, i) =>
-    new Date(Date.UTC(year, month + 1 + i, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
-  );
-}
+/** The only intake open for registration (owner, 11 Dec 2026); no dropdown. */
+const INTAKE = "Batch 1 (Jan–Apr 2027)";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -52,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!course) return { title: "Page not found" };
   const canonical = absoluteHtmlUrl(SITE_ORIGIN, `/courses/${course.slug}/register`);
   const title = `Register: ${course.title}`;
-  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Choose your intake and Admissions will confirm your place.`;
+  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Register for Batch 1 (January to April 2027) and Admissions will confirm your place.`;
   return {
     title,
     description,
@@ -97,7 +90,7 @@ export default async function ProgrammeRegistrationPage({
             <Link href={coursePage} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-(--color-cyan) hover:underline">
               <HiArrowLeft aria-hidden className="size-4" /> Programme details
             </Link>
-            <p className="mt-2 text-sm font-semibold text-(--color-cyan)">Student registration</p>
+            <p className="mt-2 text-sm font-semibold text-(--color-cyan)">Student registration · {INTAKE}</p>
             <h1 className="mt-1 max-w-3xl font-display text-[clamp(1.85rem,4vw,3.2rem)] leading-[1.05] font-extrabold text-balance">
               {course.title}
             </h1>
@@ -148,14 +141,14 @@ export default async function ProgrammeRegistrationPage({
         <section className="py-8 sm:py-10">
           <Container width="default" className="grid gap-6">
             <div className="mx-auto w-full max-w-3xl">
-              <ProgrammeRegistrationForm programme={course.title} intakes={upcomingIntakes()} refCode={refCode} />
+              <ProgrammeRegistrationForm programme={course.title} intake={INTAKE} refCode={refCode} />
             </div>
             <div className="rounded-xl border border-(--color-border) bg-(--color-bg-elevated) p-5 sm:p-6">
               <h2 className="mb-4 font-display text-xl font-bold">How enrolment works</h2>
               <ProcessSteps
                 label="Enrolment steps"
                 steps={[
-                  { title: "Register", text: "Fill in the form with your details and preferred intake." },
+                  { title: "Register", text: "Fill in the form with your details." },
                   { title: "Admissions check", text: "We check the entry requirements and confirm your class and start date by email." },
                   { title: "Read and sign", text: "You receive the Advisory Note (Form 12) and the PEI-Student Contract, and sign them online." },
                   { title: "Pay your course fees", text: "We invoice you. Fees are paid in the instalments set out in your contract." },

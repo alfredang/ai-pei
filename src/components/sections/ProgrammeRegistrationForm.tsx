@@ -15,11 +15,12 @@ const labelClass = "mb-1.5 block text-sm font-semibold";
  */
 export function ProgrammeRegistrationForm({
   programme,
-  intakes,
+  intake,
   refCode,
 }: {
   programme: string;
-  intakes: string[];
+  /** The one intake open for registration; students cannot pick another. */
+  intake: string;
   refCode: string | null;
 }) {
   const [sending, setSending] = useState(false);
@@ -53,7 +54,7 @@ export function ProgrammeRegistrationForm({
           phone: value("phone"),
           nationality: value("nationality"),
           program: programme,
-          preferredStart: value("preferredStart"),
+          preferredStart: intake,
           mode: "Online",
           message: value("message") || null,
           acknowledged: data.get("acknowledged") === "on",
@@ -90,7 +91,7 @@ export function ProgrammeRegistrationForm({
         <h2 className="font-display text-2xl font-bold">Registration received</h2>
         <p className="mt-2 text-sm leading-relaxed text-(--color-muted)">
           Thank you. Admissions will email <strong className="break-all text-(--color-text)">{submittedEmail}</strong> within
-          3–5 business days to confirm your intake, then send your student contract and fee schedule.
+          3–5 business days to confirm your place in {intake}, then send your student contract and fee schedule.
         </p>
       </div>
     );
@@ -103,10 +104,16 @@ export function ProgrammeRegistrationForm({
         <p className="mt-1 text-sm text-(--color-muted)">No payment is needed now. We invoice you after you sign your contract.</p>
       </div>
 
-      <div className="rounded-lg border border-(--color-border) bg-(--color-bg) px-3.5 py-2.5">
-        <p className="text-xs font-semibold text-(--color-muted)">Programme</p>
-        <p className="font-semibold">{programme}</p>
-      </div>
+      <dl className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div className="rounded-lg border border-(--color-border) bg-(--color-bg) px-3.5 py-2.5">
+          <dt className="text-xs font-semibold text-(--color-muted)">Programme</dt>
+          <dd className="font-semibold">{programme}</dd>
+        </div>
+        <div className="rounded-lg border border-(--color-border) bg-(--color-bg) px-3.5 py-2.5">
+          <dt className="text-xs font-semibold text-(--color-muted)">Intake</dt>
+          <dd className="font-semibold whitespace-nowrap">{intake}</dd>
+        </div>
+      </dl>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -128,16 +135,6 @@ export function ProgrammeRegistrationForm({
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="reg-intake">Preferred intake</label>
-        <select id="reg-intake" name="preferredStart" required defaultValue="" className={fieldClass}>
-          <option value="" disabled>Select an intake</option>
-          {intakes.map((m) => (
-            <option key={m} value={m}>{m}</option>
-          ))}
-        </select>
-      </div>
-
-      <div>
         <label className={labelClass} htmlFor="reg-message">Message (optional)</label>
         <textarea id="reg-message" name="message" rows={3} maxLength={5000} placeholder="Your current role, education background or questions about the programme" className={fieldClass} />
       </div>
@@ -146,7 +143,7 @@ export function ProgrammeRegistrationForm({
         <p className="font-semibold">Please note</p>
         <ul className="mt-1.5 list-disc space-y-1 ps-5 text-(--color-muted)">
           <li>Classes are live online, led by an instructor. You can join from anywhere.</li>
-          <li>Your intake is confirmed by email once the class is confirmed. Your student contract then sets out the official fee schedule.</li>
+          <li>Admissions confirms your place in {intake} by email. Your student contract then sets out the class dates and the official fee schedule.</li>
           <li>This is a part-time programme. It does not lead to a Student&apos;s Pass or any other pass to live in Singapore.</li>
         </ul>
         <label className="mt-3 flex cursor-pointer items-start gap-3">
