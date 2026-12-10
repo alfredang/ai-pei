@@ -170,10 +170,10 @@ export function ProgrammeRegistrationForm({
         <div className="grid grid-cols-[7.5rem_1fr] gap-3 sm:col-span-2">
           <div>
             <label className={labelClass} htmlFor="reg-idtype">ID type</label>
-            <select id="reg-idtype" name="idType" required defaultValue="passport" className={fieldClass}>
-              <option value="passport">Passport</option>
+            <select id="reg-idtype" name="idType" required defaultValue="nric" className={fieldClass}>
               <option value="nric">NRIC</option>
               <option value="fin">FIN</option>
+              <option value="passport">Passport</option>
             </select>
           </div>
           <div>
