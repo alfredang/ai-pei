@@ -156,7 +156,7 @@ export function HomeHero() {
             </h1>
 
             <p className="mt-6 text-lg md:text-xl text-white/80 leading-relaxed reveal reveal-d1">
-              Advanced Certificate programmes for international learners across four fields shaping
+              Advanced Certificate programmes for international students across four fields shaping
               the next decade — your gateway to Asia&apos;s fastest-growing tech market.
             </p>
 

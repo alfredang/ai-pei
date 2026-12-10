@@ -256,7 +256,7 @@ export function AIGovernanceCurriculum({
         <div>
           <h2 id="governance-modules" className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-extrabold">AI security and governance course timeline</h2>
           <p className="mt-2 text-sm leading-relaxed text-(--color-muted) sm:text-base">
-            Three modules over approximately 3.5 months. Each module has 12 teaching sessions and one assessment, for 39 hours per module.
+            Three modules over approximately 3.5 months. Each module has 12 teaching sessions and one exam, for 39 hours per module.
           </p>
           <p className="mt-1 text-sm text-(--color-muted)">
             An instructor teaches every class live online, {AI_GOVERNANCE_CLASSES.schedule} {AI_GOVERNANCE_CLASSES.timeZone}.

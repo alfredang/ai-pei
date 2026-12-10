@@ -82,7 +82,7 @@ export const DEFAULT_BOARD_MEMBERS: BoardMember[] = [
     role: BOTH,
     credentials: "PhD (Universiti Putra Malaysia), MSc ICT (Aalborg University)",
     summary:
-      "A cyber security trainer and practitioner with over 15 years in IT. His doctoral research is in security in computing and blockchain technology. He is a Certified Ethical Hacker (CEH) and Computer Hacking Forensic Investigator (CHFI), and has headed university IT services.",
+      "A cyber security teacher and practitioner with over 15 years in IT. His doctoral research is in security in computing and blockchain technology. He is a Certified Ethical Hacker (CEH) and Computer Hacking Forensic Investigator (CHFI), and has headed university IT services.",
     photoUrl: "https://www.tertiaryinfotech.edu.sg/images/trainers/muhammed-siraj.webp",
     linkedinUrl: "https://www.linkedin.com/in/muhammed-siraj-phd-a941732b/",
     boards: BOTH_BOARDS,

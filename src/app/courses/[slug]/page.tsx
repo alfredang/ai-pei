@@ -34,8 +34,8 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.tertiaryinfotech.e
 const VENUE =
   "Classes are delivered primarily live online in a virtual classroom, so you can join from anywhere. Any in-person sessions are held at 12 Woodlands Square #07-85/86/87 Woods Square Tower 1, Singapore 737715 — 5 mins walk from Woodlands (NS9) MRT station. The venue is disabled-friendly.";
 const CERTIFICATION_STATEMENTS = [
-  "Certificate of Completion from Tertiary Infotech — upon meeting at least 75% attendance and passing the assessment(s).",
-  "OpenCerts (Statement of Achievement) from SkillsFuture Singapore — after passing the assessment(s) and achieving at least 75% attendance.",
+  "Certificate of Completion from Tertiary Infotech — upon meeting at least 75% attendance and passing the exam(s).",
+  "OpenCerts (Statement of Achievement) from SkillsFuture Singapore — after passing the exam(s) and achieving at least 75% attendance.",
 ];
 const POST_COURSE_SUPPORT =
   "We provide free consultation related to the subject matter after the course. Email your queries to enquiry@tertiaryinfotech.com and we will forward them to the subject matter experts.";
@@ -137,7 +137,7 @@ const CYBER_SECURITY_RECOMMENDED_COURSES = [
 
 const REVIEW_QUESTIONS = [
   "Do you find the course meet your expectation?",
-  "Do you find the trainer knowledgeable in this subject?",
+  "Do you find the teacher knowledgeable in this subject?",
   "How do you find the training environment?",
 ];
 
@@ -261,6 +261,26 @@ const DR_ANG = {
 function soloTrainer(programme: string, modules: string[]) {
   return [{ ...DR_ANG, programme, modules }];
 }
+
+// Co-trainer for AI Security and Governance Management; cyber security record
+// from his LinkedIn profile (Dec 2026) and the Academic Board entry in boards.ts.
+const DR_SIRAJ = {
+  name: "Dr Muhammed Siraj",
+  qualification: "PhD in Computer Science",
+  conferredBy: "Universiti Putra Malaysia",
+  appointment: "Part-Time",
+  portraitUrl: "/images/trainers/muhammed-siraj.webp",
+  profileUrl: htmlPath("/academic-and-examination-board") + "#members",
+  linkedinUrl: "https://www.linkedin.com/in/muhammed-siraj-phd-a941732b/",
+  summary: "Dr Siraj is a cyber security practitioner and educator with about 20 years in IT. His doctoral research is in security in computing and blockchain. He is Senior Lecturer and Director of Graduate and Continuous Education at Academic City University, Ghana, has taught with the Tertiary Infotech group since 2018, and serves on the Academy’s Academic and Examination Boards.",
+  highlights: [
+    "Certified Ethical Hacker (CEH) and Computer Hacking Forensic Investigator (CHFI)",
+    "Independent Assessor for Ghana’s Cyber Security Authority, supporting its cybersecurity audits and regulatory work",
+    "Facilitator Body member of the national Cybersecurity Industry Forum under Ghana’s Cybersecurity Act, 2020",
+    "Has trained police, army, customs and banking staff in cyber security, fraud investigation and cyber forensics",
+    "Led university ICT policy, infrastructure, security and data protection compliance as acting ICT Director and Data Protection Supervisor",
+  ],
+};
 
 // Employment opportunities (from each PEI course write-up).
 const CYBERSECURITY_OPERATIONS_JOB_ROLES = [
@@ -535,14 +555,30 @@ const COURSE_EXTRAS: Record<string, CourseExtras> = {
   "advanced-certificate-in-ai-security-and-governance-management": {
     jobRoles: AI_SECURITY_GOVERNANCE_PATHWAYS.flatMap((pathway) => pathway.roles),
     careerPathways: AI_SECURITY_GOVERNANCE_PATHWAYS,
-    trainers: soloTrainer(
-      "Advanced Certificate in AI Security and Governance Management (E-Learning)",
-      [
-        "AI Governance, Policy & Program Leadership",
-        "Managing AI Risks, Threats & Supply Chains",
-        "AI Security Architecture, Controls & Monitoring",
-      ],
-    ),
+    trainers: [
+      {
+        // On this course Dr Ang's card shows only his AI architecture and solutions
+        // work (owner's request, 10 Dec 2026); other courses keep DR_ANG's summary.
+        ...DR_ANG,
+        summary: "Dr Ang is an AI architect who designs and builds AI solutions, taking AI systems from architecture and design through to deployment.",
+        highlights: ["Claude Certified Architect", "Claude Certified Developer"],
+        programme: "Advanced Certificate in AI Security and Governance Management (E-Learning)",
+        modules: [
+          "AI Governance, Policy & Program Leadership",
+          "Managing AI Risks, Threats & Supply Chains",
+          "AI Security Architecture, Controls & Monitoring",
+        ],
+      },
+      {
+        ...DR_SIRAJ,
+        programme: "Advanced Certificate in AI Security and Governance Management (E-Learning)",
+        modules: [
+          "AI Governance, Policy & Program Leadership",
+          "Managing AI Risks, Threats & Supply Chains",
+          "AI Security Architecture, Controls & Monitoring",
+        ],
+      },
+    ],
     recommended: REL_AI_SECURITY_GOVERNANCE,
     reviewSubject:
       "[MC] Advanced Certificate in AI Security and Governance Management (E-Learning)",
@@ -1074,7 +1110,7 @@ export default async function CourseDetail({
               )}
               {c.assessment && (
                 <p className="mt-4 text-sm text-white/70">
-                  <span className="text-white/50">Assessment:</span> {c.assessment}
+                  <span className="text-white/50">Exam:</span> {c.assessment}
                 </p>
               )}
             </div>
@@ -1083,7 +1119,7 @@ export default async function CourseDetail({
                 <HiMapPin className="w-5 h-5 text-(--color-cyan)" />
                 <h2 className="font-display font-bold text-xl">Delivery &amp; Venue</h2>
               </div>
-              <p className="text-sm text-(--color-muted) leading-relaxed">{isAIGovernance ? `All classes and assessments are delivered live online by an instructor, ${AI_GOVERNANCE_CLASSES.schedule} ${AI_GOVERNANCE_CLASSES.timeZone}. Sessions are highly hands-on and practical. Admissions will confirm the class days and joining details.` : VENUE}</p>
+              <p className="text-sm text-(--color-muted) leading-relaxed">{isAIGovernance ? `All classes and exams are delivered live online by an instructor, ${AI_GOVERNANCE_CLASSES.schedule} ${AI_GOVERNANCE_CLASSES.timeZone}. Sessions are highly hands-on and practical. Admissions will confirm the class days and joining details.` : VENUE}</p>
             </div>
           </Container>
         </section>

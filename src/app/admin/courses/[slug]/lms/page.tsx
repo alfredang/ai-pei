@@ -361,7 +361,7 @@ export default async function CourseLmsPage({
             <div className="font-semibold">Add courseware</div>
             <div>
               <label htmlFor="m-title" className="admin-label">Title</label>
-              <input id="m-title" name="title" required placeholder="e.g. Learner Slides (PDF)" className="admin-input" />
+              <input id="m-title" name="title" required placeholder="e.g. Student Slides (PDF)" className="admin-input" />
             </div>
             <div>
               <label htmlFor="m-url" className="admin-label">Link</label>

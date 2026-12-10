@@ -77,7 +77,7 @@ export default async function AttendanceSheetPage({ params }: { params: Promise<
               <dd className="font-mono">{cls.runCode}</dd>
               <dt className="font-semibold">Module:</dt>
               <dd>{cls.title ?? course.title}</dd>
-              <dt className="font-semibold">Trainer:</dt>
+              <dt className="font-semibold">Teacher:</dt>
               <dd>{teachers.map((t) => t.name).join(", ") || "–"}</dd>
               <dt className="font-semibold">Date:</dt>
               <dd>{dateRange(from, to) || "–"}</dd>
@@ -127,7 +127,7 @@ export default async function AttendanceSheetPage({ params }: { params: Promise<
                     <tr><td colSpan={page.length + fixedCols} className="text-center">No students enrolled.</td></tr>
                   )}
                   <tr>
-                    <td colSpan={fixedCols} className="font-semibold">Trainer signature</td>
+                    <td colSpan={fixedCols} className="font-semibold">Teacher signature</td>
                     {page.map((s) => {
                       const t = teacherSigs.get(s.id) ?? [];
                       return (
@@ -146,7 +146,7 @@ export default async function AttendanceSheetPage({ params }: { params: Promise<
               </table>
             </div>
             <footer className="text-[11px] text-black/60">
-              Signatures captured at check-in (QR code) or by the trainer in the LMS · Downloaded {downloaded} · {brand.shortName}
+              Signatures captured at check-in (QR code) or by the teacher in the LMS · Downloaded {downloaded} · {brand.shortName}
             </footer>
           </article>
         );

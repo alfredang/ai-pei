@@ -607,7 +607,7 @@ async function Overview({
             <dd className="text-right font-semibold">{hours ? `${hours} hrs` : "To be confirmed"}</dd>
             {course.assessment && (
               <>
-                <dt className="text-(--color-muted)">Assessment</dt>
+                <dt className="text-(--color-muted)">Exam</dt>
                 <dd className="text-right font-semibold">{course.assessment}</dd>
               </>
             )}
@@ -1648,7 +1648,7 @@ async function TeacherAttendance({
           {selected && (
             <section className="portal-panel p-5 grid gap-3 md:grid-cols-[1fr_22rem] items-start">
               <div>
-                <h2 className="font-display text-lg font-semibold">Trainer signature</h2>
+                <h2 className="font-display text-lg font-semibold">Teacher signature</h2>
                 {teacherSigs.length === 0 ? (
                   <p className="text-sm text-(--color-muted)">No teacher has signed for this session yet.</p>
                 ) : (
@@ -1766,7 +1766,7 @@ async function Exams({
   return (
     <section className="portal-panel overflow-x-auto">
       {visible.length === 0 ? (
-        <p className="p-5 text-(--color-muted)">Your trainer will publish the exam here when it is time.</p>
+        <p className="p-5 text-(--color-muted)">Your teacher will publish the exam here when it is time.</p>
       ) : (
         <table className="portal-table">
           <thead><tr><th>Exam</th><th>Result</th><th>Duration</th><th className="text-right">Action</th></tr></thead>
@@ -1856,7 +1856,7 @@ async function ExamSection({
       </p>
       {list.length === 0 ? (
         <p className="text-(--color-muted)">
-          {teaching ? `No exams are ready for this ${moduleId ? "module" : "course"} yet. Developers write them in the staff portal.` : "Your trainer will publish the exam here when it is time."}
+          {teaching ? `No exams are ready for this ${moduleId ? "module" : "course"} yet. Developers write them in the staff portal.` : "Your teacher will publish the exam here when it is time."}
         </p>
       ) : (
         <ul className="grid gap-3">

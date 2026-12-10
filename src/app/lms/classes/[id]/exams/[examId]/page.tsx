@@ -260,7 +260,7 @@ export default async function ExamPage({
     return (
       <div className="grid gap-4">
         {header}
-        <p className="portal-panel p-5 text-(--color-muted)">This exam is not published. Your trainer will publish it when it is time.</p>
+        <p className="portal-panel p-5 text-(--color-muted)">This exam is not published. Your teacher will publish it when it is time.</p>
       </div>
     );
   }

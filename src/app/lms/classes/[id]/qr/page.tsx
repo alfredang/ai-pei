@@ -45,14 +45,14 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
       line: session
         ? `Session: ${session.title ?? "Class session"} · ${formatDate(session.sessionDate)}${session.startTime ? `, ${session.startTime}–${session.endTime ?? ""} SGT` : ""}`
         : "No session is open for check-in right now. The same QR works for every session of this class.",
-      help: "Students scan with their phone camera, sign in to the LMS and sign with a finger. Teachers scan the same code to sign as the trainer. For a live online class, share the link in the chat.",
+      help: "Students scan with their phone camera, sign in to the LMS and sign with a finger. Teachers scan the same code to sign as the teacher. For a live online class, share the link in the chat.",
     },
     feedback: {
       kicker: modQ ? `Module ${moduleNo} feedback` : "Course feedback",
       url: `${origin}/lms/classes/${classId}?tab=feedback${modQ}`,
       back: "feedback",
       line: "Three short questions and a comment box. It takes about a minute.",
-      help: "Students scan with their phone camera, sign in to the LMS and rate the course, the trainer and the training environment. For a live online class, share the link in the chat.",
+      help: "Students scan with their phone camera, sign in to the LMS and rate the course, the teacher and the learning environment. For a live online class, share the link in the chat.",
     },
     whatsapp: {
       kicker: "Class WhatsApp group",

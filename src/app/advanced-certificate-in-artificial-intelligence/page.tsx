@@ -91,7 +91,7 @@ const FROM_FEE = `S${courseFee(3).exclText}`; // shortest programmes run three m
 const FAQS: KeywordFaq[] = [
   {
     q: "What is an Advanced Certificate in Artificial Intelligence in Singapore?",
-    a: "It is a career-focused qualification below degree level, awarded by a Singapore Private Education Institution. At Tertiary Infotech Academy, each **Advanced Certificate in Artificial Intelligence** is a stackable programme of 90 to 150 hours, built from modules that each end in an assessment.",
+    a: "It is a career-focused qualification below degree level, awarded by a Singapore Private Education Institution. At Tertiary Infotech Academy, each **Advanced Certificate in Artificial Intelligence** is a stackable programme of 90 to 150 hours, built from modules that each end in an exam.",
   },
   {
     q: "Which AI programme should I choose?",
@@ -99,7 +99,7 @@ const FAQS: KeywordFaq[] = [
   },
   {
     q: "How long does it take and when are classes?",
-    a: "Between about 2.5 and 4 months, part-time. Classes are live online, three evenings a week, 7:00 PM to 10:00 PM Singapore time. You need at least 75% attendance and a pass in every module assessment.",
+    a: "Between about 2.5 and 4 months, part-time. Classes are live online, three evenings a week, 7:00 PM to 10:00 PM Singapore time. You need at least 75% attendance and a pass in every module exam.",
   },
   {
     q: "What are the entry requirements?",
@@ -317,8 +317,8 @@ export default function AdvancedCertificateInAIPage() {
                 <ul className="space-y-3 text-sm text-white/80 leading-relaxed list-disc pl-5">
                   <li>Live online virtual classes — 3 evenings a week, 7:00 PM to 10:00 PM Singapore time</li>
                   <li>Part-time over about 2.5 to 4 months (90–150 hours)</li>
-                  <li>Each module runs 10 sessions and ends with an assessment</li>
-                  <li>At least 75% attendance and a pass in every module assessment to graduate</li>
+                  <li>Each module runs 10 sessions and ends with an exam</li>
+                  <li>At least 75% attendance and a pass in every module exam to graduate</li>
                   <li>Fees from {FROM_FEE} (excl. GST), charged per module</li>
                 </ul>
               </div>

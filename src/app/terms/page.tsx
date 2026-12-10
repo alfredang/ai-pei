@@ -131,7 +131,7 @@ export default function TermsPage() {
                 </h2>
                 <p>
                   {BRAND} publishes original video content — including course
-                  previews, trainer introductions, training highlights, client
+                  previews, teacher introductions, training highlights, client
                   testimonials (where consent has been obtained), and educational
                   short-form content — to third-party social platforms,
                   including but not limited to TikTok, YouTube, LinkedIn, and
@@ -189,7 +189,7 @@ export default function TermsPage() {
                     Guidelines;
                   </li>
                   <li>
-                    Where individuals (trainers, learners, clients) appear in
+                    Where individuals (teachers, students, clients) appear in
                     the content, we have obtained their consent to be filmed
                     and to have their likeness published;
                   </li>

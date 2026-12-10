@@ -22,7 +22,7 @@ const BENEFITS = [
   {
     icon: HiHomeModern,
     title: "Visiting Singapore? Practical tips",
-    body: "Planning a trip for a networking event or to meet your trainers? We share tips on accommodation and getting around — check ICA's entry and visa requirements before you travel.",
+    body: "Planning a trip for a networking event or to meet your teachers? We share tips on accommodation and getting around — check ICA's entry and visa requirements before you travel.",
   },
   {
     icon: HiAcademicCap,
@@ -32,7 +32,7 @@ const BENEFITS = [
   {
     icon: HiGlobeAsiaAustralia,
     title: "One-day Singapore tour",
-    body: "If you visit Singapore, join a complimentary one-day tour of the city and our campus area to meet the team and fellow learners.",
+    body: "If you visit Singapore, join a complimentary one-day tour of the city and our campus area to meet the team and fellow students.",
   },
   {
     icon: HiUserGroup,

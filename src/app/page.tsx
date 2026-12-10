@@ -19,7 +19,7 @@ const SITE_URL = "https://www.tertiaryinfotech.edu.sg";
 export const metadata: Metadata = {
   title: { absolute: "Study Tech in Singapore — Cyber, AI, Blockchain, Quantum" },
   description:
-    "Earn a Singapore Advanced Certificate in Cyber Security, AI, Blockchain or Quantum Computing — live online, English-taught, for international learners.",
+    "Earn a Singapore Advanced Certificate in Cyber Security, AI, Blockchain or Quantum Computing — live online, English-taught, for international students.",
   keywords:
     "study tech in Singapore, cybersecurity courses Singapore, study cybersecurity in Singapore, AI training for foreigners, AI courses Singapore for foreigners, blockchain academy Singapore, quantum computing courses Asia, tech courses Singapore for international students",
   alternates: { canonical: "/" },
@@ -65,7 +65,7 @@ const educationalOrgLd = {
   url: SITE_URL,
   logo: `${SITE_URL}/favicon.ico`,
   description:
-    "A Singapore Private Education Institution offering live online, English-taught Cyber Security, Artificial Intelligence, Blockchain and Quantum Computing programmes for international learners.",
+    "A Singapore Private Education Institution offering live online, English-taught Cyber Security, Artificial Intelligence, Blockchain and Quantum Computing programmes for international students.",
   knowsLanguage: "en",
   areaServed: [
     { "@type": "Country", name: "Singapore" },

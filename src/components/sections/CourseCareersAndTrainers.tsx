@@ -24,7 +24,9 @@ export type CourseTrainer = {
   modules: string[];
   portraitUrl?: string;
   profileUrl?: string;
+  linkedinUrl?: string;
   summary?: string;
+  highlights?: string[];
 };
 
 function RoleList({ roles }: { roles: string[] }) {
@@ -66,10 +68,29 @@ function TrainerProfile({ trainer }: { trainer: CourseTrainer }) {
           </div>
         </div>
         {trainer.summary && <p className="mt-3.5 max-w-lg text-sm leading-relaxed text-(--color-muted)">{trainer.summary}</p>}
-        {trainer.profileUrl && (
-          <a href={trainer.profileUrl} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
-            Academic Board profile <HiArrowUpRight className="size-3.5" aria-hidden />
-          </a>
+        {trainer.highlights && trainer.highlights.length > 0 && (
+          <ul className="mt-3 grid max-w-lg gap-1.5">
+            {trainer.highlights.map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-(--color-text)">
+                <HiShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-(--color-cyan)" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(trainer.profileUrl || trainer.linkedinUrl) && (
+          <div className="mt-2 flex flex-wrap gap-x-5">
+            {trainer.profileUrl && (
+              <a href={trainer.profileUrl} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
+                Academic Board profile <HiArrowUpRight className="size-3.5" aria-hidden />
+              </a>
+            )}
+            {trainer.linkedinUrl && (
+              <a href={trainer.linkedinUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--color-cyan) underline-offset-4 hover:underline">
+                LinkedIn profile <HiArrowUpRight className="size-3.5" aria-hidden />
+              </a>
+            )}
+          </div>
         )}
       </div>
       <div className="p-5 lg:p-6">
@@ -140,7 +161,7 @@ export function CourseCareersAndTrainers({
         <section id="programme-trainers" aria-labelledby="course-trainers">
           <Container width="default">
             <h2 id="course-trainers" className="mb-3 font-display text-[clamp(1.65rem,3vw,2.5rem)] leading-tight font-extrabold">
-              {trainers.length === 1 ? "Meet your trainer" : "Meet your trainers"}
+              {trainers.length === 1 ? "Meet your teacher" : "Meet your teachers"}
             </h2>
             <div className="grid gap-3">
               {trainers.map((trainer) => <TrainerProfile key={trainer.name} trainer={trainer} />)}

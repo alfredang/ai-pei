@@ -349,7 +349,7 @@ export function AnalyticsDashboard({ facts, showFees }: { facts: AnalyticsFacts;
           <DonutChart slices={view.attendance} unit="marks" empty="No attendance was recorded in this period." />
         </Panel>
 
-        <Panel title="Assessment results" sub="Graded exam submissions">
+        <Panel title="Exam results" sub="Graded exam submissions">
           <DonutChart slices={view.results} unit="graded" empty="No exam was graded in this period." />
         </Panel>
 

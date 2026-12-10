@@ -141,7 +141,7 @@ export default async function BoardPage() {
                 <p className="mt-4 text-(--color-muted) text-lg">
                   As a registered Private Education Institution in Singapore, Tertiary Infotech Academy has an Academic Board
                   and an Examination Board. Together they are responsible for the quality of our courses and for fair,
-                  consistent assessment of every student.
+                  consistent exams for every student.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a href="#members" className="btn-primary">Meet the members</a>

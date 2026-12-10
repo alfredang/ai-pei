@@ -223,7 +223,7 @@ const courseLd = {
   "@type": "Course",
   name: "Advanced Certificate in Agentic AI Coding & Architecting",
   description:
-    "An Advanced Certificate that takes learners beyond chatbots to design, build, architect and deploy autonomous AI agents and agentic systems — covering LLM foundations, agentic patterns, RAG, production architecture and a hands-on capstone.",
+    "An Advanced Certificate that takes students beyond chatbots to design, build, architect and deploy autonomous AI agents and agentic systems — covering LLM foundations, agentic patterns, RAG, production architecture and a hands-on capstone.",
   inLanguage: "en",
   educationalCredentialAwarded: "Advanced Certificate",
   provider: {
@@ -408,7 +408,7 @@ export default function AgenticAiCodingPage() {
             <div className="max-w-3xl mb-8">
               <div className="kicker mb-3">[ WHO SHOULD ENROL ]</div>
               <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-tight">
-                Built for ambitious learners — from anywhere.
+                Built for ambitious students — from anywhere.
               </h2>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
@@ -538,7 +538,7 @@ export default function AgenticAiCodingPage() {
               <p className="text-(--color-muted) text-lg">
                 Tell us your background and goals. We&apos;ll send the latest intake
                 calendar and fee schedule, and advise on the right study pathway for you —
-                including options for international learners.
+                including options for international students.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">

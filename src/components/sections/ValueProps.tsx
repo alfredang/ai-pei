@@ -13,7 +13,7 @@ const PROPS = [
     image: "english",
     title: "English-Taught, Foreigner-Ready",
     description:
-      "Every programme is taught in English by Singapore-based trainers in live online classes — so you can focus on learning from wherever you are.",
+      "Every programme is taught in English by Singapore-based teachers in live online classes — so you can focus on learning from wherever you are.",
     color: "var(--color-purple-light)",
   },
   {

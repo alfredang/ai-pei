@@ -65,7 +65,7 @@ export default async function TrainingHoursPage() {
       <div>
         <h1 className="page-title">Training Hours</h1>
         <p className="text-(--color-muted)">
-          Sessions held in the classes you teach. A session is clocked once you sign it as trainer on the class attendance page.
+          Sessions held in the classes you teach. A session is clocked once you sign it as teacher on the class attendance page.
         </p>
       </div>
       <section className="portal-panel p-5 flex flex-wrap gap-8">

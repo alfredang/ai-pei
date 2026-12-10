@@ -16,7 +16,7 @@ export const HOME_FAQ = [
   },
   {
     q: "What does it cost, and is funding available for foreigners?",
-    a: "Course fees vary by programme. Most government subsidies are reserved for Singapore Citizens and PRs, but international learners are welcome to enrol on transparent self-funded pricing. Speak to our team for an exact quote for your chosen programme.",
+    a: "Course fees vary by programme. Most government subsidies are reserved for Singapore Citizens and PRs, but international students are welcome to enrol on transparent self-funded pricing. Speak to our team for an exact quote for your chosen programme.",
   },
   {
     q: "Will studying here help me get a tech job in Singapore or Asia?",
@@ -42,7 +42,7 @@ export function FaqSection() {
           <div className="lg:col-span-4">
             <div className="kicker mb-3">[ FAQ ]</div>
             <h2 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.05]">
-              Foreign Learner <span className="gradient-text">Questions</span>
+              Foreign Student <span className="gradient-text">Questions</span>
             </h2>
             <p className="mt-4 text-(--color-muted) text-lg">
               Everything international students ask about studying tech with a Singapore institution.

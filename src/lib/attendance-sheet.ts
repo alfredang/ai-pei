@@ -55,9 +55,9 @@ export async function identityFor(userIds: number[]): Promise<Map<number, { doc:
   );
 }
 
-/** "Day 3", or "Assessment" when the session is titled as one. */
+/** "Day 3", or "Exam" when the session is titled as an exam or assessment. */
 export function dayLabel(title: string | null, index: number): string {
-  return title && /assessment/i.test(title) ? "Assessment" : `Day ${index + 1}`;
+  return title && /assessment|exam/i.test(title) ? "Exam" : `Day ${index + 1}`;
 }
 
 export const ORG_LEGAL_NAME = "Tertiary Infotech Academy Pte Ltd";

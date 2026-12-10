@@ -120,11 +120,11 @@ const FAQ = [
   },
   {
     q: "Can international students study at Tertiary Infotech Academy?",
-    a: "Yes. We are a registered Private Education Institution in Singapore and welcome learners from any country. Our Advanced Certificates in AI, Cyber Security, Blockchain and Quantum Computing are delivered primarily as live online classes in English, so you can study from your home country.",
+    a: "Yes. We are a registered Private Education Institution in Singapore and welcome students from any country. Our Advanced Certificates in AI, Cyber Security, Blockchain and Quantum Computing are delivered primarily as live online classes in English, so you can study from your home country.",
   },
   {
     q: "Are the courses online?",
-    a: "Yes. Our programmes are delivered primarily as live online classes — real trainers, real time — three evenings a week, 7:00 PM to 10:00 PM Singapore time. You need a reliable internet connection and a computer.",
+    a: "Yes. Our programmes are delivered primarily as live online classes — real teachers, real time — three evenings a week, 7:00 PM to 10:00 PM Singapore time. You need a reliable internet connection and a computer.",
   },
   {
     q: "Do I need a Student's Pass?",

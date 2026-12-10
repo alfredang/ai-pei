@@ -103,7 +103,7 @@ export function HeroBanner() {
             {[
               { label: "Duration", value: "2 Months", sub: "Full-Time" },
               { label: "Mode", value: "E-Learning", sub: "Online Classes" },
-              { label: "Assessment", value: "3 Hours", sub: "Per Module" },
+              { label: "Exam", value: "3 Hours", sub: "Per Module" },
               { label: "Class Ratio", value: "1:20", sub: "Teacher : Student" },
             ].map((item) => (
               <div

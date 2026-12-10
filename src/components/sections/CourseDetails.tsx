@@ -102,7 +102,7 @@ export function CourseDetails() {
               <div className="space-y-4 text-(--color-muted) leading-relaxed">
                 <p>
                   The <span className="text-white font-semibold">Advanced Certificate in Cyber Security</span> is a structured,
-                  industry-aligned training pathway designed to equip learners with the essential technical competencies and
+                  industry-aligned training pathway designed to equip students with the essential technical competencies and
                   practical skills required for entry-level and intermediate roles in the cybersecurity sector.
                 </p>
                 <p>
@@ -113,12 +113,12 @@ export function CourseDetails() {
                   and global certification standards.
                 </p>
                 <p>
-                  Learners who complete CompTIA A+, Security+, and Linux+ (the foundation modules), along with one elective
+                  Students who complete CompTIA A+, Security+, and Linux+ (the foundation modules), along with one elective
                   module — either CompTIA CySA+ or CompTIA PenTest+ — will be awarded the Advanced Certificate in Cyber Security.
                 </p>
                 <p>
                   Each module follows the official CompTIA syllabus, ensuring strong industry alignment and relevance to
-                  the cybersecurity job market. Learners will gain practical, hands-on experience in IT support, system
+                  the cybersecurity job market. Students will gain practical, hands-on experience in IT support, system
                   administration, network security, threat detection, and vulnerability assessment.
                 </p>
               </div>
@@ -131,7 +131,7 @@ export function CourseDetails() {
                 Program Outcomes
               </h3>
               <p className="text-(--color-muted) mb-6 leading-relaxed">
-                By completing this stackable certification pathway, learners will:
+                By completing this stackable certification pathway, students will:
               </p>
               <div className="grid md:grid-cols-2 gap-4">
                 {[
@@ -253,9 +253,9 @@ export function CourseDetails() {
                 ))}
               </div>
               <div className="mt-6 p-5 rounded-lg bg-white/3 border border-white/6">
-                <div className="kicker mb-2">Assessment</div>
+                <div className="kicker mb-2">Exam</div>
                 <p className="text-white/85 text-sm">
-                  3-hour online assessment after each module completion.
+                  3-hour online exam after each module completion.
                 </p>
               </div>
             </div>
@@ -274,8 +274,8 @@ export function CourseDetails() {
                 </div>
                 <div className="glass-soft p-6 text-center hover:border-(--color-cyan)/30 transition-colors">
                   <div className="text-4xl mb-2">✓</div>
-                  <div className="font-display font-bold text-white mb-1">Assessment Passed</div>
-                  <p className="text-sm text-(--color-muted)">Pass all module assessments to graduate</p>
+                  <div className="font-display font-bold text-white mb-1">Exams Passed</div>
+                  <p className="text-sm text-(--color-muted)">Pass all module exams to graduate</p>
                 </div>
               </div>
               <div className="space-y-4">

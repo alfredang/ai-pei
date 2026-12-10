@@ -5,7 +5,7 @@ import { HiAcademicCap, HiGlobeAlt } from "react-icons/hi2";
 const OPTIONS = [
   {
     country: "India", image: "india", icon: HiAcademicCap, heading: "Who Can Apply",
-    alt: "Illustration of Indian adult learners studying online together from India",
+    alt: "Illustration of Indian adult students studying online together from India",
     points: [
       "Age: 21 years old and above",
       "Open to applicants from any country",
@@ -16,7 +16,7 @@ const OPTIONS = [
   },
   {
     country: "Vietnam", image: "vietnam", icon: HiGlobeAlt, heading: "Study Online from Anywhere",
-    alt: "Illustration of Vietnamese adult learners studying online together from Vietnam",
+    alt: "Illustration of Vietnamese adult students studying online together from Vietnam",
     points: [
       "Live online classes, three evenings a week (Singapore time)",
       "No relocation and no Student's Pass needed to study online",
@@ -31,7 +31,7 @@ export function AdmissionsSection() {
     <section id="admissions" className="relative overflow-hidden" aria-labelledby="admissions-title">
       <Container>
         <div className="mb-4">
-          <div className="kicker mb-2">[ ADMISSIONS · INTERNATIONAL LEARNERS ]</div>
+          <div className="kicker mb-2">[ ADMISSIONS · INTERNATIONAL STUDENTS ]</div>
           <h2 id="admissions-title" className="font-display text-[clamp(1.75rem,3.5vw,2.75rem)] font-extrabold leading-tight">
             A Singapore qualification. <span className="gradient-text">Your world of possibilities.</span>
           </h2>
@@ -44,7 +44,7 @@ export function AdmissionsSection() {
               <article key={option.country} className="glass overflow-hidden">
                 <div className="admissions-photo">
                   <Image src={`/images/admissions/admissions-${option.image}.webp`} alt={option.alt} fill sizes="(max-width: 767px) 100vw, 50vw" className="object-cover" />
-                  <div className="admissions-country"><strong>Learn from {option.country}</strong><span>Live online · Singapore-based trainers</span></div>
+                  <div className="admissions-country"><strong>Learn from {option.country}</strong><span>Live online · Singapore-based teachers</span></div>
                 </div>
                 <div className="p-5">
                   <h3 className="flex items-center gap-3 font-display font-bold text-xl mb-3"><Icon className="w-9 h-9 shrink-0 text-(--color-cyan)" aria-hidden />{option.heading}</h3>

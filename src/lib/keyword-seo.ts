@@ -65,7 +65,7 @@ export const COURSES_HUB_SEO = {
     },
     {
       q: "How long does an advanced AI certification take?",
-      a: "Between 90 and 150 hours of live online classes, completed part-time over roughly 2.5 to 4 months. You need at least 75% attendance and a pass in every module assessment.",
+      a: "Between 90 and 150 hours of live online classes, completed part-time over roughly 2.5 to 4 months. You need at least 75% attendance and a pass in every module exam.",
     },
     {
       q: "Which AI certification suits an audit, risk or governance career?",
@@ -115,7 +115,7 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
       },
       {
         q: "How long does the programme take?",
-        a: "150 hours over about four months — five modules of 10 live online sessions each (9 teaching + 1 assessment), three evenings a week from 7:00 PM to 10:00 PM Singapore time.",
+        a: "150 hours over about four months — five modules of 10 live online sessions each (9 teaching + 1 exam), three evenings a week from 7:00 PM to 10:00 PM Singapore time.",
       },
       {
         q: "Can international students enrol?",
@@ -163,7 +163,7 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
       },
       {
         q: "How long does the programme take?",
-        a: "90 hours over about 2.5 months — three modules of 10 live online sessions each, three evenings a week. You need at least 75% attendance and a pass in each module assessment.",
+        a: "90 hours over about 2.5 months — three modules of 10 live online sessions each, three evenings a week. You need at least 75% attendance and a pass in each module exam.",
       },
       {
         q: "What are the entry requirements?",
@@ -197,7 +197,7 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
       },
       {
         q: "How are the live online classes run?",
-        a: "An instructor teaches every class live online, 3 evenings a week from 7pm to 10pm Singapore time (SGT, GMT+8). The course is part-time and covers 117 hours over approximately 3.5 months, with 12 teaching sessions and one assessment in each of its three modules.",
+        a: "An instructor teaches every class live online, 3 evenings a week from 7pm to 10pm Singapore time (SGT, GMT+8). The course is part-time and covers 117 hours over approximately 3.5 months, with 12 teaching sessions and one exam in each of its three modules.",
       },
       {
         q: "Is the course hands-on?",
@@ -205,7 +205,7 @@ export const COURSE_KEYWORD_SEO: Record<string, CourseKeywordSeo> = {
       },
       {
         q: "What qualification will I receive?",
-        a: "Tertiary Infotech Academy awards the Advanced Certificate in AI Security and Governance Management when you pass all three module assessments and meet the minimum attendance requirement of 75%.",
+        a: "Tertiary Infotech Academy awards the Advanced Certificate in AI Security and Governance Management when you pass all three module exams and meet the minimum attendance requirement of 75%.",
       },
     ],
   },

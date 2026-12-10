@@ -114,7 +114,7 @@ export default function PrivacyPage() {
                   </li>
                   <li>
                     <strong className="text-white">Media and likeness</strong> —
-                    photographs and video recordings of trainers, learners,
+                    photographs and video recordings of teachers, students,
                     and clients who have consented to appear in our marketing
                     or training content.
                   </li>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
                 </h2>
                 <p>
                   {BRAND} publishes original video content — course previews,
-                  trainer introductions, training highlights, testimonials
+                  teacher introductions, training highlights, testimonials
                   (where consent has been obtained), and educational shorts —
                   to social platforms including TikTok, YouTube, LinkedIn, and
                   Facebook.

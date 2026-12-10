@@ -159,7 +159,7 @@ const AUDIENCE = [
     icon: HiGlobeAlt,
     title: "Students seeking a Singapore pathway",
     body:
-      "International learners who want to study an in-demand tech skill at a Singapore Private Education Institution in a leading global fintech hub.",
+      "International students who want to study an in-demand tech skill at a Singapore Private Education Institution in a leading global fintech hub.",
   },
   {
     icon: HiBuildingOffice2,
@@ -449,7 +449,7 @@ export default function AdvancedCertificateInBlockchainPage() {
               <div className="kicker mb-3">[ WHO SHOULD ENROL ]</div>
               <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-tight">
                 Built for{" "}
-                <span className="gradient-text">international learners</span> entering Web3.
+                <span className="gradient-text">international students</span> entering Web3.
               </h2>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">

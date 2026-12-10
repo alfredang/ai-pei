@@ -81,7 +81,7 @@ function BrandMark({ brand }: { brand: Brand }) {
 /* ─── Left panels ────────────────────────────────────────────────────────── */
 
 const STAFF_FEATURES = [
-  { icon: HiCodeBracket, title: "Courses and lessons", body: "Developers build each course: lessons, slides, learner guides and teacher-only materials." },
+  { icon: HiCodeBracket, title: "Courses and lessons", body: "Developers build each course: lessons, slides, student guides and teacher-only materials." },
   { icon: HiClipboardDocumentCheck, title: "Exams", body: "Write exam papers once per course; teachers open them per class and grade C or NYC." },
   { icon: HiCalendarDays, title: "Classes and rosters", body: "Every intake is a class with a Course Run ID, sessions, teachers and enrolled students." },
   { icon: HiMegaphone, title: "Website and leads", body: "Marketing edits pages and the journal, and follows up enquiries and affiliate referrals." },
@@ -129,7 +129,7 @@ function LearnerWelcome({ initialRunCode, initialEmail }: { initialRunCode: stri
       </div>
       <Image
         src="/images/admissions/admissions-vietnam.webp"
-        alt="Illustration of an adult learner studying online from home"
+        alt="Illustration of an adult student studying online from home"
         width={480}
         height={600}
         className="hidden xl:block rounded-xl object-cover h-full max-h-[26rem] w-full border border-(--color-border)"

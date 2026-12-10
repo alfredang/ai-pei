@@ -200,7 +200,7 @@ const FAQ = [
   },
   {
     q: "What language is the course taught in?",
-    a: "All teaching, materials and assessment are in English. International students should be comfortable studying in English; if you are unsure whether your level is sufficient, talk to a course advisor and we will guide you.",
+    a: "All teaching, materials and exams are in English. International students should be comfortable studying in English; if you are unsure whether your level is sufficient, talk to a course advisor and we will guide you.",
   },
   {
     q: "When are the intakes and how long is the programme?",
@@ -412,7 +412,7 @@ export default function AiSecurityAnalystPage() {
             <div className="max-w-3xl mb-8">
               <div className="kicker mb-3">[ WHO SHOULD ENROL ]</div>
               <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-tight">
-                Built for learners coming to Singapore to{" "}
+                Built for students coming to Singapore to{" "}
                 <span className="gradient-text-warm">launch a security career</span>.
               </h2>
             </div>

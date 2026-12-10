@@ -56,13 +56,13 @@ export function ContactForm({
             ))}
           </h2>
           <p className={`text-(--color-muted) text-base max-w-xl ${enquiry ? "" : "mx-auto"}`}>
-            {enquiry ? "Ask about programmes, fees and upcoming intakes. Our team replies within 3–5 business days." : <>Tell us your goals and we&apos;ll guide you on programmes, fees and intakes — all live online. International learners welcome — our team replies within 3-5 business days.</>}
+            {enquiry ? "Ask about programmes, fees and upcoming intakes. Our team replies within 3–5 business days." : <>Tell us your goals and we&apos;ll guide you on programmes, fees and intakes — all live online. International students welcome — our team replies within 3-5 business days.</>}
           </p>
           {enquiry && <ul className="mt-5 space-y-3 text-sm text-white/85">
             {["Compare programmes and career pathways", "Get guidance on fees and upcoming intakes", "Study live online from your home country"].map((benefit) => <li key={benefit} className="flex gap-3"><span className="text-(--color-cyan)" aria-hidden>✓</span>{benefit}</li>)}
           </ul>}
           {enquiry && <div className="relative aspect-[3/1] mt-5 overflow-hidden rounded-xl border border-white/10">
-            <Image src="/images/journal/study-in-singapore-education-pathways.webp" alt="Illustration of international adult learners collaborating on their studies" fill sizes="(max-width: 767px) 100vw, 40vw" className="object-cover" />
+            <Image src="/images/journal/study-in-singapore-education-pathways.webp" alt="Illustration of international adult students collaborating on their studies" fill sizes="(max-width: 767px) 100vw, 40vw" className="object-cover" />
           </div>}
         </div>
         <form onSubmit={onSubmit} className={`glass p-5 md:p-6 space-y-3 ${enquiry ? "enquiry-form" : ""}`}>

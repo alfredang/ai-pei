@@ -46,7 +46,7 @@ export const DEFAULT_EXAM_BRIEFING = [
   "Put away your phone and close every application the exam does not need",
   "No photos, screenshots or recordings of the exam questions",
   "No discussion with anyone during the exam",
-  "Ask the trainer in the live class if a question is unclear",
+  "Ask the teacher in the live class if a question is unclear",
   "Submit your answers before the time is up",
 ];
 

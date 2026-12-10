@@ -58,7 +58,7 @@ export default async function AttendanceOverviewPage() {
       <div>
         <h1 className="page-title">E-Attendance</h1>
         <p className="text-(--color-muted)">
-          Sessions of your classes. Show the class QR code: students sign with a finger to check in, from 30 minutes before a session. Open a session to mark or correct attendance and sign as the trainer.
+          Sessions of your classes. Show the class QR code: students sign with a finger to check in, from 30 minutes before a session. Open a session to mark or correct attendance and sign as the teacher.
         </p>
       </div>
       {groups.map(([label, list]) => (

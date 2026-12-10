@@ -115,14 +115,14 @@ export async function draftItems(board: BoardKind, from: string, to: string): Pr
   ];
   const examination: MinuteItem[] = [
     item(
-      "Assessments conducted and results",
+      "Exams conducted and results",
       n(f.exam?.submitted)
-        ? `${n(f.exam?.submitted)} assessment submission(s) were received in the period: ${n(f.exam?.competent)} Competent, ${n(f.exam?.nyc)} Not Yet Competent and ${n(f.exam?.pending)} waiting to be graded. The Board reviewed the results and the marking for consistency.`
-        : "No assessment was submitted in the period.",
+        ? `${n(f.exam?.submitted)} exam submission(s) were received in the period: ${n(f.exam?.competent)} Competent, ${n(f.exam?.nyc)} Not Yet Competent and ${n(f.exam?.pending)} waiting to be graded. The Board reviewed the results and the marking for consistency.`
+        : "No exam was submitted in the period.",
       n(f.exam?.pending) ? "Complete the outstanding grading." : "",
     ),
-    item("Moderation of assessment papers", "The Board reviewed the assessment papers and marking guides in use for validity and consistency."),
-    item("Appeals", "No examination or assessment appeal is recorded in the LMS for the period. Record here any appeal received by other means, with its outcome."),
+    item("Moderation of exam papers", "The Board reviewed the exam papers and marking guides in use for validity and consistency."),
+    item("Appeals", "No exam appeal is recorded in the LMS for the period. Record here any appeal received by other means, with its outcome."),
     item("Certificates", `${n(f.cert?.issued)} certificate(s) were issued in the period to students who met the graduation requirements.`),
   ];
 

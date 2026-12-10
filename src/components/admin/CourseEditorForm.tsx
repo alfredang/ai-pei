@@ -420,7 +420,7 @@ export function CourseEditorForm({ initial, save, liveSeo }: Props) {
             </div>
           </div>
           <div>
-            <label className={labelCls}>Assessment</label>
+            <label className={labelCls}>Exam</label>
             <input
               value={data.assessment}
               onChange={(e) => update("assessment", e.target.value)}

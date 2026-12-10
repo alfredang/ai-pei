@@ -30,7 +30,7 @@ export function CTABanner() {
               <span className="gradient-text">Singapore</span>
             </h2>
             <p className="text-(--color-muted) text-lg max-w-2xl mb-8">
-              Seats for international learners are limited each intake. Secure your place in
+              Seats for international students are limited each intake. Secure your place in
               Cybersecurity, AI, Blockchain or Quantum Computing — and start building a globally
               recognised career in Asia&apos;s leading tech hub.
             </p>

@@ -117,7 +117,7 @@ export function Programs() {
           </div>
           <p className="text-(--color-muted) text-base leading-relaxed max-w-md">
             English-taught, career-focused programmes in the four fields shaping the next
-            decade — designed for international learners who want to study tech in Singapore.
+            decade — designed for international students who want to study tech in Singapore.
           </p>
         </div>
 

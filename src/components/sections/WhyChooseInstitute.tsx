@@ -12,7 +12,7 @@ const REASONS = [
     icon: HiShieldCheck,
     title: "Safe, English-Speaking & Easy for Foreigners",
     description:
-      "Ranked among the world's safest cities, Singapore is English-speaking, clean and welcoming to international learners. Our live online classes bring that environment to you, wherever you are.",
+      "Ranked among the world's safest cities, Singapore is English-speaking, clean and welcoming to international students. Our live online classes bring that environment to you, wherever you are.",
   },
   {
     icon: HiGlobeAlt,
@@ -48,7 +48,7 @@ export function WhyChooseInstitute() {
             For international professionals and students, Singapore is the smartest place in Asia
             to build a future-tech career. A world-class, English-speaking environment, deep
             government investment in cybersecurity and AI, and a strategic gateway to ASEAN make
-            it the launchpad foreign learners choose.
+            it the launchpad foreign students choose.
           </p>
         </div>
 
