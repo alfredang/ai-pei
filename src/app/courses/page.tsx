@@ -10,6 +10,9 @@ import { absoluteHtmlUrl, htmlPath } from "@/lib/html-url";
 import { COURSES_HUB_SEO as HUB } from "@/lib/keyword-seo";
 import { CATEGORY_ORDER, DISCIPLINE_PAGES, catSlug, categoryFor } from "@/lib/course-categories";
 import { Emph, KeywordFaqSection } from "@/components/sections/KeywordContent";
+import { AIGovernancePromoCard } from "@/components/sections/AIGovernanceProgramme";
+import { CoursesPromoBanner } from "@/components/sections/CoursesPromoBanner";
+import { AI_GOVERNANCE_SLUG, aiGovernanceOfferStatus } from "@/lib/ai-governance-intake";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -53,11 +56,18 @@ export default async function CoursesIndex() {
 
   // Group the published courses by category, preserving the DB sort order
   // within each group and CATEGORY_ORDER across groups.
+  // While the 2027 promotion is upcoming or active, the AI Security and
+  // Governance course leaves the grid and leads its category as a featured card.
+  const offerStatus = aiGovernanceOfferStatus();
+  const promo =
+    offerStatus === "ended" ? undefined : list.find((c) => c.slug === AI_GOVERNANCE_SLUG);
   const grouped = new Map<string, typeof list>();
   for (const c of list) {
+    if (c === promo) continue;
     const cat = categoryFor(c);
     (grouped.get(cat) ?? grouped.set(cat, []).get(cat)!).push(c);
   }
+  if (promo && !grouped.has(categoryFor(promo))) grouped.set(categoryFor(promo), []);
   const orderedCategories = [
     ...CATEGORY_ORDER.filter((c) => grouped.has(c)),
     ...[...grouped.keys()].filter(
@@ -92,6 +102,7 @@ export default async function CoursesIndex() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        {promo && <CoursesPromoBanner title={promo.title} />}
         <section className="relative pt-10 pb-10 overflow-hidden">
           <div className="grid-bg opacity-60" />
           <div
@@ -145,6 +156,15 @@ export default async function CoursesIndex() {
                       >
                         {DISCIPLINE_PAGES[cat as keyof typeof DISCIPLINE_PAGES].keyword} →
                       </Link>
+                    )}
+                    {promo && offerStatus !== "ended" && categoryFor(promo) === cat && (
+                      <AIGovernancePromoCard
+                        href={htmlPath(`/courses/${promo.slug}`)}
+                        title={promo.title}
+                        summary={promo.summary}
+                        tags={promo.fundingTags ?? []}
+                        status={offerStatus}
+                      />
                     )}
                     <div className="grid-fill grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {(grouped.get(cat) ?? []).map((c) => (

@@ -558,10 +558,20 @@ const COURSE_EXTRAS: Record<string, CourseExtras> = {
     trainers: [
       {
         // On this course Dr Ang's card shows only his AI architecture and solutions
-        // work (owner's request, 10 Dec 2026); other courses keep DR_ANG's summary.
+        // work (owner's request, 10 Dec 2026; detail from his LinkedIn profile);
+        // other courses keep DR_ANG's summary.
         ...DR_ANG,
-        summary: "Dr Ang is an AI architect who designs and builds AI solutions, taking AI systems from architecture and design through to deployment.",
-        highlights: ["Claude Certified Architect", "Claude Certified Developer"],
+        linkedinUrl: "https://www.linkedin.com/in/angchewhoe/",
+        summary: "Dr Ang is an agentic AI solution architect who builds AI agents and multi-agent systems for organisations. He takes them from design to production, covering LLM orchestration, RAG pipelines, workflow automation and the cloud platforms they run on, so organisations move from AI experiments to AI agents in daily operation.",
+        highlights: [
+          "Claude Certified Architect and Claude Certified Developer",
+          "Builds AI agents and multi-agent systems for organisations, automating customer service, internal workflows, analytics and decision support",
+          "Designs collaborative, goal-driven agent architectures with the Claude Agent SDK, OpenAI Agents SDK, Google Gemini agent SDK, Microsoft AutoGen, CrewAI, LangFlow, Flowise and n8n",
+          "Deploys AI chatbots and voice and video agents, with RAG pipelines over the organisation's own data",
+          "Runs AI in production on AWS and Kubernetes with security, observability and performance built in",
+          "SCS Certified AI Ethics and Governance Senior Professional (CAIEG)",
+          "Microsoft Certified AI Engineer Associate and Data Scientist Associate; AWS Certified Solutions Architect",
+        ],
         programme: "Advanced Certificate in AI Security and Governance Management (E-Learning)",
         modules: [
           "AI Governance, Policy & Program Leadership",
@@ -1149,7 +1159,7 @@ export default async function CourseDetail({
           courseTitle={c.title}
           courseSlug={c.slug}
           preferredIntake={intake}
-          promotion={isAIGovernance && offerStatus !== "ended" ? AI_GOVERNANCE_OFFER : undefined}
+          promotion={isAIGovernance && offerStatus !== "ended" ? { ...AI_GOVERNANCE_OFFER, original: courseFee(3) } : undefined}
         />
 
         {extras && (

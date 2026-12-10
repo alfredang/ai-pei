@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HiArrowDownTray, HiArrowUpRight, HiCheckCircle, HiClock, HiCodeBracketSquare, HiCpuChip, HiLink, HiShieldCheck, HiVideoCamera, HiWrenchScrewdriver } from "react-icons/hi2";
 import { Container } from "@/components/layout/Container";
 import {
@@ -62,21 +63,23 @@ export function AIGovernanceHero({
               <h2 id="governance-fee" className="text-sm font-semibold text-(--color-muted)">
                 {status === "upcoming" ? "2027 promotional course fee" : status === "active" ? "Promotional course fee" : "Course fee"}
               </h2>
-              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+                {status !== "ended" && (
+                  <del className="font-display text-2xl leading-none font-bold text-(--color-muted) decoration-2 sm:text-3xl">
+                    <span className="sr-only">Original fee </span>{formatFee(standard.incl)}
+                  </del>
+                )}
                 <strong className="font-display text-5xl leading-none text-(--color-cyan) sm:text-6xl">
+                  {status !== "ended" && <span className="sr-only">Promotional fee </span>}
                   {formatFee(status === "ended" ? standard.incl : offer.includingGst)}
                 </strong>
                 <span className="text-sm font-semibold">including GST</span>
               </p>
               <p className="mt-1 text-sm text-(--color-muted)">
+                {status !== "ended" && <><del>{formatFee(standard.excl)}</del>{" "}</>}
                 {formatFee(status === "ended" ? standard.excl : offer.beforeGst)} before GST
                 {status !== "ended" && <span> · {offer.dates}</span>}
               </p>
-              {status !== "ended" && (
-                <p className="mt-1.5 text-sm text-(--color-muted)">
-                  Original fee {formatFee(standard.incl)} incl. GST · {formatFee(standard.excl)} before GST
-                </p>
-              )}
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5">
               <a href="#register" className="btn-primary">Register your interest</a>
@@ -301,5 +304,84 @@ export function AIGovernanceCurriculum({
         )}
       </Container>
     </section>
+  );
+}
+
+const catalogMoney = (amount: number) =>
+  `$${amount.toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * Featured card for the /courses.html catalogue while the 2027 promotion is
+ * upcoming or active: full width, dark, glowing border and a blinking badge.
+ */
+export function AIGovernancePromoCard({
+  href,
+  title,
+  summary,
+  tags,
+  status,
+}: {
+  href: string;
+  title: string;
+  summary: string | null;
+  tags: string[];
+  status: "upcoming" | "active";
+}) {
+  const offer = AI_GOVERNANCE_OFFER;
+  return (
+    <Link href={href} data-theme="dark" className="promo-card group mb-6 block">
+      <div className="promo-card-inner grid gap-6 p-6 md:grid-cols-[1.35fr_1fr] md:items-center md:gap-10 md:p-8">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="promo-badge">
+              <span aria-hidden className="promo-badge-dot" />
+              {status === "upcoming" ? "2027 Promotion" : "Promotion"}
+            </span>
+            <span className="meta-line">
+              {tags.slice(0, 3).map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+            </span>
+          </div>
+          <h3 className="mt-4 font-display text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-extrabold text-(--color-text) transition group-hover:text-(--color-cyan)">
+            {title}
+          </h3>
+          {summary && <p className="mt-3 max-w-2xl leading-relaxed text-(--color-muted)">{summary}</p>}
+          <ul aria-label="How the classes run" className="mt-4 flex flex-wrap gap-2 text-xs">
+            {[AI_GOVERNANCE_CLASSES.delivery, `${AI_GOVERNANCE_CLASSES.schedule} (SGT)`, "117 learning hours · 3 modules"].map((t) => (
+              <li key={t} className="rounded-full border border-(--color-border) bg-(--color-bg-deeper) px-3 py-1 text-(--color-text)">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-xl border border-(--color-amber)/40 bg-(--color-bg-deeper) p-5">
+          <p className="text-sm font-semibold text-(--color-amber)">
+            {status === "upcoming" ? "2027 promotional course fee" : "Promotional course fee"}
+          </p>
+          <p className="mt-1 text-lg font-semibold text-(--color-muted)">
+            <del className="decoration-2">
+              <span className="sr-only">Original fee </span>
+              {standard.exclText}
+            </del>{" "}
+            <span className="text-xs font-normal">excl. GST</span>
+          </p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <strong className="font-display text-5xl leading-none text-(--color-cyan)">
+              <span className="sr-only">Promotional fee </span>
+              {catalogMoney(offer.beforeGst)}
+            </strong>
+            <span className="text-sm font-semibold text-(--color-text)">excl. GST</span>
+          </p>
+          <p className="mt-1 text-sm text-(--color-muted)">
+            {catalogMoney(offer.includingGst)} incl. GST · <del>{standard.inclText}</del>
+          </p>
+          <p className="mt-3 inline-block rounded-md bg-(--color-amber) px-2.5 py-1 text-sm font-bold text-(--color-bg)">
+            Save {catalogMoney(standard.excl - offer.beforeGst)} · {offer.dates}
+          </p>
+          <span className="btn-primary mt-4 flex w-full justify-center">View promotion →</span>
+        </div>
+      </div>
+    </Link>
   );
 }

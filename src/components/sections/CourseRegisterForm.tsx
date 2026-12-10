@@ -17,6 +17,8 @@ type Promotion = {
   includingGst: number;
   instalment: number;
   dates: string;
+  /** The standard fee, shown struck through beside the promotional fee. */
+  original?: { incl: number; excl: number };
 };
 
 export function CourseRegisterForm({
@@ -114,13 +116,20 @@ export function CourseRegisterForm({
             {promotion && (
               <div aria-label="Full certificate promotion" className="mt-4 border-s-2 border-(--color-cyan) bg-(--color-bg)/60 px-3.5 py-2.5">
                 <p className="text-sm font-semibold">Full certificate promotion</p>
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
+                  {promotion.original && (
+                    <del className="font-display text-xl leading-none font-bold text-(--color-muted) decoration-2">
+                      <span className="sr-only">Original fee </span>{formatFee(promotion.original.incl)}
+                    </del>
+                  )}
                   <strong className="font-display text-3xl leading-none text-(--color-cyan)">
+                    {promotion.original && <span className="sr-only">Promotional fee </span>}
                     {formatFee(promotion.includingGst)}
                   </strong>
                   <span className="text-xs">including GST</span>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-(--color-muted)">
+                  {promotion.original && <><del>{formatFee(promotion.original.excl)}</del>{" "}</>}
                   {formatFee(promotion.beforeGst)} before GST · {promotion.dates}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-(--color-muted)">

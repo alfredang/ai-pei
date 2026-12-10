@@ -1291,3 +1291,81 @@ body:has([data-ui="backend"])::before { display: none; }
   .bo-nav-group:hover { color: var(--color-text); }
   .bo-nav-group:focus-visible, .bo-nav-item:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
 }
+
+/* Catalogue promotion card (/courses.html): glowing animated border, blinking badge. */
+.promo-card {
+  position: relative; padding: 2px; border-radius: 1.1rem;
+  background: linear-gradient(115deg, var(--color-amber), var(--color-cyan), var(--color-purple-light), var(--color-amber));
+  background-size: 300% 300%;
+  animation: gradient-shift 6s ease infinite, promo-glow 2.4s ease-in-out infinite;
+  transition: transform 200ms ease-out;
+}
+.promo-card:hover { transform: translateY(-4px); }
+.promo-card:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 4px; }
+.promo-card-inner {
+  border-radius: calc(1.1rem - 2px);
+  background: radial-gradient(ellipse at 100% 0%, rgba(246, 174, 100, 0.14), transparent 60%), var(--color-bg-elevated);
+  color: var(--color-text);
+}
+.promo-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0.8rem; border-radius: 9999px;
+  background: var(--color-amber); color: var(--color-bg);
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  animation: promo-blink 1.1s ease-in-out infinite;
+}
+.promo-badge-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: currentColor; }
+@keyframes promo-blink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(246, 174, 100, 0.7); }
+  50% { opacity: 0.35; box-shadow: 0 0 0 10px rgba(246, 174, 100, 0); }
+}
+@keyframes promo-glow {
+  0%, 100% { box-shadow: 0 10px 30px rgba(246, 174, 100, 0.18); }
+  50% { box-shadow: 0 14px 48px rgba(60, 224, 124, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promo-card, .promo-badge { animation: none; }
+  .promo-card { transition: none; }
+}
+
+/* /courses.html hero banner: confirmed run + promotion (CoursesPromoBanner). */
+.cpb { isolation: isolate; border-bottom: 1px solid rgba(246, 174, 100, 0.35); }
+.cpb-photo { opacity: 0.38; z-index: -2; }
+.cpb-scrim {
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 88%, transparent) 45%, color-mix(in srgb, var(--color-bg) 55%, transparent) 100%),
+    radial-gradient(ellipse at 85% 20%, rgba(246, 174, 100, 0.22), transparent 55%);
+}
+.cpb-orb { position: absolute; z-index: -1; border-radius: 9999px; filter: blur(60px); opacity: 0.45; pointer-events: none; }
+.cpb-orb-a { width: 380px; height: 380px; left: -120px; bottom: -160px; background: var(--color-cyan); animation: cpb-float 9s ease-in-out infinite; }
+.cpb-orb-b { width: 300px; height: 300px; right: 8%; top: -140px; background: var(--color-amber); animation: cpb-float 11s ease-in-out infinite reverse; }
+.cpb-badge, .cpb-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9999px;
+  padding: 0.35rem 0.85rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+}
+.cpb-badge { background: var(--color-cyan); color: var(--color-bg); animation: cpb-pulse 1.8s ease-out infinite; }
+.cpb-chip { border: 1px solid rgba(246, 174, 100, 0.6); color: var(--color-amber); background: rgba(246, 174, 100, 0.08); }
+.cpb-price {
+  position: relative; padding: 2px; border-radius: 1.25rem;
+  background: linear-gradient(120deg, var(--color-amber), var(--color-cyan), var(--color-amber));
+  background-size: 250% 250%;
+  animation: gradient-shift 6s ease infinite;
+  box-shadow: 0 20px 60px rgba(246, 174, 100, 0.25);
+}
+.cpb-price-inner { border-radius: calc(1.25rem - 2px); background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent); backdrop-filter: blur(8px); }
+.cpb-amount {
+  background: linear-gradient(90deg, var(--color-cyan), #fff 60%, var(--color-amber));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.cpb-cta { box-shadow: 0 0 0 0 rgba(60, 224, 124, 0.6); animation: cpb-pulse 2.4s ease-out infinite; }
+@keyframes cpb-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(60, 224, 124, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 14px rgba(60, 224, 124, 0); }
+}
+@keyframes cpb-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(40px, -24px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cpb-orb, .cpb-badge, .cpb-price, .cpb-cta { animation: none; }
+}

@@ -90,6 +90,7 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 - High-contrast dark green Register Now buttons with white text in desktop and mobile navigation
 - Four original, coordinated technology images in `public/images/programmes/` — cybersecurity, artificial intelligence, blockchain and quantum computing; optimized WebP assets served with responsive Next.js Image sizing and descriptive alt text
 - Full-width programme grid with image banners, green overlays, discipline accents, clear course links and a single-column mobile layout
+- **Course promotion on `/courses`**: while the 2027 offer runs, a hero banner ([`CoursesPromoBanner.tsx`](src/components/sections/CoursesPromoBanner.tsx)) announces the confirmed Batch 1 run (Jan–Apr 2027) of the Advanced Certificate in AI Security and Governance Management at the promotional fee, and the course leads its category as a featured card; the course page and its registration form show the standard fee struck through beside the promotional fee. Prices and dates come from [`src/lib/ai-governance-intake.ts`](src/lib/ai-governance-intake.ts) and the promotion hides itself once the offer ends
 - Compact homepage sections with no chips or centred template layouts: labels are plain text, Career Outcomes and the FAQs use mirrored splits and joined panels, and card grids leave no orphan rows
 - Larger custom illustrated feature icons and a contrasting Singapore feature section
 - India and Vietnam online-learning admissions imagery with a prominent short programme enquiry form
