@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/study-in-singapore"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/academic-and-examination-board"), changeFrequency: "monthly", priority: 0.6 },
     { url: url("/apply"), changeFrequency: "monthly", priority: 0.7 },
+    { url: url("/courses/advanced-certificate-in-ai-security-and-governance-management/register"), changeFrequency: "monthly", priority: 0.7 },
     { url: url("/training-management-system"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/learning-management-system"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/ai-solutions"), changeFrequency: "monthly", priority: 0.9 },
