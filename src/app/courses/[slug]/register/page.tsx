@@ -37,7 +37,7 @@ async function getCourse(slug: string) {
 }
 
 /** The only intake open for registration (owner, 11 Dec 2026); no dropdown. */
-const INTAKE = "Batch 1 (Jan–Apr 2027)";
+const INTAKE = "Batch 1-2027";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!course) return { title: "Page not found" };
   const canonical = absoluteHtmlUrl(SITE_ORIGIN, `/courses/${course.slug}/register`);
   const title = `Register: ${course.title}`;
-  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Register for Batch 1 (January to April 2027) and Admissions will confirm your place.`;
+  const description = `Register as a student for the ${course.title} at Tertiary Infotech Academy, Singapore. Live online classes, three evenings a week. Register for Batch 1-2027 and Admissions will confirm your place.`;
   return {
     title,
     description,
