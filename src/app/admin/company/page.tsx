@@ -35,8 +35,9 @@ export default async function PrincipalPage({
     if (entries.principal_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entries.principal_email)) {
       redirect("/admin/company?err=" + encodeURIComponent("Enter a valid email address for the Principal."));
     }
-    if (entries.principal_signature_url && !/^https?:\/\//.test(entries.principal_signature_url)) {
-      redirect("/admin/company?err=" + encodeURIComponent("The signature image must be a full https:// link."));
+    // An https link, or a PNG/JPEG data URL (kept out of the public repo and media library).
+    if (entries.principal_signature_url && !/^(https?:\/\/|data:image\/(png|jpeg);base64,)/.test(entries.principal_signature_url)) {
+      redirect("/admin/company?err=" + encodeURIComponent("The signature image must be a full https:// link or a PNG data URL."));
     }
     await writeSettings(entries);
     revalidatePath("/admin/company");

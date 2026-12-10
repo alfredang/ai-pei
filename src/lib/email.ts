@@ -5,7 +5,8 @@ import { getCredential } from "./secrets";
 
 const OAuth2 = google.auth.OAuth2;
 
-type Mail = { to: string; cc?: string[]; replyTo?: string; subject: string; html: string };
+export type MailAttachment = { filename: string; content: Buffer; contentType: string };
+type Mail = { to: string; cc?: string[]; replyTo?: string; subject: string; html: string; attachments?: MailAttachment[] };
 
 const FROM_NAME = "Tertiary Infotech Academy";
 
@@ -50,6 +51,7 @@ async function sendViaGmail(creds: GmailCreds, mail: Mail) {
     replyTo: mail.replyTo || creds.user,
     subject: mail.subject,
     html: mail.html,
+    attachments: mail.attachments,
   });
   await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
 }
@@ -68,6 +70,7 @@ async function sendViaSmtp(cfg: SmtpConfig, mail: Mail) {
     replyTo: mail.replyTo || cfg.from,
     subject: mail.subject,
     html: mail.html,
+    attachments: mail.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
   });
 }
 
@@ -101,7 +104,9 @@ function buildRawMessage(opts: {
   replyTo: string;
   subject: string;
   html: string;
+  attachments?: MailAttachment[];
 }): string {
+  const b64 = (b: Buffer) => b.toString("base64").replace(/.{76}/g, "$&\r\n");
   const headers = [
     `From: ${opts.from}`,
     `To: ${opts.to}`,
@@ -109,13 +114,35 @@ function buildRawMessage(opts: {
     `Reply-To: ${opts.replyTo}`,
     `Subject: =?UTF-8?B?${Buffer.from(opts.subject, "utf8").toString("base64")}?=`,
     "MIME-Version: 1.0",
-    'Content-Type: text/html; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
-  ]
-    .filter(Boolean)
-    .join("\r\n");
-  const body = Buffer.from(opts.html, "utf8").toString("base64");
-  const raw = `${headers}\r\n\r\n${body}`;
+  ].filter(Boolean);
+  const htmlPart = ['Content-Type: text/html; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", b64(Buffer.from(opts.html, "utf8"))].join("\r\n");
+  let raw: string;
+  if (!opts.attachments?.length) {
+    raw = `${headers.join("\r\n")}\r\n${htmlPart}`;
+  } else {
+    // multipart/mixed: the HTML body, then each attachment.
+    const boundary = `tia-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    const parts = [
+      htmlPart,
+      ...opts.attachments.map((a) => {
+        const name = a.filename.replace(/["\r\n]/g, "");
+        return [
+          `Content-Type: ${a.contentType}; name="${name}"`,
+          `Content-Disposition: attachment; filename="${name}"`,
+          "Content-Transfer-Encoding: base64",
+          "",
+          b64(a.content),
+        ].join("\r\n");
+      }),
+    ];
+    raw = [
+      ...headers,
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      "",
+      ...parts.map((p) => `--${boundary}\r\n${p}`),
+      `--${boundary}--`,
+    ].join("\r\n");
+  }
   return Buffer.from(raw, "utf8").toString("base64url");
 }
 
@@ -237,6 +264,6 @@ function escape(s: string) {
 }
 
 /** A transactional email from the academy (sign-in codes, LMS notices). */
-export async function sendSystemEmail(opts: { to: string; subject: string; html: string }) {
+export async function sendSystemEmail(opts: { to: string; cc?: string[]; subject: string; html: string; attachments?: MailAttachment[] }) {
   await deliver(opts);
 }

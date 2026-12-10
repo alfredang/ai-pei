@@ -64,6 +64,7 @@ export default async function ClassesAdminPage({
     const typed = String(formData.get("runCode") ?? "").trim().toUpperCase();
     if (typed && !/^[A-Z0-9-]{3,32}$/.test(typed)) redirect("/admin/classes?err=code");
     const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
+    const [course] = await db.select({ courseCode: courses.courseCode }).from(courses).where(eq(courses.id, courseId)).limit(1);
     const ids: number[] = [];
     try {
       for (const [i, moduleId] of moduleIds.entries()) {
@@ -73,7 +74,8 @@ export default async function ClassesAdminPage({
             courseId,
             moduleId,
             // A typed Course Run ID names the first class; the others are generated.
-            runCode: i === 0 && typed ? typed : await nextRunCode(),
+            // Generated: <Course Code>-<MM>-<YYYY> of the start date when there is one.
+            runCode: i === 0 && typed ? typed : await nextRunCode({ courseCode: course?.courseCode ?? null, startDate: moduleIds.length === 1 ? date("startDate") : null }),
             title: String(formData.get("title") ?? "").trim().slice(0, 500) || null,
             // Dates typed here are one class's; several classes get theirs from "Generate timetable".
             startDate: moduleIds.length === 1 ? date("startDate") : null,
@@ -142,8 +144,8 @@ export default async function ClassesAdminPage({
               </select>
             </div>
             <div>
-              <label htmlFor="runCode" className="admin-label">Course Run ID (blank = generate)</label>
-              <input id="runCode" name="runCode" placeholder="C123456" className="admin-input font-mono" />
+              <label htmlFor="runCode" className="admin-label">Course Run ID (blank = Course Code-MM-YYYY of the start date)</label>
+              <input id="runCode" name="runCode" placeholder="TGS-2026065022-01-2027" className="admin-input font-mono" />
             </div>
             <div className="md:col-span-2">
               <label htmlFor="title" className="admin-label">Class name (optional)</label>

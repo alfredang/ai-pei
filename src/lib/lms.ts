@@ -128,7 +128,28 @@ export async function classRoster(classId: number) {
 }
 
 /** "C" + 6 digits, unique. */
-export async function nextRunCode(): Promise<string> {
+/**
+ * Course Run ID (owner's rule, 11 Dec 2026): <Course Code>-<MM>-<YYYY> of the start
+ * month, e.g. TGS-2026065022-01-2027, as on the registration page. Upper case, as
+ * registration upper-cases what the student types. Null without a real code or a start date.
+ */
+export function courseRunId(courseCode: string | null | undefined, startIso: string | null | undefined): string | null {
+  const code = (courseCode ?? "").trim().toUpperCase();
+  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(startIso ?? "");
+  if (!code || /X{3,}/.test(code) || !m) return null;
+  return `${code}-${m[2]}-${m[1]}`;
+}
+
+/** A free Course Run ID: the course's own format when it has a code and a start date (a second run that month adds -2, -3…), else C######. */
+export async function nextRunCode(course?: { courseCode: string | null; startDate: string | null }): Promise<string> {
+  const base = courseRunId(course?.courseCode, course?.startDate);
+  if (base) {
+    for (let n = 1; n < 20; n++) {
+      const code = n === 1 ? base : `${base}-${n}`;
+      const [hit] = await db.select({ id: classes.id }).from(classes).where(eq(classes.runCode, code)).limit(1);
+      if (!hit) return code;
+    }
+  }
   for (let i = 0; i < 20; i++) {
     const code = `C${String(Math.floor(100000 + Math.random() * 900000))}`;
     const [hit] = await db.select({ id: classes.id }).from(classes).where(eq(classes.runCode, code)).limit(1);

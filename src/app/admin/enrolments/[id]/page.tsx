@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import QRCode from "qrcode";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { studentContracts } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { INSTALMENT_CAPS, contractDefaults, contractWarnings, loadContract, normaliseContract, type ContractData } from "@/lib/contracts";
 import { releaseContract } from "@/lib/enrolment";
+import { SIGNED_CONTRACT_CC, deliverSignedContract } from "@/lib/contract-pdf";
 import { requestOrigin } from "@/lib/request-origin";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { ContractStatusText } from "../ContractStatusText";
@@ -18,6 +20,9 @@ const NOTES: Record<string, string> = {
   "welcome-email": "The student is enrolled. The welcome email could not be sent: check the Gmail credentials in Settings → Credentials.",
   "contract-email": "The contract is released and the student can open it in the LMS, but the email could not be sent: check the Gmail credentials in Settings → Credentials, or copy the contract link below to the student.",
   emailed: "The contract was emailed to the student.",
+  "pdf-sent": "The signed contract PDF was filed in Google Drive and emailed to the student, copied to the academy.",
+  "pdf-partial": "Only part of it worked: check the Drive link and the server log ([contracts]); the Google OAuth account in Settings → Credentials does both.",
+  "pdf-failed": "The signed contract PDF could not be made, filed or emailed: check the server log ([contracts]).",
   locked: "A signed or void contract cannot be changed.",
 };
 
@@ -67,6 +72,8 @@ export default async function ContractEditorPage({
   const editable = contract.status === "draft" || contract.status === "sent";
   const self = `/admin/enrolments/${contractId}`;
   const link = `${await requestOrigin()}/lms/contracts/${contractId}`;
+  // The student scans this to open the contract on their phone, signs in with the emailed code and signs.
+  const qr = await QRCode.toDataURL(link, { margin: 1, width: 480, errorCorrectionLevel: "M" });
 
   async function save(formData: FormData) {
     "use server";
@@ -98,6 +105,14 @@ export default async function ContractEditorPage({
     redirect(`${self}?note=${result.emailed ? "emailed" : "contract-email"}`);
   }
 
+  async function resendSigned() {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const r = await deliverSignedContract(contractId, await requestOrigin());
+    revalidatePath(self);
+    redirect(`${self}?note=${r.filed && r.emailed ? "pdf-sent" : r.filed || r.emailed ? "pdf-partial" : "pdf-failed"}`);
+  }
+
   async function setVoid(formData: FormData) {
     "use server";
     await requireStaff(["admin"]);
@@ -107,7 +122,17 @@ export default async function ContractEditorPage({
     if (current && (to === "void" || current.contract.status === "void")) {
       await db
         .update(studentContracts)
-        .set({ status: to, updatedAt: new Date(), ...(to === "draft" ? { studentSignature: null, signedName: null, signedAt: null, form12AcknowledgedAt: null, sentAt: null } : {}) })
+        .set({
+          status: to,
+          updatedAt: new Date(),
+          ...(to === "draft"
+            ? {
+                studentSignature: null, signedName: null, signedAt: null, form12AcknowledgedAt: null, sentAt: null,
+                // The Principal countersigns again when the student signs the corrected contract.
+                data: { ...normaliseContract(current.contract.data), peiSignature: "", peiSignedDate: "", signedPdfUrl: "" },
+              }
+            : {}),
+        })
         .where(eq(studentContracts.id, contractId));
     }
     revalidatePath(self);
@@ -158,11 +183,22 @@ export default async function ContractEditorPage({
       <section className="glass p-5 grid gap-3">
         <h2 className="font-display text-lg font-semibold">Release to the student</h2>
         {contract.status === "signed" ? (
-          <p className="text-sm">
-            Signed by <strong>{contract.signedName}</strong> on{" "}
-            {contract.signedAt?.toLocaleString("en-SG", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Singapore" })} (SGT), after acknowledging the Form 12 Advisory Note.
-            The 7-working-day cooling-off period runs from that date.
-          </p>
+          <>
+            <p className="text-sm">
+              Signed by <strong>{contract.signedName}</strong> on{" "}
+              {contract.signedAt?.toLocaleString("en-SG", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Singapore" })} (SGT), after acknowledging the Form 12 Advisory Note,
+              and countersigned for the academy by {d.peiSignatory}{d.peiTitle ? `, ${d.peiTitle}` : ""}. The 7-working-day cooling-off period runs from that date.
+            </p>
+            <p className="text-sm text-(--color-muted)">
+              The signed PDF is filed in Google Drive (35 Tertiary PEI Projects → course → class → Student Contracts) and emailed to the student, copied to {SIGNED_CONTRACT_CC.join(" and ")}.
+              {d.signedPdfUrl ? "" : " It is not in Drive yet."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {d.signedPdfUrl && <a href={d.signedPdfUrl} target="_blank" rel="noopener noreferrer" className="admin-btn-ghost">Open in Google Drive</a>}
+              <a href={`/api/contracts/${contractId}/pdf`} className="admin-btn-ghost">Download PDF</a>
+              <form action={resendSigned}><button className="admin-btn">File in Drive and email again</button></form>
+            </div>
+          </>
         ) : contract.status === "void" ? (
           <p className="text-sm text-(--color-muted)">This contract is void and the student can no longer open it.</p>
         ) : (
@@ -182,6 +218,17 @@ export default async function ContractEditorPage({
             <div className="flex flex-wrap items-center gap-2">
               <form action={release}><button className="admin-btn">{contract.status === "sent" ? "Email the contract again" : "Release and email to student"}</button></form>
               <code className="text-xs text-(--color-muted) break-all">{link}</code>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <img src={qr} alt={`QR code to open and sign contract ${contract.contractNo}`} width={176} height={176} className="rounded-lg bg-[#fff] p-2" />
+              <div className="grid gap-2 text-sm text-(--color-muted) max-w-md">
+                <p>
+                  {contract.status === "sent"
+                    ? "The student scans this QR code with their phone, signs in with the code emailed to them, and signs on the screen."
+                    : "Once released, the student scans this QR code with their phone, signs in with the code emailed to them, and signs on the screen."}
+                </p>
+                <a href={qr} download={`${contract.contractNo}-sign-QR.png`} className="admin-btn-ghost w-fit">Download QR code</a>
+              </div>
             </div>
           </>
         )}

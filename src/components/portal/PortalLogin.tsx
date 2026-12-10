@@ -199,7 +199,7 @@ function RegisterCard({ initialRunCode, initialEmail }: { initialRunCode: string
           </Field>
           <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end">
             <Field label="Course Run ID" id="reg-run">
-              <input id="reg-run" required value={runCode} onChange={(e) => setRunCode(e.target.value.toUpperCase())} placeholder="C000000" className="portal-input font-mono tracking-wider" />
+              <input id="reg-run" required value={runCode} onChange={(e) => setRunCode(e.target.value.toUpperCase())} placeholder="TGS-2026065022-01-2027" className="portal-input font-mono tracking-wider" />
             </Field>
             <fieldset>
               <legend className="portal-label">I am a</legend>

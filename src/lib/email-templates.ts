@@ -83,6 +83,25 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <p style="color:#4F6358;font-size:13px">Sign in with the email address this message was sent to. You have a 7-working-day cooling-off period from the date you sign.</p>`),
   },
   {
+    key: "student_contract_signed",
+    label: "Signed student contract",
+    description: "Sent with the signed contract as a PDF once the student has signed and the Principal has countersigned (copied to the academy).",
+    variables: [
+      { token: "{NAME}", description: "Student's name" },
+      { token: "{COURSE}", description: "Course title" },
+      { token: "{CLASS}", description: "Course Run ID / class code" },
+      { token: "{CONTRACT_NO}", description: "Contract number" },
+      { token: "{SIGNED_DATE}", description: "Date the student signed" },
+      { token: "{CONTRACT_URL}", description: "Link to the contract in the LMS" },
+    ],
+    subject: "Your signed student contract {CONTRACT_NO}",
+    html: wrap(`<h2 style="margin:0 0 12px">Your signed student contract</h2>
+<p>Hi {NAME},</p>
+<p>Thank you for signing your PEI-Student Contract <strong>{CONTRACT_NO}</strong> for <strong>{COURSE}</strong> (class {CLASS}) on {SIGNED_DATE}. The academy has countersigned it, and a PDF copy is attached for your records.</p>
+<p>You can also open it at any time in the LMS: <a href="{CONTRACT_URL}">My student contract</a>.</p>
+<p style="color:#4F6358;font-size:13px">You have a 7-working-day cooling-off period from {SIGNED_DATE}. To withdraw within that period, reply to this email.</p>`),
+  },
+  {
     key: "certificate_issued",
     label: "Certificate issued",
     description: "Sent when a student's certificate is ready to download.",

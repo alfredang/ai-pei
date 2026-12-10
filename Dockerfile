@@ -26,6 +26,9 @@ ENV HOSTNAME=0.0.0.0
 # refresh-token exchange returns 401 — surfacing as "Invalid bearer token"
 # 4s into a multi-turn generation.
 ENV HOME=/home/app
+# Headless Chromium prints the signed PEI-Student Contract to PDF (src/lib/contract-pdf.ts).
+RUN apk add --no-cache chromium nss freetype harfbuzz ca-certificates ttf-freefont font-liberation
+ENV CHROMIUM_PATH=/usr/bin/chromium-browser
 RUN addgroup -S app \
   && adduser -S app -G app -h /home/app \
   && mkdir -p /home/app/.claude \

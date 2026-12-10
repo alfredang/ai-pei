@@ -62,6 +62,12 @@ export type ContractData = {
   // Signing
   contractDate: string;
   peiSignatory: string;
+  // Stamped when the student signs: the Principal's signature, countersigning for the PEI.
+  peiTitle: string;
+  peiSignature: string; // data:image/… URL or https:// link; empty until countersigned
+  peiSignedDate: string;
+  // The signed PDF's Google Drive link (the PDF itself is never kept on the server).
+  signedPdfUrl: string;
 };
 
 export const INSTALMENT_CAPS: Record<ContractData["instalmentCap"], string> = {
@@ -136,7 +142,18 @@ export function normaliseContract(raw: unknown): ContractData {
     latePaymentDays: text(d.latePaymentDays, 8) || "7",
     contractDate: text(d.contractDate, 32),
     peiSignatory: text(d.peiSignatory, 255),
+    peiTitle: text(d.peiTitle, 255),
+    peiSignature: signatureImage(d.peiSignature),
+    peiSignedDate: text(d.peiSignedDate, 32),
+    signedPdfUrl: /^https:\/\/drive\.google\.com\//.test(text(d.signedPdfUrl, 500)) ? text(d.signedPdfUrl, 500) : "",
   };
+}
+
+/** A signature image the contract may show: a PNG/JPEG data URL or an https link; anything else is dropped. */
+function signatureImage(v: unknown): string {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (s.length > 400_000) return "";
+  return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s) || /^https:\/\/\S+$/.test(s) ? s : "";
 }
 
 /** "2026-12-08" → "08/12/2026" (the contract's DD/MM/YYYY). */

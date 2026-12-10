@@ -31,7 +31,7 @@ const DEFINITIONS: [string, string][] = [
 function Page({ children, footer, onePage }: { children: React.ReactNode; footer?: string; onePage?: boolean }) {
   // onePage: tighter type in print, for a form that must stay on a single sheet (Form 12).
   return (
-    <section className={`contract-page relative mx-auto w-full max-w-[210mm] bg-[#fff] text-[#111] shadow-lg print:shadow-none px-[18mm] py-[16mm] text-[11pt] leading-[1.45] ${onePage ? "print:py-[11mm] print:text-[10pt] print:leading-[1.32]" : ""}`}>
+    <section className={`contract-page relative mx-auto w-full max-w-[210mm] bg-[#fff] text-[#111] shadow-lg print:shadow-none px-4 sm:px-[18mm] print:px-[18mm] py-[16mm] text-[11pt] leading-[1.45] ${onePage ? "print:py-[11mm] print:text-[10pt] print:leading-[1.32]" : ""}`}>
       <div className="text-right text-[8.5pt] text-[#555] mb-4">{footer ?? VERSION}</div>
       {children}
     </section>
@@ -422,9 +422,13 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
       <Page>
         <p>The parties hereby acknowledge and agree to the terms stated in this Contract.</p>
         <p className="mt-8 font-bold">SIGNED by the PEI</p>
-        <div className="mt-16 border-t border-[#333] w-[18rem] pt-1">Authorised Signatory of the PEI</div>
+        <div className="mt-3 h-16 flex items-end">
+          {d.peiSignature && <img src={d.peiSignature} alt={`Signature of ${d.peiSignatory}`} className="h-16 w-auto" />}
+        </div>
+        <div className="border-t border-[#333] w-[18rem] pt-1">Authorised Signatory of the PEI</div>
         <p className="mt-1">Name: {d.peiSignatory}</p>
-        <p>Date: {d.contractDate}</p>
+        {d.peiTitle && <p>Designation: {d.peiTitle}</p>}
+        <p>Date: {d.peiSignedDate || d.contractDate}</p>
 
         <p className="mt-12 font-bold">SIGNED by the Contracting Party</p>
         <div className="mt-3 h-16 flex items-end">
