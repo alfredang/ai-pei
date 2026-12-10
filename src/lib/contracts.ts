@@ -242,7 +242,11 @@ export async function contractDefaults(classId: number, userId: number): Promise
   const promo = promotionApplies(course.slug, cls.moduleId, cls.startDate, today) ? AI_GOVERNANCE_OFFER : null;
   const months = monthsOf(proposal?.durationMonths ?? "");
   const end = cls.endDate ?? sessions.at(-1)?.sessionDate ?? null;
-  const assessments = sessions.filter((s) => /assess|exam/i.test(s.title ?? ""));
+  // Exam sessions are the module's sessions with no lesson ("Generate timetable"); a title match only
+  // for older timetables, and never on "assess" (a topic such as "AI Risk Assessment" is not an exam).
+  const assessments = sessions.some((s) => s.moduleId && !s.lessonId)
+    ? sessions.filter((s) => s.moduleId && !s.lessonId)
+    : sessions.filter((s) => /\bexam\b/i.test(s.title ?? ""));
 
   const moduleHours = mods.reduce((sum, m) => sum + (Number(/(\d+)\s*hours?/i.exec(m.duration ?? "")?.[1]) || 0), 0);
   const schedule = [
