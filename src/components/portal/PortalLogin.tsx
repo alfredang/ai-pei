@@ -43,6 +43,8 @@ export function PortalLogin({ portal, brand }: { portal: Portal; brand: Brand })
   const next = params.get("next") ?? params.get("from") ?? "";
   const urlError = params.get("error");
   const isAdmin = portal === "admin";
+  // A student who opened a contract link lands here first: say why, and leave out the registration form.
+  const forContract = !isAdmin && next.startsWith("/lms/contracts/");
 
   return (
     <main className="portal-login">
@@ -51,14 +53,14 @@ export function PortalLogin({ portal, brand }: { portal: Portal; brand: Brand })
         <Link href="/" className="portal-login-brand">
           <BrandMark brand={brand} />
         </Link>
-        {isAdmin ? <StaffWelcome /> : <LearnerWelcome initialRunCode={params.get("class") ?? ""} initialEmail={params.get("email") ?? ""} />}
+        {isAdmin ? <StaffWelcome /> : forContract ? <ContractWelcome /> : <LearnerWelcome initialRunCode={params.get("class") ?? ""} initialEmail={params.get("email") ?? ""} />}
       </section>
       <section className="portal-login-form">
         {/* Stacked (mobile) layout: the sign-in card comes first, so it carries the brand. */}
         <Link href="/" className="lg:hidden flex items-center gap-3 w-full max-w-md mb-6">
           <BrandMark brand={brand} />
         </Link>
-        <SignInCard portal={portal} next={next} urlError={urlError ? (OAUTH_ERRORS[urlError] ?? OAUTH_ERRORS.oauth) : null} />
+        <SignInCard portal={portal} next={next} forContract={forContract} urlError={urlError ? (OAUTH_ERRORS[urlError] ?? OAUTH_ERRORS.oauth) : null} />
       </section>
     </main>
   );
@@ -109,6 +111,20 @@ function StaffWelcome() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function ContractWelcome() {
+  return (
+    <div className="relative">
+      <p className="portal-kicker mb-3">Student contract</p>
+      <h1 className="font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-bold leading-tight">
+        Read and sign your <span className="gradient-text">student contract</span>
+      </h1>
+      <p className="mt-3 text-(--color-muted) max-w-xl">
+        Your contract carries your identity number, so it opens only after you sign in. Read it, sign on the screen, and we email you the signed PDF.
+      </p>
     </div>
   );
 }
@@ -238,7 +254,7 @@ function RegisterCard({ initialRunCode, initialEmail }: { initialRunCode: string
 
 /* ─── Sign-in card (right panel) ─────────────────────────────────────────── */
 
-function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; urlError: string | null }) {
+function SignInCard({ portal, next, forContract, urlError }: { portal: Portal; next: string; forContract: boolean; urlError: string | null }) {
   const isAdmin = portal === "admin";
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
@@ -312,14 +328,16 @@ function SignInCard({ portal, next, urlError }: { portal: Portal; next: string; 
     <div className="w-full max-w-md">
       <p className="portal-kicker mb-2">Welcome back</p>
       <h2 className="font-display text-[clamp(1.5rem,2.2vw,2rem)] font-bold">
-        {isAdmin ? "Sign in to the staff portal" : "Sign in to the LMS"}
+        {isAdmin ? "Sign in to the staff portal" : forContract ? "Sign in to open your contract" : "Sign in to the LMS"}
       </h2>
       <p className="mt-2 text-(--color-muted)">
         {step === "password"
           ? "Enter your email and password."
           : isAdmin
             ? "Enter your staff email and we’ll send you a one-time code. No password needed."
-            : "Enter the email you registered with and we’ll send you a one-time code. No password needed."}
+            : forContract
+              ? "Enter the email address we sent your contract to. We’ll email you a one-time code, and your contract opens once you enter it."
+              : "Enter the email you registered with and we’ll send you a one-time code. No password needed."}
       </p>
 
       {isAdmin && (

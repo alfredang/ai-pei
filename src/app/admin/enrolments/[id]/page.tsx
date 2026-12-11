@@ -7,7 +7,9 @@ import { db } from "@/db";
 import { studentContracts } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { INSTALMENT_CAPS, contractDefaults, contractWarnings, loadContract, normaliseContract, type ContractData } from "@/lib/contracts";
+import { SIGN_LINK_DAYS, contractSignPath } from "@/lib/contract-sign";
 import { releaseContract } from "@/lib/enrolment";
+import { CopyButton } from "@/components/admin/CopyButton";
 import { SIGNED_CONTRACT_CC, deliverSignedContract } from "@/lib/contract-pdf";
 import { requestOrigin } from "@/lib/request-origin";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
@@ -71,9 +73,9 @@ export default async function ContractEditorPage({
   const warnings = contractWarnings(d);
   const editable = contract.status === "draft" || contract.status === "sent";
   const self = `/admin/enrolments/${contractId}`;
-  const link = `${await requestOrigin()}/lms/contracts/${contractId}`;
-  // The student scans this to open the contract on their phone, signs in with the emailed code and signs.
-  const qr = await QRCode.toDataURL(link, { margin: 1, width: 480, errorCorrectionLevel: "M" });
+  // The private signing link (no sign-in) and its QR code, once the contract is released.
+  const link = contract.status === "sent" ? `${await requestOrigin()}${contractSignPath(contract)}` : "";
+  const qr = link && await QRCode.toDataURL(link, { margin: 1, width: 480, errorCorrectionLevel: "M" });
 
   async function save(formData: FormData) {
     "use server";
@@ -217,19 +219,21 @@ export default async function ContractEditorPage({
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <form action={release}><button className="admin-btn">{contract.status === "sent" ? "Email the contract again" : "Release and email to student"}</button></form>
-              <code className="text-xs text-(--color-muted) break-all">{link}</code>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
+            {qr && <div className="flex flex-wrap items-center gap-4">
               <img src={qr} alt={`QR code to open and sign contract ${contract.contractNo}`} width={176} height={176} className="rounded-lg bg-[#fff] p-2" />
               <div className="grid gap-2 text-sm text-(--color-muted) max-w-md">
                 <p>
-                  {contract.status === "sent"
-                    ? "The student scans this QR code with their phone, signs in with the code emailed to them, and signs on the screen."
-                    : "Once released, the student scans this QR code with their phone, signs in with the code emailed to them, and signs on the screen."}
+                  Private signing link: the student opens it, or scans the QR code, and signs with no sign-in. Anyone who has it can read the contract, with the ID number, and sign it, so send it only to the student.
+                  It works for {SIGN_LINK_DAYS} days and closes once the contract is signed.
                 </p>
-                <a href={qr} download={`${contract.contractNo}-sign-QR.png`} className="admin-btn-ghost w-fit">Download QR code</a>
+                <code className="text-xs break-all">{link}</code>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a href={qr} download={`${contract.contractNo}-sign-QR.png`} className="admin-btn-ghost w-fit">Download QR code</a>
+                  <CopyButton text={link} />
+                </div>
               </div>
-            </div>
+            </div>}
           </>
         )}
         <form action={setVoid} className="pt-3 border-t border-(--color-border) flex items-center justify-between gap-3">

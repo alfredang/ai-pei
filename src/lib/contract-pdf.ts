@@ -29,24 +29,32 @@ function sign(payload: string): string {
   return crypto.createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-/** "<exp>.<sig>": the dot keeps the path out of the public pages' ".html" redirect. */
-export function contractViewToken(contractId: number): string {
-  const exp = Math.floor(Date.now() / 1000) + VIEW_TTL_SEC;
-  return `${exp}.${sign(`contract-view.${contractId}.${exp}`)}`;
+/** "<exp>.<sig>" for a payload: the dot keeps the path out of the public pages' ".html" redirect. */
+export function mintLinkToken(payload: string, ttlSec: number): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSec;
+  return `${exp}.${sign(`${payload}.${exp}`)}`;
 }
 
-export function contractViewValid(contractId: number, token: string): boolean {
+export function linkTokenValid(payload: string, token: string): boolean {
   const [exp, sig, ...rest] = token.split(".");
-  if (!exp || !sig || rest.length || !Number.isInteger(contractId)) return false;
+  if (!exp || !sig || rest.length) return false;
   const expiresAt = Number(exp);
   if (!Number.isFinite(expiresAt) || expiresAt < Date.now() / 1000) return false;
   let expected: string;
   try {
-    expected = sign(`contract-view.${contractId}.${exp}`);
+    expected = sign(`${payload}.${exp}`);
   } catch {
     return false;
   }
   return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+}
+
+export function contractViewToken(contractId: number): string {
+  return mintLinkToken(`contract-view.${contractId}`, VIEW_TTL_SEC);
+}
+
+export function contractViewValid(contractId: number, token: string): boolean {
+  return Number.isInteger(contractId) && linkTokenValid(`contract-view.${contractId}`, token);
 }
 
 function chromiumPath(): string {

@@ -134,7 +134,7 @@ export default async function ProgrammeRegistrationPage({
               <p className="mt-1 text-sm text-(--color-muted)">
                 {formatFee(status === "ended" ? standard.excl : offer.beforeGst)} before GST
                 {status !== "ended" && (
-                  <> · {offer.dates} · two instalments of {formatFee(offer.instalment)}, before the first class and two months after it</>
+                  <> · {offer.dates} · two instalments of {formatFee(offer.instalment)}, before the first class and after Module 1</>
                 )}
               </p>
             </div>

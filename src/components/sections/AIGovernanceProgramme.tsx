@@ -114,7 +114,7 @@ export function AIGovernanceHero({
             <div className="grid gap-y-2 rounded-xl border border-(--color-border) bg-(--color-bg-elevated) px-4 py-3 text-sm sm:grid-cols-[1fr_1.1fr_1.2fr] sm:items-center sm:gap-4 sm:px-5">
               <p className="font-display text-lg font-bold">Two equal instalments</p>
               <p><strong className="me-2 text-(--color-cyan)">{formatFee(offer.instalment)}</strong>before the first class</p>
-              <p><strong className="me-2 text-(--color-cyan)">{formatFee(offer.instalment)}</strong>two months after the first class</p>
+              <p><strong className="me-2 text-(--color-cyan)">{formatFee(offer.instalment)}</strong>after Module 1</p>
             </div>
           )}
           <div className="mt-3 rounded-lg border border-(--color-border) bg-(--color-bg-elevated) px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">

@@ -170,7 +170,7 @@ function addMonths(iso: string, months: number): string {
 
 /**
  * The AI Security and Governance full-certificate promotion (S$1,000 + GST,
- * two equal instalments: before the first class and two months after it).
+ * two equal instalments: before the first class and after Module 1).
  * It applies to a whole-course class (no module) starting within the offer
  * period, or with no start date yet while the offer has not ended.
  */
@@ -241,6 +241,9 @@ export async function contractDefaults(classId: number, userId: number): Promise
   const fee = courseFee(Math.max(1, mods.length));
   const promo = promotionApplies(course.slug, cls.moduleId, cls.startDate, today) ? AI_GOVERNANCE_OFFER : null;
   const months = monthsOf(proposal?.durationMonths ?? "");
+  // The promotion's second instalment: after Module 1, and never sooner than two months after the first.
+  const module1End = sessions.filter((s) => s.moduleId && s.moduleId === mods[0]?.id).at(-1)?.sessionDate;
+  const second = addMonths(today, 2);
   const end = cls.endDate ?? sessions.at(-1)?.sessionDate ?? null;
   // Exam sessions are the module's sessions with no lesson ("Generate timetable"); a title match only
   // for older timetables, and never on "assess" (a topic such as "AI Risk Assessment" is not an exam).
@@ -291,7 +294,7 @@ export async function contractDefaults(classId: number, userId: number): Promise
             {
               label: "2nd instalment",
               amount: money(promo.includingGst - promo.instalment),
-              due: cls.startDate ? formatDate(addMonths(cls.startDate, 2)) : "Two months after the first class",
+              due: module1End ? `${formatDate(module1End > second ? module1End : second)} (after Module 1)` : "After Module 1",
             },
           ],
         }
