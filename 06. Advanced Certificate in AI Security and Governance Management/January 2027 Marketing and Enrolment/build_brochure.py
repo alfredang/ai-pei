@@ -59,6 +59,22 @@ def fits(text, font, size, width):
     assert used <= width, f"{text!r} is {used:.0f}pt wide, {width:.0f}pt available"
 
 
+def repaint_instalments(img):
+    """Replace "S$545 two months after the first class" in the flyer artwork with "S$545 after Module 1".
+
+    Owner, 11 Dec 2026. "S$545" stays; the words after it sit on a near-white ground.
+    """
+    img = img.copy()
+    scale = img.width / 1654
+    x0, y0, x1, y1 = (round(v * scale) for v in (1068, 1974, 1580, 2022))
+    ground = img.getpixel((x1 + 8, (y0 + y1) // 2))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((x0, y0, x1, y1), fill=ground)
+    face = ImageFont.truetype("/System/Library/Fonts/Avenir Next.ttc", round(34.5 * scale), index=5)  # Medium
+    draw.text((x0 + round(4 * scale), round(2008 * scale)), "after Module 1", font=face, fill="#101318", anchor="ls")
+    return img
+
+
 def repaint_strip(img):
     """Replace "100% LIVE ONLINE • PART-TIME • 117 HOURS" in the flyer artwork.
 
@@ -147,7 +163,7 @@ def draw_qr(c, x, y, size):
 
 def flyer_page(c):
     # Embedded at 1055 x 1491 (about 180 dpi on A4), as in the earlier brochures.
-    picture(c, repaint_strip(flyer).resize((1055, 1491), Image.Resampling.LANCZOS), 0, 0, w, h)
+    picture(c, repaint_instalments(repaint_strip(flyer)).resize((1055, 1491), Image.Resampling.LANCZOS), 0, 0, w, h)
     box(c, 0, 538, w, 47, "#FFFFFF")
     headline = "3 EVENINGS A WEEK  /  7–10PM SGT"
     fits(headline, "ArialStrong", 19.5, 395 - 25)
@@ -173,7 +189,7 @@ def flyer_page(c):
         "Original course fee: S$5,886 including GST. S$5,400 before GST.",
         "Promotional course fee: S$1,090 including GST. S$1,000 before GST.",
         "1 Jan 2027 to 31 Dec 2027.",
-        "S$545 before the first class. S$545 two months after the first class.",
+        "S$545 before the first class. S$545 after Module 1.",
         "Register your interest.",
     ]
     t = c.beginText(28, h-25)

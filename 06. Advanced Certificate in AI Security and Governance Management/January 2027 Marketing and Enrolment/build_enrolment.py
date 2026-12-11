@@ -47,7 +47,7 @@ STEPS = [
     ("Review Form 12 and your student contract",
      ["Acknowledge the Advisory Note and sign the completed contract before paying."]),
     ("Pay the Academy’s invoices in two instalments",
-     ["Pay S$545 before class and S$545 two months after the first class (T+2). The signed contract will state the",
+     ["Pay S$545 before class and S$545 after Module 1. The signed contract will state the",
       "exact dates."]),
 ]
 fonts = Path("/System/Library/Fonts/Supplemental")

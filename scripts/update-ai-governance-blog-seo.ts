@@ -18,6 +18,8 @@ const WSQ_AI_SECURITY = "https://www.tertiarycourses.com.sg/wsq-ai-security-prof
 const SCHEDULE = "3 evenings a week from 7pm to 10pm Singapore time";
 
 const edits: [string, string][] = [
+  // Second instalment after Module 1 (owner, 11 Dec 2026).
+  ["<strong>Two months after the first class</strong> pay the remaining", "<strong>After Module 1</strong> pay the remaining"],
   [
     "covers those decisions. The January 2027 intake is part-time and fully live online, with a promotional course fee of",
     `covers those decisions, from AI governance to hands-on AI cyber security controls. The January 2027 intake is part-time and taught live online by an instructor, ${SCHEDULE}, with a promotional course fee of`,
