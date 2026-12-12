@@ -31,7 +31,7 @@ const DEFINITIONS: [string, string][] = [
 function Page({ children, footer, onePage }: { children: React.ReactNode; footer?: string; onePage?: boolean }) {
   // onePage: tighter type in print, for a form that must stay on a single sheet (Form 12).
   return (
-    <section className={`contract-page relative mx-auto w-full max-w-[210mm] bg-[#fff] text-[#111] shadow-lg print:shadow-none px-4 sm:px-[18mm] print:px-[18mm] py-[16mm] text-[11pt] leading-[1.45] ${onePage ? "print:py-[11mm] print:text-[10pt] print:leading-[1.32]" : ""}`}>
+    <section className={`contract-page relative mx-auto w-full max-w-[210mm] bg-[#fff] text-[#111] shadow-lg print:shadow-none px-4 sm:px-[18mm] print:px-[18mm] py-[16mm] text-[11pt] leading-[1.45] ${onePage ? "print:py-[9mm] print:text-[10pt] print:leading-[1.27]" : ""}`}>
       <div className="page-head text-right text-[8.5pt] text-[#555] mb-4">{footer ?? VERSION}</div>
       {children}
     </section>
@@ -496,7 +496,7 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
           ]}
         />
         <p className="mt-3">If you have any doubt about the contents of the Contract, or if the terms are different from what the agent or the PEI have informed you previously, or advertised, you should always seek advice and/or clarifications before signing the Contract.</p>
-        <hr className="my-5 border-dashed border-[#333]" />
+        <hr className="my-5 print:my-3 border-dashed border-[#333]" />
         <p className="italic">This portion below is to be completed by the signatory of the Student Contract, i.e. either the student, or if the student is below the age of 18, his parent or guardian.</p>
         {/* Laid out as the regulator's Form 12: captions under the blanks, the inapplicable choice struck through. */}
         <p className="mt-4 leading-[1.6]">
@@ -509,12 +509,12 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
         <p className="mt-2 leading-[1.6]">
           with <Field value={pei.name} caption="(name of PEI)" />
         </p>
-        <div className="mt-4 h-14 flex items-end justify-end">
+        <div className="mt-4 print:mt-1 h-14 flex items-end justify-end">
           {signed?.image && <img src={signed.image} alt={`Signature of ${signed.name}`} className="h-14 w-auto" />}
         </div>
         <div className="ml-auto w-[18rem] border-t border-[#333] pt-1 text-center text-[9.5pt] italic">(signature of student or parent / guardian)</div>
         <p className="mt-2 text-right">Date: {signed?.date ?? "________________"}</p>
-        <p className="mt-4 text-[9pt]">*Please delete whichever is inapplicable.</p>
+        <p className="mt-4 print:mt-2 text-[9pt]">*Please delete whichever is inapplicable.</p>
       </Page>
       )}
     </div>
