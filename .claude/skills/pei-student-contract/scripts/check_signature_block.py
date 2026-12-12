@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that a PEI-Student Contract page's signature block follows v4.0 exactly.
+"""Check that a PEI-Student Contract page's signature block follows v4.1 exactly (unchanged from v4.0).
 
 Usage: check_signature_block.py <URL or saved .html file>
 Exit 0 when the block has only the template's lines, 1 otherwise.
@@ -50,7 +50,7 @@ def main() -> int:
     for pat in FORBIDDEN:
         for l in lines:
             if re.search(pat, l, re.I):
-                problems.append(f"line not in v4.0: {l!r}")
+                problems.append(f"line not in v4.1: {l!r}")
     # Walk the template; a non-template line is allowed only as the value right after a label.
     i, prev_label = 0, None
     for l in lines:
@@ -68,7 +68,7 @@ def main() -> int:
     if problems:
         print("FAIL\n" + "\n".join(sorted(set(problems))))
         return 1
-    print("OK: signature block matches PEI-Student Contract v4.0")
+    print("OK: signature block matches PEI-Student Contract v4.1")
     return 0
 
 
