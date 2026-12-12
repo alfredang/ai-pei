@@ -79,4 +79,6 @@ It fails on a missing template heading or fixed line, a missing header "Standard
 
 ## 6. Re-print and resend a signed contract
 
+When asked to "send the signed copy", first check whether the automatic delivery already did (app log `[contracts] <contract no> filed in Google Drive` / `emailed with PDF`, or sales@'s Sent folder): signing sends it at once. If it went, report when and to whom instead of sending a duplicate; resend only after a fix or if the student did not receive it.
+
 After a format fix is deployed, re-run delivery for that contract: `deliverSignedContract(id, "https://<site>")` from a temporary tsx script with the production DB tunnel, the production `AUTH_SECRET` and `CONTRACT_RENDER_ORIGIN=https://<site>` (Chromium prints the public page). First confirm the deploy succeeded (Coolify `application_deployment_queues.status = finished` for the commit; a failed build silently keeps the old version live, often a Google Fonts fetch flake, retried by the next push) and that the checker passes on that contract's signed page. It replaces the Drive file of the same name and emails the student again with the cc. Confirm with the four checks above; tell the owner the student received a second email.
