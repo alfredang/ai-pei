@@ -518,7 +518,7 @@ export const courseFavourites = pgTable(
 );
 
 // PEI-Student Contract for one student in one class (Standard PEI-Student
-// Contract v4.0 + Form 12 advisory note). `data` holds the Schedule A–D
+// Contract v4.1 + Form 12 advisory note). `data` holds the Schedule A–D
 // fields as agreed; it is frozen once the student signs.
 // status: draft | sent | signed | void
 export const studentContracts = pgTable(

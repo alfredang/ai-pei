@@ -102,7 +102,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
       <div>
         <h1 className="page-title">Enrolments</h1>
         <p className="mt-1 text-sm text-(--color-muted) max-w-3xl">
-          Enrol a student in a class. This creates their LMS account, their place in the class and a draft PEI-Student Contract (Standard Contract version 4.0 with the Form 12 Advisory Note),
+          Enrol a student in a class. This creates their LMS account, their place in the class and a draft PEI-Student Contract (Standard Contract version 4.1 with the Form 12 Advisory Note),
           filled in from the class and its course proposal. Check the contract, then release it to the student to sign online.
         </p>
       </div>

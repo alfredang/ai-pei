@@ -1,11 +1,11 @@
 ---
 name: pei-student-contract
-description: 'Issue, sign, file and resend a Standard PEI-Student Contract (v4.0 + Form 12) on a PEI website/LMS built like ai-pei (Tertiary Infotech Academy): register the student, enrol them in the class, draft and check the contract, release a private no-login signing link with a QR code and a WhatsApp message, then confirm the countersigned PDF reached Google Drive and the student''s email, and re-print or resend it. Use for "create a student contract for <name>", "register him as student", "send me the link / QR", "has he signed", "resend the signed contract", or any change to the contract''s look or wording. PEI registration itself is pei-application.'
+description: 'Issue, sign, file and resend a Standard PEI-Student Contract (v4.1 + Form 12) on a PEI website/LMS built like ai-pei (Tertiary Infotech Academy): register the student, enrol them in the class, draft and check the contract, release a private no-login signing link with a QR code and a WhatsApp message, then confirm the countersigned PDF reached Google Drive and the student''s email, and re-print or resend it. Use for "create a student contract for <name>", "register him as student", "send me the link / QR", "has he signed", "resend the signed contract", or any change to the contract''s look or wording. PEI registration itself is pei-application.'
 ---
 
 # PEI-Student Contract: issue, sign, file, resend
 
-The contract is the regulator's **Standard PEI-Student Contract Version 4.0** plus **Form 12**. Its wording and layout are SWDA's: only the Schedule fields are ours to fill. In ai-pei it is rendered by `src/components/portal/ContractDocument.tsx`, stored in `student_contracts` (draft → sent → signed, or void), and signed through `signContract()` in `src/lib/contract-sign.ts`.
+The contract is the regulator's **Standard PEI-Student Contract Version 4.1** (SWDA industry advisory of 14 Jul 2026: in force from 1 July 2026, "adopt with immediate effect"; template on TPGateway, `annex-8a--standard-pei-student-contract-v4-1-1jul2026.docx`) plus **Form 12**. Its wording and layout are SWDA's: only the Schedule fields are ours to fill. Follow the **current** SWDA template, never the PEI's older approved sample: the sample carried v3-era wording (cooling-off "Seven (7) working days", Refund Event notice "Seven (7) working days", no "*" on Schedule B's options) where v4.x says ten (10) calendar days, three (3) working days and "* Delete as appropriate by striking through." v4.1 changed v4.0 only by SSG → SWDA ("Skills and Workforce Development Agency ... Act 2026") and the header version. When SWDA issues a new version, update `ContractDocument.tsx`, the PDF header in `contract-pdf.ts`, and `reference/` + the checker's `TEMPLATE` together. In ai-pei it is rendered by `src/components/portal/ContractDocument.tsx`, stored in `student_contracts` (draft → sent → signed, or void), and signed through `signContract()` in `src/lib/contract-sign.ts`.
 
 ## 1. Who and what
 
@@ -44,7 +44,7 @@ print the contract page to PDF (headless Chromium), file it in Drive `35 Tertiar
 
 Read the student's reply against Schedule B: a student who restates the due dates differently gets a correction from the owner, never a silent change to a signed contract.
 
-## 5. Format rule: follow v4.0 exactly
+## 5. Format rule: follow the current template (v4.1) exactly
 
 The signature page must be, and only be:
 
@@ -64,10 +64,18 @@ Date: <date>
 "Name of Contracting Party" is the regulator's label: never "Name of Student". No "Designation" line, no "Signed electronically ..." note, no logo or footer text the template lacks. A signed copy must look like the unsigned page plus the two signatures and dates. Check before any release or after any change to `ContractDocument.tsx`:
 
 ```bash
-python3 .claude/skills/pei-student-contract/scripts/check_signature_block.py <contract page URL or saved HTML>
+python3 ~/.claude/skills/pei-student-contract/scripts/check_signature_block.py <contract page URL or saved HTML>
 ```
 
-It exits 1 on any extra or missing line. Run it on a **signed** contract's page (`/contract-view/<id>/<contractViewToken(id)>`): an unsigned page hides lines that appear only after signing, so passing there proves nothing. The source of truth is the regulator's PDF (`pdftotext -layout` the PEI Student Contract V4 in the PEI application folder).
+It exits 1 on any extra or missing line. Run it on a **signed** contract's page (`/contract-view/<id>/<contractViewToken(id)>`): an unsigned page hides lines that appear only after signing, so passing there proves nothing. The source of truth is the regulator's template: `reference/pei_student_contract_v4_1_template.txt` (the v4.1 docx rendered by LibreOffice, then `pdftotext -layout`; v4.0 kept for history).
+
+Then check the whole printed PDF, word by word, against v4.1 and Form 12:
+
+```bash
+python3 ~/.claude/skills/pei-student-contract/scripts/check_contract_v4.py <contract.pdf> [--all]
+```
+
+It fails on a missing template heading or fixed line, a missing header "Standard PEI-Student Contract Version 4.1" or "N of M" on any contract page, Form 12 not alone on the last sheet, and lines the template lacks (Designation, "Signed electronically", "Contract no.", "Name of Student:", SSG, v4.0, the v3 cooling-off wording). It then prints every word difference in clauses 1-4, the Schedule B notes, the Schedule D/E headings, the signature page and Form 12: each must be a filled blank (names, ID, dates, fees, `[7]` in clause 2.5), never changed regulator wording. The Form 12 reference is an OCR of SWDA's scan, so expect small OCR noise there.
 
 ## 6. Re-print and resend a signed contract
 

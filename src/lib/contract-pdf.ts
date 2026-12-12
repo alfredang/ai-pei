@@ -74,12 +74,12 @@ function selfOrigin(): string {
   return process.env.CONTRACT_RENDER_ORIGIN || `http://127.0.0.1:${process.env.PORT || 3068}`;
 }
 
-const HEADER = `<div style="width:100%;font-family:Inter,Arial,sans-serif;font-size:8.5pt;color:#555;text-align:right;padding:0 18mm">Standard PEI-Student Contract Version 4.0</div>`;
+const HEADER = `<div style="width:100%;font-family:Inter,Arial,sans-serif;font-size:8.5pt;color:#555;text-align:right;padding:0 18mm">Standard PEI-Student Contract Version 4.1</div>`;
 const FOOTER = `<div style="width:100%;font-family:Inter,Arial,sans-serif;font-size:9pt;color:#111;text-align:center"><span class="pageNumber"></span> of <span class="totalPages"></span></div>`;
 
 /**
  * Print one contract to an A4 PDF as the regulator's template is laid out: the contract with
- * "Standard PEI-Student Contract Version 4.0" at the top and "N of M" at the foot of every sheet,
+ * "Standard PEI-Student Contract Version 4.1" at the top and "N of M" at the foot of every sheet,
  * on plain white, then Form 12 on its own sheet with its own header and no page number.
  */
 export async function renderContractPdf(contractId: number): Promise<Buffer> {

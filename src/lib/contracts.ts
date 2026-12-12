@@ -1,5 +1,5 @@
 /**
- * PEI-Student Contract (Standard PEI-Student Contract Version 4.0) and the
+ * PEI-Student Contract (Standard PEI-Student Contract Version 4.1) and the
  * Form 12 advisory note, generated for one student in one class.
  *
  * The clauses are the regulator's standard text and are rendered by

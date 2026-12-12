@@ -2,7 +2,7 @@
 import { INSTALMENT_CAPS, type ContractData } from "@/lib/contracts";
 
 /**
- * The Standard PEI-Student Contract (Version 4.0) and the Form 12 advisory
+ * The Standard PEI-Student Contract (Version 4.1, 1 July 2026) and the Form 12 advisory
  * note, on paper-white pages that print to A4. The clause wording is the
  * regulator's standard text: change the Schedule fields, never the clauses.
  */
@@ -10,10 +10,10 @@ import { INSTALMENT_CAPS, type ContractData } from "@/lib/contracts";
 type Pei = { name: string; uen: string; address: string };
 type Signed = { name: string; image: string | null; date: string } | null;
 
-const VERSION = "Standard PEI-Student Contract Version 4.0";
+const VERSION = "Standard PEI-Student Contract Version 4.1";
 
 const DEFINITIONS: [string, string][] = [
-  ["“Cooling-Off Period”", "Shall refer to the period of Seven (7) working days commencing from and including the date of this Contract."],
+  ["“Cooling-Off Period”", "Shall refer to the period of ten (10) calendar days commencing from and including the date of this Contract."],
   ["“Course”", "Shall refer to the course described in Schedule A."],
   ["“Course Fee”", "Shall refer to the compulsory fees to be charged by the PEI on account of the Student’s undertaking of the Course and as stated in Schedule B."],
   ["“Course Commencement Date”", "Shall refer to the date of commencement of the Course as scheduled by the PEI and shall be as stated in Item 4 of Schedule A."],
@@ -24,7 +24,7 @@ const DEFINITIONS: [string, string][] = [
   ["“Permitted Course Duration”", "Shall refer to the permitted duration of the Course starting on and from the Course Commencement Date and ending on the Course Completion Date (both dates inclusive)."],
   ["“Private Education Mediation-Arbitration Scheme”", "Shall refer to the dispute resolution scheme under the Private Education (Dispute Resolution Schemes) Regulations 2016."],
   ["“Refund Event”", "Shall have the meaning assigned to it in Clause 3.1."],
-  ["“SSG”", "Shall refer to the SkillsFuture Singapore Agency established pursuant to Section 3 of the SkillsFuture Singapore Agency Act 2016."],
+  ["“SWDA”", "Shall refer to the Skills and Workforce Development Agency established pursuant to Section 3 of the Skills and Workforce Development Agency Act 2026."],
   ["“Student Pass”", "Shall be as described on www.ica.gov.sg or such other website which operates in lieu thereof."],
 ];
 
@@ -207,7 +207,7 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
 
         <H>2. COURSE INFORMATION AND FEES</H>
         <Clause n="2.1">
-          The PEI shall provide the Course as set out in Schedule A to the Student. The PEI shall not make any change to any detail of the Course set out in Schedule A unless it has obtained the prior written consent of the Contracting Party and, where required under the Private Education Act 2009 or the subsidiary legislation thereunder, the prior written consent of SSG.
+          The PEI shall provide the Course as set out in Schedule A to the Student. The PEI shall not make any change to any detail of the Course set out in Schedule A unless it has obtained the prior written consent of the Contracting Party and, where required under the Private Education Act 2009 or the subsidiary legislation thereunder, the prior written consent of SWDA.
           <p className="mt-1.5">For the avoidance of doubt, if it is stated in Schedule A that the Course includes industrial attachment, the PEI shall use reasonable endeavours to ensure that such industrial attachment is provided to the Student.</p>
         </Clause>
         <Clause n="2.2">
@@ -215,9 +215,9 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
           <Sub
             items={[
               ["(a)", "The person stated in Item 8 of Schedule A is the Developer/Proprietor of the Course and that the PEI has obtained all necessary permissions, licenses and approvals for the provision of the Course to the Student."],
-              ["(b)", "It has obtained SSG’s permission to conduct the Course and that it has not made any such changes to the Course which would require it to re-apply to SSG for permission to conduct the Course."],
+              ["(b)", "It has obtained SWDA’s permission to conduct the Course and that it has not made any such changes to the Course which would require it to re-apply to SWDA for permission to conduct the Course."],
               ["(c)", "The PEI has verified that the Student meets the Course entry requirements set out in Item 10 of Schedule A."],
-              ["(d)", "The information set out in Items 1 to 5 and 7 to 17 of Schedule A is correct, complete and not inconsistent with the details submitted to the SSG to obtain its permission to provide the Course."],
+              ["(d)", "The information set out in Items 1 to 5 and 7 to 17 of Schedule A is correct, complete and not inconsistent with the details submitted to the SWDA to obtain its permission to provide the Course."],
             ]}
           />
         </Clause>
@@ -235,7 +235,7 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
       <Page>
         <H>3. TERMINATION AND REFUND POLICY (Please refer to the diagram in Schedule E)</H>
         <Clause n="3.1">
-          The PEI will notify the Student in writing within Seven (7) working days after becoming aware of any of the following (each a “Refund Event”):
+          The PEI will notify the Student in writing within three (3) working days after becoming aware of any of the following (each a “Refund Event”):
           <Sub
             items={[
               ["(a)", "It cannot commence the provision of the Course on the Course Commencement Date;"],
@@ -250,7 +250,7 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
           Where any of the Refund Events in Clause 3.1(a) to (c) above has occurred:
           <Sub
             items={[
-              ["(a)", "The PEI shall use reasonable efforts to make alternative study arrangements for the Student and shall propose such alternative study arrangements in writing to the Contracting Party, within Ten (10) working days of informing the Contracting Party of the Refund Event."],
+              ["(a)", "The PEI shall use reasonable efforts to make alternative study arrangements for the Student and shall propose such alternative study arrangements in writing to the Contracting Party, within ten (10) working days of informing the Contracting Party of the Refund Event."],
               ["(b)", "If the Contracting Party accepts such alternative study arrangements, the PEI shall set forth such alternative study arrangements in a written contract and this Contract shall automatically terminate on the date that such new written contract comes into effect."],
               ["(c)", "If the PEI does not propose alternative study arrangements to the Contracting Party within the time stipulated in Clause 3.2(a) above, or the Contracting Party does not accept such alternative study arrangements, the Contracting Party may forthwith terminate this Contract by way of a written notice to the PEI."],
             ]}
@@ -301,7 +301,7 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
             <Row label="11) Course schedule (with modules and/or subjects referred to)" note="Note: Attachment(s) may be included to show the information." value={d.courseSchedule} />
             <Row label="12) Scheduled holidays (public and school) and/or semester/term breaks relevant to the Course" note="Note: Attachment(s) may be included to show the information." value={d.holidays} />
             <Row label="13) Examination and/or other assessment and/or assignment period(s)" note="Note: Attachment(s) may be included to show the information." value={d.assessmentPeriods} />
-            <Row label="14) Expected final examination results release date (DD/MM/YYYY)" note="Note: The date shall not be more than three (3) months after the completion of the final examination, unless otherwise permitted by SSG." value={d.resultsDate} />
+            <Row label="14) Expected final examination results release date (DD/MM/YYYY)" note="Note: The date shall not be more than three (3) months after the completion of the final examination, unless otherwise permitted by SWDA." value={d.resultsDate} />
             <Row label="15) Expected date of conferment of the qualification (DD/MM/YYYY)" value={d.conferDate} />
             <Row label="16) Does the Course include any industrial attachment?" value={d.industrialAttachment} />
             <Row label="17) Duration of the industrial attachment" value={d.attachmentDuration} />
@@ -360,10 +360,11 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
         <div className="mt-3 text-[9pt] grid gap-1">
           <p>1. Each instalment amount shall not exceed the following:</p>
           {(Object.keys(INSTALMENT_CAPS) as (keyof typeof INSTALMENT_CAPS)[]).map((k) => (
-            <p key={k} className={`pl-5 ${d.instalmentCap === k ? "font-semibold" : "line-through text-[#777]"}`}>
-              {d.instalmentCap === k ? "☑" : "☐"} {INSTALMENT_CAPS[k]}{k === "none" ? "." : "; or"}
+            <p key={k} className="pl-5">
+              •&nbsp;&nbsp;<span className={d.instalmentCap === k ? "" : "line-through"}>{INSTALMENT_CAPS[k]}*</span>{k === "none" ? "." : "; or"}
             </p>
           ))}
+          <p>* Delete as appropriate by striking through.</p>
           <p>2. Each instalment after the first shall be collected within one week before the next payment scheduled.</p>
         </div>
 
