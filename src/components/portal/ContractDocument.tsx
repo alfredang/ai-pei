@@ -76,8 +76,14 @@ function Row({ label, note, value }: { label: string; note?: string; value: stri
   );
 }
 
-function Blank({ value }: { value: string }) {
-  return <span className="inline-block min-w-[14rem] border-b border-[#333] px-1 font-semibold">{value || " "}</span>;
+/** A Form 12 blank with its caption underneath, as on the regulator's form. */
+function Field({ value, caption }: { value: string; caption: string }) {
+  return (
+    <span className="inline-flex flex-col align-top">
+      <span className="min-w-[13rem] border-b border-[#333] px-1 font-semibold leading-[1.5]">{value || "\u00a0"}</span>
+      <span className="text-center text-[8pt] italic text-[#444] leading-tight">{caption}</span>
+    </span>
+  );
 }
 
 const NAME_NOTE = "(The name has to be as per NRIC for Singapore Citizen (SC) and Permanent Resident (PR) and as in passport for foreigners.)";
@@ -491,20 +497,23 @@ export function ContractDocument({ data: d, pei, signed, part = "all" }: { data:
         <p className="mt-3">If you have any doubt about the contents of the Contract, or if the terms are different from what the agent or the PEI have informed you previously, or advertised, you should always seek advice and/or clarifications before signing the Contract.</p>
         <hr className="my-5 border-dashed border-[#333]" />
         <p className="italic">This portion below is to be completed by the signatory of the Student Contract, i.e. either the student, or if the student is below the age of 18, his parent or guardian.</p>
-        <p className="mt-4 leading-[2.2]">
-          I, <Blank value={party} />, NRIC/Passport number <Blank value={minor ? d.guardianId : d.studentId} />, have read and understood this advisory note before signing the Student Contract for {minor ? "my ward" : "myself"}
-          {minor && (
-            <>
-              {" "}(<Blank value={d.studentName} />, NRIC/passport <Blank value={d.studentId} />)
-            </>
-          )}{" "}
-          with <Blank value={pei.name} />.
+        {/* Laid out as the regulator's Form 12: captions under the blanks, the inapplicable choice struck through. */}
+        <p className="mt-4 leading-[1.6]">
+          I, <Field value={party} caption="(name of student/parent/guardian)" />, NRIC/Passport number <Field value={minor ? d.guardianId : d.studentId} caption="(NRIC/passport no.)" />;
+        </p>
+        <p className="mt-2 leading-[1.6]">
+          have read and understood this advisory note before signing the Student Contract for {minor ? <s>myself</s> : "myself"} / {minor ? "my ward" : <s>my ward</s>}** (
+          <Field value={minor ? d.studentName : ""} caption="(name of ward)" /> <Field value={minor ? d.studentId : ""} caption="(NRIC/passport)" />)
+        </p>
+        <p className="mt-2 leading-[1.6]">
+          with <Field value={pei.name} caption="(name of PEI)" />
         </p>
         <div className="mt-4 h-14 flex items-end justify-end">
           {signed?.image && <img src={signed.image} alt={`Signature of ${signed.name}`} className="h-14 w-auto" />}
         </div>
         <div className="ml-auto w-[18rem] border-t border-[#333] pt-1 text-center text-[9.5pt] italic">(signature of student or parent / guardian)</div>
         <p className="mt-2 text-right">Date: {signed?.date ?? "________________"}</p>
+        <p className="mt-4 text-[9pt]">*Please delete whichever is inapplicable.</p>
       </Page>
       )}
     </div>
