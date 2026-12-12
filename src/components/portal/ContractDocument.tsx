@@ -427,7 +427,6 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
         </div>
         <div className="border-t border-[#333] w-[18rem] pt-1">Authorised Signatory of the PEI</div>
         <p className="mt-1">Name: {d.peiSignatory}</p>
-        {d.peiTitle && <p>Designation: {d.peiTitle}</p>}
         <p>Date: {d.peiSignedDate || d.contractDate}</p>
 
         <p className="mt-12 font-bold">SIGNED by the Contracting Party</p>
@@ -437,7 +436,6 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
         <div className="border-t border-[#333] w-[18rem] pt-1" />
         <p className="mt-1">Name of Contracting Party: {signed?.name || party}</p>
         <p>Date: {signed?.date ?? ""}</p>
-        {signed && <p className="mt-3 text-[8.5pt] text-[#555]">Signed electronically in the Tertiary Infotech Academy LMS.</p>}
       </Page>
 
       {/* Form 12 */}
