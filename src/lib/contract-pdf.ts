@@ -74,9 +74,17 @@ function selfOrigin(): string {
   return process.env.CONTRACT_RENDER_ORIGIN || `http://127.0.0.1:${process.env.PORT || 3068}`;
 }
 
-/** Print one contract to an A4 PDF. */
+const HEADER = `<div style="width:100%;font-family:Inter,Arial,sans-serif;font-size:8.5pt;color:#555;text-align:right;padding:0 18mm">Standard PEI-Student Contract Version 4.0</div>`;
+const FOOTER = `<div style="width:100%;font-family:Inter,Arial,sans-serif;font-size:9pt;color:#111;text-align:center"><span class="pageNumber"></span> of <span class="totalPages"></span></div>`;
+
+/**
+ * Print one contract to an A4 PDF as the regulator's template is laid out: the contract with
+ * "Standard PEI-Student Contract Version 4.0" at the top and "N of M" at the foot of every sheet,
+ * on plain white, then Form 12 on its own sheet with its own header and no page number.
+ */
 export async function renderContractPdf(contractId: number): Promise<Buffer> {
   const puppeteer = (await import("puppeteer-core")).default;
+  const { PDFDocument } = await import("pdf-lib");
   const browser = await puppeteer.launch({
     executablePath: chromiumPath(),
     headless: true,
@@ -85,12 +93,30 @@ export async function renderContractPdf(contractId: number): Promise<Buffer> {
   });
   try {
     const page = await browser.newPage();
-    const url = `${selfOrigin()}/contract-view/${contractId}/${contractViewToken(contractId)}`;
-    const res = await page.goto(url, { waitUntil: "networkidle0", timeout: 60_000 });
-    if (!res || !res.ok()) throw new Error(`contract page answered ${res?.status() ?? "nothing"}`);
-    await page.emulateMediaType("print");
-    const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
-    return Buffer.from(pdf);
+    const base = `${selfOrigin()}/contract-view/${contractId}/${contractViewToken(contractId)}`;
+    const open = async (part: "contract" | "form12") => {
+      const res = await page.goto(`${base}?part=${part}`, { waitUntil: "networkidle0", timeout: 60_000 });
+      if (!res || !res.ok()) throw new Error(`contract page answered ${res?.status() ?? "nothing"}`);
+      await page.emulateMediaType("print");
+    };
+    await open("contract");
+    const contract = await page.pdf({
+      format: "A4",
+      printBackground: false,
+      displayHeaderFooter: true,
+      headerTemplate: HEADER,
+      footerTemplate: FOOTER,
+      margin: { top: "16mm", bottom: "16mm", left: "0", right: "0" },
+    });
+    await open("form12");
+    const form12 = await page.pdf({ format: "A4", printBackground: false, preferCSSPageSize: true });
+
+    const out = await PDFDocument.create();
+    for (const bytes of [contract, form12]) {
+      const src = await PDFDocument.load(bytes);
+      for (const p of await out.copyPages(src, src.getPageIndices())) out.addPage(p);
+    }
+    return Buffer.from(await out.save());
   } finally {
     await browser.close();
   }

@@ -207,7 +207,8 @@ export function planInstalments(total: number, months: number, capMonths: number
   return Array.from({ length: n }, (_, i) => {
     const amount = i === n - 1 ? total - each * (n - 1) : each;
     let due = "";
-    if (i === 0) due = formatDate(todayIso);
+    // The first is due by the first class, or today when the class has already started.
+    if (i === 0) due = formatDate(startIso && startIso > todayIso ? startIso : todayIso);
     else if (startIso) due = formatDate(addDays(startIso, Math.round(i * capMonths * 30.4) - 7));
     return { label: ordinal(i + 1), amount: money(amount), due };
   });
@@ -267,7 +268,8 @@ export async function contractDefaults(classId: number, userId: number): Promise
     studentName: student.name,
     studentId: student.idNumber ?? "",
     courseTitle: course.title,
-    durationMonths: proposal?.durationMonths ?? "",
+    // The contract states a duration, not an estimate: drop a leading "~" or "approximately".
+    durationMonths: (proposal?.durationMonths ?? "").replace(/^(~|approx(imately)?\.?)\s*/i, ""),
     studyMode: /full/i.test(proposal?.fullOrPartTime ?? "") ? "Full-time" : "Part-time",
     commencementDate: dmy(cls.startDate),
     completionDate: dmy(end),
@@ -290,7 +292,7 @@ export async function contractDefaults(classId: number, userId: number): Promise
           ],
           totalFee: money(promo.includingGst),
           instalments: [
-            { label: "1st instalment", amount: money(promo.instalment), due: `${formatDate(today)} (before the first class)` },
+            { label: "1st instalment", amount: money(promo.instalment), due: `${formatDate(cls.startDate && cls.startDate > today ? cls.startDate : today)} (before the first class)` },
             {
               label: "2nd instalment",
               amount: money(promo.includingGst - promo.instalment),

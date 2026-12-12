@@ -32,7 +32,7 @@ function Page({ children, footer, onePage }: { children: React.ReactNode; footer
   // onePage: tighter type in print, for a form that must stay on a single sheet (Form 12).
   return (
     <section className={`contract-page relative mx-auto w-full max-w-[210mm] bg-[#fff] text-[#111] shadow-lg print:shadow-none px-4 sm:px-[18mm] print:px-[18mm] py-[16mm] text-[11pt] leading-[1.45] ${onePage ? "print:py-[11mm] print:text-[10pt] print:leading-[1.32]" : ""}`}>
-      <div className="text-right text-[8.5pt] text-[#555] mb-4">{footer ?? VERSION}</div>
+      <div className="page-head text-right text-[8.5pt] text-[#555] mb-4">{footer ?? VERSION}</div>
       {children}
     </section>
   );
@@ -80,19 +80,73 @@ function Blank({ value }: { value: string }) {
   return <span className="inline-block min-w-[14rem] border-b border-[#333] px-1 font-semibold">{value || " "}</span>;
 }
 
-export function ContractDocument({ data: d, pei, contractNo, signed }: { data: ContractData; pei: Pei; contractNo: string; signed: Signed }) {
+const NAME_NOTE = "(The name has to be as per NRIC for Singapore Citizen (SC) and Permanent Resident (PR) and as in passport for foreigners.)";
+
+function idNote(who: "Contracting Party" | "Student") {
+  return `(NRIC number is meant to be stated where the ${who} is an SC/PR. FIN/Passport Number is meant to be stated where the ${who} is not an SC/PR. Please delete as appropriate by striking through.)`;
+}
+
+/** Which of NRIC, FIN or passport an ID number is: the other two are struck through, as the template asks. */
+function idKind(id: string): "NRIC" | "FIN" | "Passport" | null {
+  const v = id.trim().toUpperCase();
+  if (!v) return null;
+  if (/^[ST]\d{7}[A-Z]$/.test(v)) return "NRIC";
+  if (/^[FGM]\d{7}[A-Z]$/.test(v)) return "FIN";
+  return "Passport";
+}
+
+function IdLabel({ id }: { id: string }) {
+  const kind = idKind(id);
+  const parts = ["NRIC", "FIN", "Passport"] as const;
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={p}>
+          {i > 0 && "/"}
+          {kind && kind !== p ? <s>{p}</s> : p}
+        </span>
+      ))}{" "}
+      Number
+    </>
+  );
+}
+
+function PartyRow({ n, label, note, value, after }: { n?: string; label: React.ReactNode; note: string; value: string; after?: string }) {
+  return (
+    <tr className="align-top">
+      <td className={`py-1.5 pr-3 w-[60%] ${n ? "" : "pl-6"}`}>
+        {n && <>{n} </>}
+        {label}
+        <div className="text-[8.5pt] italic text-[#444]">{note}</div>
+        {after}
+      </td>
+      <td className="py-1.5 font-semibold">: {value}</td>
+    </tr>
+  );
+}
+
+/**
+ * part: "all" for the screen; the server's PDF printer asks for "contract" (its page header and
+ * "N of M" come from the printer, on every sheet, as in the template) and "form12" separately.
+ */
+export function ContractDocument({ data: d, pei, signed, part = "all" }: { data: ContractData; pei: Pei; contractNo: string; signed: Signed; part?: "all" | "contract" | "form12" }) {
   const minor = Boolean(d.guardianName);
   const party = minor ? d.guardianName : d.studentName;
   const cells = "border border-[#333] p-2";
 
   return (
     <div className="contract-doc grid gap-6 print:gap-0">
-      <style>{"@page { size: A4; margin: 0 } @media print { .contract-page { break-after: page; max-width: none; width: 210mm; min-height: 297mm } .contract-page:last-child { break-after: auto } }"}</style>
+      <style>
+        {part === "contract"
+          ? "html, body { background: #fff !important } @media print { .contract-page { break-after: page; max-width: none; width: 210mm; padding-top: 0; padding-bottom: 0 } .contract-page:last-child { break-after: auto } .page-head { display: none } }"
+          : "@page { size: A4; margin: 0 } html, body { background: #fff } @media print { .contract-page { break-after: page; max-width: none; width: 210mm; min-height: 297mm } .contract-page:last-child { break-after: auto } }"}
+      </style>
 
+      {part !== "form12" && (
+        <>
       {/* Parties */}
       <Page>
         <h1 className="text-center font-bold text-[13pt]">PRIVATE EDUCATION INSTITUTION-STUDENT CONTRACT</h1>
-        <p className="mt-1 text-center text-[9pt] text-[#555]">Contract no. {contractNo}</p>
         <p className="mt-6">This contract (“Contract”) is made BETWEEN:</p>
         <table className="mt-4 w-full border-collapse">
           <tbody>
@@ -111,54 +165,23 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
           </tbody>
         </table>
 
-        {!minor ? (
-          <>
-            <p className="mt-6 italic text-[9.5pt]">(To be used if the Student is 18 and above years of age).</p>
-            <table className="mt-2 w-full border-collapse">
-              <tbody>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 w-[55%]">
-                    (2) Full Name of Contracting Party
-                    <div className="text-[8.5pt] italic text-[#444]">(The name has to be as per NRIC for Singapore Citizen (SC) and Permanent Resident (PR) and as in passport for foreigners.)</div>
-                  </td>
-                  <td className="py-1.5 font-semibold">{d.studentName}</td>
-                </tr>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 pl-6">
-                    NRIC/FIN/Passport Number
-                    <div className="text-[8.5pt] italic text-[#444]">(NRIC number is meant to be stated where the Contracting Party is an SC/PR. FIN/Passport Number is meant to be stated where the Contracting Party is not an SC/PR.)</div>
-                    (the “Contracting Party”)
-                  </td>
-                  <td className="py-1.5 font-semibold">{d.studentId}</td>
-                </tr>
-              </tbody>
-            </table>
-          </>
-        ) : (
-          <>
-            <p className="mt-6 italic text-[9.5pt]">(To be used if the Student is under 18 years of age).</p>
-            <table className="mt-2 w-full border-collapse">
-              <tbody>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 w-[55%]">(2) Full Name of Contracting Party (Parent/Legal Guardian)</td>
-                  <td className="py-1.5 font-semibold">{d.guardianName}</td>
-                </tr>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 pl-6">NRIC/FIN/Passport Number<br />(the “Contracting Party”) on behalf of</td>
-                  <td className="py-1.5 font-semibold">{d.guardianId}</td>
-                </tr>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 pl-6">Full Name of Student</td>
-                  <td className="py-1.5 font-semibold">{d.studentName}</td>
-                </tr>
-                <tr className="align-top">
-                  <td className="py-1.5 pr-3 pl-6">NRIC/FIN/Passport Number<br />(the “Student”)</td>
-                  <td className="py-1.5 font-semibold">{d.studentId}</td>
-                </tr>
-              </tbody>
-            </table>
-          </>
-        )}
+        <p className="mt-6 italic text-[9.5pt]">(To be used if the Student is 18 and above years of age).</p>
+        <table className="mt-2 w-full border-collapse">
+          <tbody>
+            <PartyRow n="(2)" label="Full Name of Contracting Party" note={NAME_NOTE} value={minor ? "" : d.studentName} />
+            <PartyRow label={<IdLabel id={minor ? "" : d.studentId} />} note={idNote("Contracting Party")} value={minor ? "" : d.studentId} after="(the “Contracting Party”)" />
+          </tbody>
+        </table>
+        <p className="mt-4">OR</p>
+        <p className="mt-2 italic text-[9.5pt]">(To be used if the Student is under 18 years of age).</p>
+        <table className="mt-2 w-full border-collapse">
+          <tbody>
+            <PartyRow n="(2)" label="Full Name of Contracting Party (Parent/Legal Guardian)" note={NAME_NOTE} value={minor ? d.guardianName : ""} />
+            <PartyRow label={<IdLabel id={minor ? d.guardianId : ""} />} note={idNote("Contracting Party")} value={minor ? d.guardianId : ""} after="(the “Contracting Party”) on behalf of" />
+            <PartyRow label="Full Name of Student" note={NAME_NOTE} value={minor ? d.studentName : ""} />
+            <PartyRow label={<IdLabel id={minor ? d.studentId : ""} />} note={idNote("Student")} value={minor ? d.studentId : ""} after="(the “Student”)" />
+          </tbody>
+        </table>
       </Page>
 
       {/* Clauses 1–2 */}
@@ -438,7 +461,11 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
         <p>Date: {signed?.date ?? ""}</p>
       </Page>
 
+        </>
+      )}
+
       {/* Form 12 */}
+      {part !== "contract" && (
       <Page footer="Regulation 25(5)(b)" onePage>
         <h2 className="text-center font-bold">
           FORM 12<br />PRIVATE EDUCATION ACT<br />(No. 21 of 2009)
@@ -479,6 +506,7 @@ export function ContractDocument({ data: d, pei, contractNo, signed }: { data: C
         <div className="ml-auto w-[18rem] border-t border-[#333] pt-1 text-center text-[9.5pt] italic">(signature of student or parent / guardian)</div>
         <p className="mt-2 text-right">Date: {signed?.date ?? "________________"}</p>
       </Page>
+      )}
     </div>
   );
 }

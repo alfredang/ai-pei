@@ -13,8 +13,16 @@ export const metadata = { title: "Student contract", robots: { index: false, fol
  * One contract as paper only, for the server's own PDF printer (src/lib/contract-pdf.ts).
  * Opened with a 5-minute signed link, never shown to a browser user: it carries the ID number.
  */
-export default async function ContractViewPage({ params }: { params: Promise<{ id: string; token: string }> }) {
+export default async function ContractViewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; token: string }>;
+  searchParams: Promise<{ part?: string }>;
+}) {
   const { id, token } = await params;
+  const { part: partParam } = await searchParams;
+  const part = partParam === "contract" || partParam === "form12" ? partParam : "all";
   const contractId = Number(id);
   if (!contractViewValid(contractId, decodeURIComponent(token))) notFound();
   const row = await loadContract(contractId);
@@ -32,6 +40,7 @@ export default async function ContractViewPage({ params }: { params: Promise<{ i
         pei={{ name: brand.fullName || ORG_LEGAL_NAME, uen: brand.uen || ORG_UEN, address: contact.address }}
         contractNo={contract.contractNo}
         signed={signed}
+        part={part}
       />
     </main>
   );
