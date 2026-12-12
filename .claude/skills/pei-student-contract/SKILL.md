@@ -67,8 +67,8 @@ Date: <date>
 python3 .claude/skills/pei-student-contract/scripts/check_signature_block.py <contract page URL or saved HTML>
 ```
 
-It exits 1 on any extra or missing line. The source of truth is the regulator's PDF (`pdftotext -layout` the PEI Student Contract V4 in the PEI application folder).
+It exits 1 on any extra or missing line. Run it on a **signed** contract's page (`/contract-view/<id>/<contractViewToken(id)>`): an unsigned page hides lines that appear only after signing, so passing there proves nothing. The source of truth is the regulator's PDF (`pdftotext -layout` the PEI Student Contract V4 in the PEI application folder).
 
 ## 6. Re-print and resend a signed contract
 
-After a format fix is deployed, re-run delivery for that contract: `deliverSignedContract(id, "https://<site>")` from a temporary tsx script with the production DB tunnel, the production `AUTH_SECRET` and `CONTRACT_RENDER_ORIGIN=https://<site>` (Chromium prints the public page). It replaces the Drive file of the same name and emails the student again with the cc. Confirm with the four checks above; tell the owner the student received a second email.
+After a format fix is deployed, re-run delivery for that contract: `deliverSignedContract(id, "https://<site>")` from a temporary tsx script with the production DB tunnel, the production `AUTH_SECRET` and `CONTRACT_RENDER_ORIGIN=https://<site>` (Chromium prints the public page). First confirm the deploy succeeded (Coolify `application_deployment_queues.status = finished` for the commit; a failed build silently keeps the old version live, often a Google Fonts fetch flake, retried by the next push) and that the checker passes on that contract's signed page. It replaces the Drive file of the same name and emails the student again with the cc. Confirm with the four checks above; tell the owner the student received a second email.
