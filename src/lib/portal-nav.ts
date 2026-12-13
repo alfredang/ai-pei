@@ -8,7 +8,7 @@ export type PortalNavItem = {
   group: string;
   href: string;
   label: string;
-  icon: "classes" | "attendance" | "grading" | "courses" | "billing" | "certificates" | "contract" | "timer" | "whiteboard" | "profile" | "dashboard";
+  icon: "classes" | "attendance" | "grading" | "courses" | "billing" | "certificates" | "contract" | "timer" | "whiteboard" | "poll" | "profile" | "dashboard";
   external?: boolean;
 };
 
@@ -31,9 +31,7 @@ const TEACHER: PortalNavItem[] = [
   { group: "Menu", href: "/lms/grading", label: "Exam Grading", icon: "grading" },
   { group: "Menu", href: "/lms/training-hours", label: "Training Hours", icon: "timer" },
   { group: "Menu", href: "/lms/payouts", label: "Payouts", icon: "billing" },
-  // Classroom tools, as in the group's LMS: they open in a new tab.
-  { group: "Tools", href: "https://alfredang.github.io/musical-timer-countdown/", label: "Break Timer", icon: "timer", external: true },
-  { group: "Tools", href: "https://alfredang.github.io/whiteboard/", label: "Whiteboard", icon: "whiteboard", external: true },
+  // The sidebar's TOOLS catalogue (src/lib/portal-tools.ts) is added by SidebarShell's `tools`.
   PROFILE,
 ];
 
@@ -51,10 +49,33 @@ export function portalNav(view: Role | null): PortalNavItem[] {
   return STUDENT;
 }
 
+/** Icons drawn beside a top-bar link (the teacher's bar, as ai-lms-tms's trainer bar). */
+export type HeaderIcon = "book" | "timer" | "whiteboard" | "poll";
+export type QuickLink = { href: string; label: string; external?: boolean; icon?: HeaderIcon };
+
+const MY_CLASSES: QuickLink = { href: "/lms", label: "My Classes", icon: "book" };
+
+/** The teacher's bar (ai-lms-tms trainer bar): My Classes and three classroom tools, each in a new tab. */
+const TEACHER_BAR: QuickLink[] = [
+  MY_CLASSES,
+  { href: "https://alfredang.github.io/musical-timer-countdown/", label: "Timer", external: true, icon: "timer" },
+  { href: "https://alfredang.github.io/whiteboard/", label: "Whiteboard", external: true, icon: "whiteboard" },
+  { href: "https://alfredang.github.io/livepoll/", label: "Poll", external: true, icon: "poll" },
+];
+
 /** Quick links in the top bar, beside the full menu in the sidebar. */
-export function portalQuickLinks(view: Role | null): PortalNavItem[] {
-  const items = portalNav(view);
-  return items.filter((i) => i.href === "/lms" || i.href === "/lms/calendar" || i.external);
+export function portalQuickLinks(view: Role | null): QuickLink[] {
+  if (view === "teacher") return TEACHER_BAR;
+  // Student: My Classes only, with its icon (ai-lms-tms learner bar); the store pills follow.
+  if (view === "student" || view === null) return [MY_CLASSES];
+  return portalNav(view)
+    .filter((i) => i.href === "/lms" || i.href === "/lms/calendar")
+    .map(({ href, label }) => ({ href, label }));
+}
+
+/** Views whose sidebar carries the TOOLS catalogue (ai-lms-tms: learner and trainer). */
+export function showsTools(view: Role | null): boolean {
+  return view === "student" || view === "teacher" || view === null;
 }
 
 /** Which menu entry a pathname belongs to. */

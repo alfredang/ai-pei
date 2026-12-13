@@ -4,13 +4,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { HiArrowTopRightOnSquare, HiBars3, HiXMark } from "react-icons/hi2";
+import {
+  HiArrowTopRightOnSquare,
+  HiBars3,
+  HiOutlineBookOpen,
+  HiOutlineChartBar,
+  HiOutlineClock,
+  HiOutlinePencilSquare,
+  HiXMark,
+} from "react-icons/hi2";
 import { HeaderTools } from "./HeaderTools";
 import type { ThemePref } from "@/lib/ui-theme";
 import type { Role } from "@/lib/roles";
-import { isNavActive } from "@/lib/portal-nav";
+import { isNavActive, type HeaderIcon } from "@/lib/portal-nav";
+import type { MobileAppLinks } from "@/lib/mobile-app-links";
+import { AppStoreLinks } from "./AppStoreLinks";
 
-export type HeaderLink = { href: string; label: string; external?: boolean };
+export type HeaderLink = { href: string; label: string; external?: boolean; icon?: HeaderIcon };
+
+const ICONS = { book: HiOutlineBookOpen, timer: HiOutlineClock, whiteboard: HiOutlinePencilSquare, poll: HiOutlineChartBar } as const;
 
 /**
  * The back-office top bar, shared by the staff pages (/admin) and the LMS
@@ -29,6 +41,7 @@ export function PortalHeader({
   theme,
   profileHref,
   loginHref,
+  appLinks,
 }: {
   brand: { shortName: string; logoUrl: string | null };
   homeHref: string;
@@ -42,15 +55,24 @@ export function PortalHeader({
   theme: ThemePref;
   profileHref: string;
   loginHref: string;
+  /** The mobile apps' store links (LMS only): App Store / Google Play pills after the links. */
+  appLinks?: MobileAppLinks;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  const icon = (n: HeaderLink) => {
+    const Icon = n.icon && ICONS[n.icon];
+    return Icon ? <Icon className="w-5 h-5" aria-hidden /> : null;
+  };
+
   const link = (n: HeaderLink, onClick?: () => void) =>
     n.external ? (
       <a key={n.href} href={n.href} target="_blank" rel="noopener noreferrer" className="portal-nav-link" onClick={onClick}>
+        {icon(n)}
         {n.label}
-        <HiArrowTopRightOnSquare className="w-3.5 h-3.5 opacity-60" aria-hidden />
+        {/* Links with an icon (the teacher's tools) show no arrow, as in ai-lms-tms. */}
+        {!n.icon && <HiArrowTopRightOnSquare className="w-3.5 h-3.5 opacity-60" aria-hidden />}
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     ) : (
@@ -61,6 +83,7 @@ export function PortalHeader({
         aria-current={n.href.startsWith("/lms") && isNavActive(n.href, pathname) ? "page" : undefined}
         className="portal-nav-link"
       >
+        {icon(n)}
         {n.label}
       </Link>
     );
@@ -81,6 +104,7 @@ export function PortalHeader({
 
         <nav className="hidden xl:flex flex-1 items-center justify-center gap-1 min-w-0" aria-label="Main">
           {nav.map((n) => link(n))}
+          {appLinks && <AppStoreLinks links={appLinks} className="pl-2" labelClassName="hidden min-[1440px]:inline" />}
         </nav>
 
         <div className="ml-auto xl:ml-0 flex items-center gap-2">
@@ -115,6 +139,7 @@ export function PortalHeader({
               {link(n, () => setOpen(false))}
             </div>
           ))}
+          {appLinks && <AppStoreLinks links={appLinks} className="py-2" />}
         </nav>
       )}
     </header>

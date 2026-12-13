@@ -4,7 +4,8 @@ import { getSiteBrand } from "@/lib/site-settings";
 import { requirePortalUser } from "@/lib/lms";
 import { isStaff } from "@/lib/roles";
 import { PortalHeader } from "@/components/portal/PortalHeader";
-import { portalNav, portalQuickLinks } from "@/lib/portal-nav";
+import { portalNav, portalQuickLinks, showsTools } from "@/lib/portal-nav";
+import { getMobileAppLinks } from "@/lib/mobile-app-links";
 import { APP_VERSION, BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
 import { SidebarShell } from "@/app/admin/_components/SidebarShell";
 import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
@@ -20,7 +21,7 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
   // Deep links (e.g. a scanned check-in QR) come back here after sign-in.
   const path = (await headers()).get("x-pathname");
   const next = path && path.startsWith("/lms") ? path : "/lms";
-  const [user, brand] = await Promise.all([requirePortalUser(next), getSiteBrand()]);
+  const [user, brand, appLinks] = await Promise.all([requirePortalUser(next), getSiteBrand(), getMobileAppLinks()]);
   const items = portalNav(user.activeRole);
   const theme = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
   return (
@@ -36,10 +37,14 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
         homeHref="/lms"
         nav={[
-          ...portalQuickLinks(user.activeRole).map(({ href, label, external }) => ({ href, label, external })),
+          ...portalQuickLinks(user.activeRole),
           ...(isStaff(user.roles) && user.activeRole !== "teacher" && user.activeRole !== "student" ? [{ href: "/admin", label: "Staff portal" }] : []),
         ]}
-        mobileNav={items.map(({ href, label, external }) => ({ href, label, external }))}
+        mobileNav={[
+          ...items.map(({ href, label, external }) => ({ href, label, external })),
+          // The sidebar (and its TOOLS) is hidden on a phone: link the tools index instead.
+          ...(showsTools(user.activeRole) ? [{ href: "/lms/tools", label: "Tools" }] : []),
+        ]}
         name={user.name}
         photoUrl={user.photoUrl}
         roles={user.roles}
@@ -47,9 +52,11 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         theme={theme}
         profileHref="/lms/profile"
         loginHref="/studentlogin"
+        // The apps are for students and teachers (as ai-lms-tms: learner and trainer bars).
+        appLinks={user.activeRole === "teacher" || user.activeRole === "student" ? appLinks : undefined}
       />
       <div className="flex flex-1 min-w-0">
-        <SidebarShell items={items} version={APP_VERSION} label="LMS menu" />
+        <SidebarShell items={items} version={APP_VERSION} label="LMS menu" tools={showsTools(user.activeRole)} />
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="portal-shell py-6 flex-1">{children}</main>
           <BackOfficeFooter company={brand.shortName} />

@@ -42,6 +42,22 @@ const FIELDS: Array<{
     full: true,
     defaultValue: "12 Woodlands Square #07-85/86/87 Woods Square Tower 1, Singapore 737715",
   },
+  {
+    key: "mobile_app_ios_url",
+    label: "TIA LMS app: App Store link",
+    type: "url",
+    full: true,
+    placeholder: "https://apps.apple.com/app/id6844413481",
+    hint: "Shows the App Store button in the LMS top bar for students and teachers. Leave blank until the app is live.",
+  },
+  {
+    key: "mobile_app_android_url",
+    label: "TIA LMS app: Google Play link",
+    type: "url",
+    full: true,
+    placeholder: "https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tiapeiapp",
+    hint: "Shows the Google Play button in the LMS top bar for students and teachers. Leave blank until the app is live.",
+  },
 ];
 
 const PLATFORMS: SocialLink["platform"][] = [

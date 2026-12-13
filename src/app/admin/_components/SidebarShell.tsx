@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   HiSquares2X2,
   HiDocumentText,
@@ -40,7 +40,9 @@ import {
   HiKey,
   HiHome,
   HiArrowPath,
+  HiChartBar,
 } from "react-icons/hi2";
+import { ToolsMenu } from "@/components/portal/ToolsMenu";
 
 const ICONS = {
   dashboard: HiSquares2X2,
@@ -71,6 +73,7 @@ const ICONS = {
   contract: HiDocumentDuplicate,
   timer: HiClock,
   whiteboard: HiPresentationChartBar,
+  poll: HiChartBar,
   profile: HiUserCircle,
   integrations: HiPuzzlePiece,
   email: HiEnvelope,
@@ -93,7 +96,18 @@ function matches(href: string, pathname: string): boolean {
  * The role menu of /admin and /lms, under the top bar. The whole bar collapses
  * to an icon rail and expands again; each group opens and closes on its heading.
  */
-export function SidebarShell({ items, version, label = "Staff menu" }: { items: NavItem[]; version: string; label?: string }) {
+export function SidebarShell({
+  items,
+  version,
+  label = "Staff menu",
+  tools = false,
+}: {
+  items: NavItem[];
+  version: string;
+  label?: string;
+  /** The ai-lms-tms TOOLS catalogue (/lms student and teacher views), shown before the Account group. */
+  tools?: boolean;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState(false);
@@ -167,42 +181,60 @@ export function SidebarShell({ items, version, label = "Staff menu" }: { items: 
       </div>
 
       <nav className="flex-1 overflow-y-auto p-3 space-y-4" aria-label={label}>
-        {groups.map((g) => {
+        {groups.map((g, i) => {
           // A group stays open while it holds the current page, and always on the icon rail.
           const open = collapsed || !closed.includes(g.name) || g.items.some((it) => it.href === activeHref);
-          return (
-            <div key={g.name || "top"} className="space-y-0.5">
-              {g.name && !collapsed && (
-                <button type="button" className="bo-nav-group" aria-expanded={open} onClick={() => toggleGroup(g.name)}>
-                  <span>{g.name}</span>
-                  <HiChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden />
+          const toolsHere = tools && (g.name === "Account" || (i === groups.length - 1 && !groups.some((x) => x.name === "Account")));
+          const toolsOpen = collapsed || !closed.includes("Tools") || pathname.startsWith("/lms/tools/");
+          const toolsSection = (
+            <div className="space-y-0.5">
+              {!collapsed && (
+                <button type="button" className="bo-nav-group" aria-expanded={toolsOpen} onClick={() => toggleGroup("Tools")}>
+                  <span>Tools</span>
+                  <HiChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${toolsOpen ? "" : "-rotate-90"}`} aria-hidden />
                 </button>
               )}
-              {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
-              {open &&
-                g.items.map(({ href, label: text, icon, external }) => {
-                  const Icon = ICONS[icon];
-                  const inner = (
-                    <>
-                      <Icon className="w-4 h-4 shrink-0" aria-hidden />
-                      {!collapsed && <span className="truncate">{text}</span>}
-                      {!collapsed && external && <HiArrowTopRightOnSquare className="w-3.5 h-3.5 shrink-0 ml-auto opacity-60" aria-hidden />}
-                      {collapsed && <span className="sr-only">{text}</span>}
-                      {external && <span className="sr-only"> (opens in a new tab)</span>}
-                    </>
-                  );
-                  const cls = `bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`;
-                  return external ? (
-                    <a key={href} href={href} target="_blank" rel="noopener noreferrer" title={collapsed ? text : undefined} className={cls}>
-                      {inner}
-                    </a>
-                  ) : (
-                    <Link key={href} href={href} title={collapsed ? text : undefined} aria-current={href === activeHref ? "page" : undefined} className={cls}>
-                      {inner}
-                    </Link>
-                  );
-                })}
+              {collapsed && <hr className="border-(--color-border) mx-2" />}
+              {toolsOpen && <ToolsMenu collapsed={collapsed} />}
             </div>
+          );
+          return (
+            <Fragment key={g.name || "top"}>
+              {toolsHere && g.name === "Account" && toolsSection}
+              <div className="space-y-0.5">
+                {g.name && !collapsed && (
+                  <button type="button" className="bo-nav-group" aria-expanded={open} onClick={() => toggleGroup(g.name)}>
+                    <span>{g.name}</span>
+                    <HiChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden />
+                  </button>
+                )}
+                {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
+                {open &&
+                  g.items.map(({ href, label: text, icon, external }) => {
+                    const Icon = ICONS[icon];
+                    const inner = (
+                      <>
+                        <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                        {!collapsed && <span className="truncate">{text}</span>}
+                        {!collapsed && external && <HiArrowTopRightOnSquare className="w-3.5 h-3.5 shrink-0 ml-auto opacity-60" aria-hidden />}
+                        {collapsed && <span className="sr-only">{text}</span>}
+                        {external && <span className="sr-only"> (opens in a new tab)</span>}
+                      </>
+                    );
+                    const cls = `bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`;
+                    return external ? (
+                      <a key={href} href={href} target="_blank" rel="noopener noreferrer" title={collapsed ? text : undefined} className={cls}>
+                        {inner}
+                      </a>
+                    ) : (
+                      <Link key={href} href={href} title={collapsed ? text : undefined} aria-current={href === activeHref ? "page" : undefined} className={cls}>
+                        {inner}
+                      </Link>
+                    );
+                  })}
+              </div>
+              {toolsHere && g.name !== "Account" && toolsSection}
+            </Fragment>
           );
         })}
       </nav>
