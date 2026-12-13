@@ -15,7 +15,7 @@ import { canUsePortal, overseesAllClasses } from "@/lib/roles";
 
 export type ClassView = "student" | "teacher" | "admin";
 
-export const CLASS_STATUSES = ["scheduled", "ongoing", "completed", "cancelled"] as const;
+export const CLASS_STATUSES = ["scheduled", "confirmed", "ongoing", "completed", "cancelled"] as const;
 export const MEMBER_STATUSES = ["enrolled", "pending", "withdrawn", "completed"] as const;
 export const ATTENDANCE_STATUSES = ["present", "late", "absent", "excused"] as const;
 

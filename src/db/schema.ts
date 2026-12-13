@@ -220,7 +220,7 @@ export const courseMaterials = pgTable(
   (t) => [index("course_materials_course_idx").on(t.courseId)],
 );
 
-// status: scheduled | ongoing | completed | cancelled
+// status: scheduled | confirmed | ongoing | completed | cancelled
 export const classes = pgTable(
   "classes",
   {

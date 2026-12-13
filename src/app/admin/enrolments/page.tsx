@@ -42,7 +42,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
       .select({ id: classes.id, runCode: classes.runCode, title: classes.title, startDate: classes.startDate, endDate: classes.endDate, courseTitle: courses.title })
       .from(classes)
       .innerJoin(courses, eq(courses.id, classes.courseId))
-      .where(inArray(classes.status, ["scheduled", "ongoing"]))
+      .where(inArray(classes.status, ["scheduled", "confirmed", "ongoing"]))
       .orderBy(desc(classes.startDate)),
     db
       .select({ c: studentContracts, runCode: classes.runCode, courseTitle: courses.title, name: users.name, email: users.email })

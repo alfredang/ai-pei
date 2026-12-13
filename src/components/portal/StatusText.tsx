@@ -2,6 +2,7 @@
 
 const CLASS: Record<string, [string, string]> = {
   scheduled: ["○ Scheduled", "status-warn"],
+  confirmed: ["✓ Confirmed", "status-ok"],
   ongoing: ["● Ongoing", "status-ok"],
   completed: ["✓ Completed", "status-muted"],
   cancelled: ["✕ Cancelled", "status-bad"],

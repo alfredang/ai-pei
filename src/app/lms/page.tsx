@@ -3,9 +3,9 @@ import { Fragment, type ReactNode } from "react";
 import { HiArrowLeft, HiArrowRight, HiOutlineListBullet, HiOutlineSquares2X2 } from "react-icons/hi2";
 import { classProgress } from "@/lib/progress";
 import { issueEarnedCertificates } from "@/lib/certificates";
-import { and, asc, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { classSessions } from "@/db/schema";
+import { classMembers, classSessions, users } from "@/db/schema";
 import { dateRange, formatDate, listMyClasses, requirePortalUser, todaySgt } from "@/lib/lms";
 import { ROLE_LABELS } from "@/lib/roles";
 import { ClassStatus } from "@/components/portal/StatusText";
@@ -30,6 +30,8 @@ type Layout = "grid" | "list";
  */
 type Unit = Row & {
   key: string;
+  /** Names of the class's enrolled teachers. */
+  teachers: string[];
   phase: Phase;
   moduleNo: number | null;
   moduleCount: number;
@@ -42,6 +44,20 @@ type Unit = Row & {
   /** The student's sessions attended (present or late); null for a teacher or oversight view. */
   attended: number | null;
 };
+
+/** Enrolled teachers' names per class. */
+async function classTeachers(classIds: number[]): Promise<Map<number, string[]>> {
+  const map = new Map<number, string[]>();
+  if (classIds.length === 0) return map;
+  const rows = await db
+    .select({ classId: classMembers.classId, name: users.name })
+    .from(classMembers)
+    .innerJoin(users, eq(users.id, classMembers.userId))
+    .where(and(inArray(classMembers.classId, classIds), eq(classMembers.role, "teacher"), eq(classMembers.status, "enrolled")))
+    .orderBy(asc(classMembers.id));
+  for (const r of rows) map.set(r.classId, [...(map.get(r.classId) ?? []), r.name ?? ""].filter(Boolean));
+  return map;
+}
 
 /** Current, upcoming or past by the class dates in SGT, as in ai-lms-tms; completed and cancelled classes are past. */
 function phaseOf(c: Row, today: string): Phase {
@@ -57,7 +73,8 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const list = await listMyClasses(user);
   const today = todaySgt();
-  const phased = list.map((c) => ({ ...c, phase: phaseOf(c, today) }));
+  const teachersOf = await classTeachers(list.map((c) => c.id));
+  const phased = list.map((c) => ({ ...c, phase: phaseOf(c, today), teachers: teachersOf.get(c.id) ?? [] }));
   const asStudent = user.activeRole === "student";
   const progressOf = new Map(await Promise.all(list.map(async (c) => [c.id, await classProgress(c.id, c.courseId, asStudent ? user.id : null)] as const)));
   const units: Unit[] = phased.flatMap((c): Unit[] => {
@@ -301,6 +318,11 @@ type CourseCard = {
   shownClasses: number;
   runCodes: string[];
   phase: Phase;
+  /** Every upcoming class of the course is confirmed. */
+  confirmed: boolean;
+  /** Mode of Training of the course's classes. */
+  mode: string;
+  teachers: string[];
   from: string | null;
   to: string | null;
   sessions: number;
@@ -327,6 +349,9 @@ function groupByCourse(shown: Unit[], all: Unit[]): CourseCard[] {
       shownClasses: shown.filter((u) => u.courseSlug === slug).length,
       runCodes: [...new Set(mine.map((u) => u.runCode))],
       phase: mine.some((u) => u.phase === "current") ? "current" : mine.some((u) => u.phase === "upcoming") ? "upcoming" : "past",
+      confirmed: mine.filter((u) => u.phase === "upcoming").every((u) => u.status === "confirmed"),
+      mode: [...new Set(mine.map((u) => trainingMode(u.mode)))].join(", "),
+      teachers: [...new Set(mine.flatMap((u) => u.teachers))],
       from: froms[0] ?? null,
       to: tos[tos.length - 1] ?? null,
       sessions: mine.reduce((t, u) => t + u.sessions, 0),
@@ -337,6 +362,12 @@ function groupByCourse(shown: Unit[], all: Unit[]): CourseCard[] {
 }
 
 const COURSE_STATUS: Record<Phase, string> = { current: "ongoing", upcoming: "scheduled", past: "completed" };
+
+/** An upcoming class shows Confirmed once an admin has confirmed it, else Scheduled. */
+const upcomingStatus = (status: string) => (status === "confirmed" ? "confirmed" : "scheduled");
+
+/** Mode of Training as shown to students: a live online class is Virtual. */
+const trainingMode = (mode: string) => (mode === "online" ? "Virtual" : "In person");
 
 function ClassTable({
   rows,
@@ -383,7 +414,7 @@ function ClassTable({
                     <td className="max-w-[28rem] truncate">
                       <Link href={courseHref(c.slug)} className="font-semibold hover:text-(--color-cyan)">{c.title}</Link>
                     </td>
-                    <td><ClassStatus status={COURSE_STATUS[c.phase]} /></td>
+                    <td><ClassStatus status={c.phase === "upcoming" && c.confirmed ? "confirmed" : COURSE_STATUS[c.phase]} /></td>
                     <td>{moduleLabel(c)}</td>
                     <td>{dateRange(c.from, c.to) || "To be confirmed"}</td>
                     <td className="text-right">
@@ -464,7 +495,9 @@ function CourseCardItem({ c, href }: { c: CourseCard; href: string }) {
     ["Modules", moduleLabel(c)],
     ["Course Run ID", <span key="r" className="font-mono">{c.runCodes.length > 2 ? `${c.runCodes.slice(0, 2).join(", ")} +${c.runCodes.length - 2}` : c.runCodes.join(", ")}</span>],
     ["Live sessions", c.sessions || "To be scheduled"],
-    ["Status", <ClassStatus key="s" status={COURSE_STATUS[c.phase]} />],
+    ["Mode of Training", c.mode],
+    [c.teachers.length > 1 ? "Teachers" : "Teacher", c.teachers.join(", ") || "To be assigned"],
+    ["Status", <ClassStatus key="s" status={c.phase === "upcoming" && c.confirmed ? "confirmed" : COURSE_STATUS[c.phase]} />],
     ["Start date", c.from ? formatDate(c.from) : "To be confirmed"],
     ["End date", c.to ? formatDate(c.to) : "To be confirmed"],
   ];
@@ -526,7 +559,7 @@ function unitHref(c: Unit): string {
 /** A module's status from its own phase; a cancelled class stays cancelled. */
 function unitStatus(c: Unit): string {
   if (c.moduleNo == null || c.status === "cancelled") return c.status;
-  return c.phase === "past" ? "completed" : c.phase === "current" ? "ongoing" : "scheduled";
+  return c.phase === "past" ? "completed" : c.phase === "current" ? "ongoing" : upcomingStatus(c.status);
 }
 
 /** One class (or one module of a class) as a card with its course cover, as on the ai-mms My Classes page. */
@@ -535,7 +568,8 @@ function ClassCard({ c }: { c: Unit }) {
   const rows: [string, ReactNode][] = [
     ["Course Run ID", <span key="r" className="font-mono">{c.runCode}</span>],
     ["Live sessions", c.sessions || "To be scheduled"],
-    ["Delivery", c.mode === "online" ? "Live online (SGT)" : "In person"],
+    ["Mode of Training", trainingMode(c.mode)],
+    [c.teachers.length > 1 ? "Teachers" : "Teacher", c.teachers.join(", ") || "To be assigned"],
     ["Class status", <ClassStatus key="s" status={unitStatus(c)} />],
     ["Start date", c.from ? formatDate(c.from) : "To be confirmed"],
     ["End date", c.to ? formatDate(c.to) : "To be confirmed"],

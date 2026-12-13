@@ -147,7 +147,7 @@ export default async function ClassPage({
   const shownStatus =
     !mod || mod.total === 0 || cls.status === "completed" || cls.status === "cancelled"
       ? cls.status
-      : mod.state === "done" ? "completed" : mod.state === "current" ? "ongoing" : "scheduled";
+      : mod.state === "done" ? "completed" : mod.state === "current" ? "ongoing" : cls.status === "confirmed" ? "confirmed" : "scheduled";
   // The role this page is seen as, for the header and the class details.
   const roleLabel =
     view === "student"
@@ -628,8 +628,8 @@ async function Overview({
                 <dd className="text-right font-semibold">{cls.schedule}</dd>
               </>
             )}
-            <dt className="text-(--color-muted)">Delivery</dt>
-            <dd className="text-right font-semibold">{cls.mode === "online" ? "Live online (SGT)" : cls.venue ?? "In person"}</dd>
+            <dt className="text-(--color-muted)">Mode of Training</dt>
+            <dd className="text-right font-semibold">{cls.mode === "online" ? "Virtual" : cls.venue ?? "In person"}</dd>
             <dt className="text-(--color-muted)">Class status</dt>
             <dd className="text-right"><ClassStatus status={cls.status} /></dd>
             <dt className="text-(--color-muted)">{teachers.length > 1 ? "Teachers" : "Teacher"}</dt>
