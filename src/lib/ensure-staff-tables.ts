@@ -110,6 +110,21 @@ export async function ensureStaffTables(): Promise<void> {
       updated_at timestamp NOT NULL DEFAULT now(),
       updated_by varchar(255)
     )`);
+  await db.execute(sql`ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS to_list text`);
+  await db.execute(sql`ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS cc_list text`);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS class_email_log (
+      id serial PRIMARY KEY,
+      job varchar(32) NOT NULL,
+      class_id integer NOT NULL,
+      user_id integer,
+      module_id integer NOT NULL DEFAULT -1,
+      status varchar(16) NOT NULL,
+      detail text,
+      created_at timestamp NOT NULL DEFAULT now()
+    )`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS class_email_log_class_idx ON class_email_log (class_id, job)`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS class_email_log_once ON class_email_log (job, class_id, user_id, module_id) WHERE user_id IS NOT NULL`);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS testimonials (

@@ -6,7 +6,7 @@ import { getCredential } from "./secrets";
 const OAuth2 = google.auth.OAuth2;
 
 export type MailAttachment = { filename: string; content: Buffer; contentType: string };
-type Mail = { to: string; cc?: string[]; replyTo?: string; subject: string; html: string; attachments?: MailAttachment[] };
+type Mail = { to: string; cc?: string[]; bcc?: string[]; replyTo?: string; subject: string; html: string; attachments?: MailAttachment[] };
 
 const FROM_NAME = "Tertiary Infotech Academy";
 
@@ -48,6 +48,7 @@ async function sendViaGmail(creds: GmailCreds, mail: Mail) {
     from: `"${FROM_NAME}" <${creds.user}>`,
     to: mail.to,
     cc: mail.cc,
+    bcc: mail.bcc,
     replyTo: mail.replyTo || creds.user,
     subject: mail.subject,
     html: mail.html,
@@ -67,6 +68,7 @@ async function sendViaSmtp(cfg: SmtpConfig, mail: Mail) {
     from: { name: FROM_NAME, address: cfg.from },
     to: mail.to,
     cc: mail.cc,
+    bcc: mail.bcc,
     replyTo: mail.replyTo || cfg.from,
     subject: mail.subject,
     html: mail.html,
@@ -101,6 +103,7 @@ function buildRawMessage(opts: {
   from: string;
   to: string;
   cc?: string[];
+  bcc?: string[]; // Gmail delivers to these and removes the header from what recipients see
   replyTo: string;
   subject: string;
   html: string;
@@ -111,6 +114,7 @@ function buildRawMessage(opts: {
     `From: ${opts.from}`,
     `To: ${opts.to}`,
     opts.cc && opts.cc.length ? `Cc: ${opts.cc.join(", ")}` : null,
+    opts.bcc && opts.bcc.length ? `Bcc: ${opts.bcc.join(", ")}` : null,
     `Reply-To: ${opts.replyTo}`,
     `Subject: =?UTF-8?B?${Buffer.from(opts.subject, "utf8").toString("base64")}?=`,
     "MIME-Version: 1.0",
@@ -264,6 +268,6 @@ function escape(s: string) {
 }
 
 /** A transactional email from the academy (sign-in codes, LMS notices). */
-export async function sendSystemEmail(opts: { to: string; cc?: string[]; subject: string; html: string; attachments?: MailAttachment[] }) {
+export async function sendSystemEmail(opts: { to: string; cc?: string[]; bcc?: string[]; subject: string; html: string; attachments?: MailAttachment[] }) {
   await deliver(opts);
 }

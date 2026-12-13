@@ -14,12 +14,31 @@ export type TemplateDef = {
   variables: { token: string; description: string }[];
   subject: string;
   html: string;
+  /**
+   * Class emails only (src/lib/class-emails.ts). "class": one message per class, To and
+   * CC as set here, every student in Bcc. "student": one message per student, To that
+   * student, CC as set here. The To/CC below are the defaults; Admin edits them.
+   */
+  addressing?: { mode: "class" | "student"; to: string; cc: string };
 };
 
 const wrap = (inner: string) => `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:auto;color:#0B1F17">
 ${inner}
 <p style="color:#4F6358;font-size:13px;margin-top:24px">Tertiary Infotech Academy</p>
 </div>`;
+
+const CLASS_VARIABLES = [
+      { token: "{COURSE}", description: "Course title" },
+      { token: "{CLASS}", description: "Course Run ID" },
+      { token: "{START_DATE}", description: "First session date" },
+      { token: "{END_DATE}", description: "Last session date" },
+      { token: "{SCHEDULE}", description: "Class days and times, e.g. Mon, Wed, Fri 7–10 PM SGT" },
+      { token: "{FIRST_SESSION}", description: "Day, date and time of the first session" },
+      { token: "{SESSIONS}", description: "Number of sessions" },
+      { token: "{TEACHERS}", description: "The class's teachers" },
+      { token: "{MEETING_URL}", description: "Live class link (or where it will be posted)" },
+      { token: "{LMS_URL}", description: "LMS sign-in page" },
+    ];
 
 export const EMAIL_TEMPLATES: TemplateDef[] = [
   {
@@ -116,6 +135,74 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <p><a href="{CERT_URL}">Download your certificate</a></p>`),
   },
   {
+    key: "class_confirmation",
+    label: "Class confirmation",
+    description: "Sent automatically 7 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student with a signed contract in Bcc. A student who signs later gets it on the next run.",
+    addressing: { mode: "class", to: "support@tertiaryinfotech.com", cc: "danny@tertiaryinfotech.com, angch@tertiaryinfotech.com" },
+    variables: CLASS_VARIABLES,
+    subject: "Class Confirmation: {COURSE} ({CLASS}) starts {START_DATE}",
+    html: wrap(`<h2 style="margin:0 0 12px">Your class is confirmed</h2>
+<p>Dear Student,</p>
+<p>We are pleased to confirm your place in <strong>{COURSE}</strong>.</p>
+<table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Course Run ID</td><td style="padding:4px 0"><strong>{CLASS}</strong></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Dates</td><td style="padding:4px 0">{START_DATE} to {END_DATE}</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Schedule</td><td style="padding:4px 0">{SCHEDULE}, {SESSIONS} live online sessions</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">First session</td><td style="padding:4px 0">{FIRST_SESSION}</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Teachers</td><td style="padding:4px 0">{TEACHERS}</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Live class link</td><td style="padding:4px 0">{MEETING_URL}</td></tr>
+</table>
+<p>Before the first session, please make sure you have a computer with a webcam, a microphone and a stable internet connection, and keep the class dates free.</p>
+<p>Your timetable, class materials and announcements are in the LMS: <a href="{LMS_URL}">{LMS_URL}</a>. We will send your LMS welcome email a few days before the class starts.</p>
+<p>If you have any questions, simply reply to this email.</p>`),
+  },
+  {
+    key: "class_welcome",
+    label: "Welcome to TIA PEI LMS",
+    description: "Sent automatically at 10 AM, 3 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student with a signed contract in Bcc.",
+    addressing: { mode: "class", to: "support@tertiaryinfotech.com", cc: "danny@tertiaryinfotech.com, angch@tertiaryinfotech.com" },
+    variables: CLASS_VARIABLES,
+    subject: "Welcome to TIA PEI LMS - {COURSE}",
+    html: wrap(`<h2 style="margin:0 0 12px">Welcome to TIA PEI LMS</h2>
+<p>Dear Student,</p>
+<p>Your class <strong>{COURSE}</strong> ({CLASS}) starts on <strong>{FIRST_SESSION}</strong>. Everything you need for the class is in the Tertiary Infotech Academy LMS.</p>
+<h3 style="margin:20px 0 8px;font-size:16px">How to sign in</h3>
+<ol style="padding-left:20px;margin:0">
+<li>Go to <a href="{LMS_URL}">{LMS_URL}</a>.</li>
+<li>Enter the email address this message was sent to and ask for a sign-in code.</li>
+<li>Type the 6-digit code from your inbox. No password is needed.</li>
+</ol>
+<h3 style="margin:20px 0 8px;font-size:16px">In the LMS you will find</h3>
+<ul style="padding-left:20px;margin:0">
+<li>your timetable ({SCHEDULE}) and the live class link: {MEETING_URL}</li>
+<li>the courseware for each module, topic quizzes and your exams</li>
+<li>announcements from your teachers, {TEACHERS}</li>
+<li>your attendance: at each session, scan the class QR code or open the check-in link and sign</li>
+<li>your certificates, as you complete each module</li>
+</ul>
+<p>We look forward to seeing you in class. If you cannot sign in, reply to this email.</p>`),
+  },
+  {
+    key: "module_certificate",
+    label: "Module congratulations and certificate",
+    description: "Sent automatically at 6:30 PM once a module is over and the student is Competent in its exams (Company Settings → Class Emails): one email per student, To that student, CC below, with the Certificate of Achievement attached as a PDF.",
+    addressing: { mode: "student", to: "", cc: "" },
+    variables: [
+      { token: "{NAME}", description: "Student's name" },
+      { token: "{COURSE}", description: "Course title" },
+      { token: "{CLASS}", description: "Course Run ID" },
+      { token: "{MODULE}", description: "Module title" },
+      { token: "{MODULE_NO}", description: "Module number" },
+      { token: "{CERT_NO}", description: "Certificate number" },
+      { token: "{CERT_URL}", description: "The certificate in the LMS" },
+    ],
+    subject: "Congratulations! Certificate of Achievement for Module {MODULE_NO}: {MODULE}",
+    html: wrap(`<h2 style="margin:0 0 12px">Congratulations, {NAME}!</h2>
+<p>You have successfully completed <strong>Module {MODULE_NO}: {MODULE}</strong> of <strong>{COURSE}</strong> ({CLASS}).</p>
+<p>Your Certificate of Achievement <strong>{CERT_NO}</strong> is attached to this email as a PDF. You can also view and download it in the LMS at any time: <a href="{CERT_URL}">{CERT_URL}</a>.</p>
+<p>Well done, and keep up the good work in the next module.</p>`),
+  },
+  {
     key: "newsletter_footer",
     label: "Newsletter footer",
     description: "Added to the end of every newsletter. Must keep the {UNSUBSCRIBE_URL} link.",
@@ -144,6 +231,35 @@ export async function getEmailTemplate(key: string): Promise<{ subject: string; 
     // Table missing or DB down: fall back to the default so emails still go out.
   }
   return { subject: def.subject, html: def.html };
+}
+
+/** Comma, semicolon or newline separated addresses: the valid ones (lower case, once each) and the rejects. */
+export function parseAddressList(value: string | null | undefined): { valid: string[]; invalid: string[] } {
+  const valid: string[] = [];
+  const invalid: string[] = [];
+  for (const part of String(value ?? "").split(/[,;\n]+/)) {
+    const v = part.trim();
+    if (!v) continue;
+    if (!/^[^@\s<>,;"']+@[^@\s<>,;"']+\.[^@\s<>,;"']+$/.test(v)) invalid.push(v);
+    else if (!valid.includes(v.toLowerCase())) valid.push(v.toLowerCase());
+  }
+  return { valid, invalid };
+}
+
+/** The To and CC of an addressed template: as saved by Admin, else its defaults. */
+export async function getTemplateAddressing(key: string): Promise<{ to: string; cc: string }> {
+  const def = templateDef(key);
+  if (!def?.addressing) return { to: "", cc: "" };
+  try {
+    const [row] = await db
+      .select({ to: emailTemplates.toList, cc: emailTemplates.ccList })
+      .from(emailTemplates)
+      .where(eq(emailTemplates.key, key))
+      .limit(1);
+    return { to: row?.to ?? def.addressing.to, cc: row?.cc ?? def.addressing.cc };
+  } catch {
+    return { to: def.addressing.to, cc: def.addressing.cc };
+  }
 }
 
 const escapeHtml = (s: string) =>

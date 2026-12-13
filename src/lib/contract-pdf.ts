@@ -57,7 +57,7 @@ export function contractViewValid(contractId: number, token: string): boolean {
   return Number.isInteger(contractId) && linkTokenValid(`contract-view.${contractId}`, token);
 }
 
-function chromiumPath(): string {
+export function chromiumPath(): string {
   const candidates = [
     process.env.CHROMIUM_PATH,
     "/usr/bin/chromium-browser",
@@ -70,7 +70,7 @@ function chromiumPath(): string {
 }
 
 /** The server's own address: the page is fetched over loopback, never through the public proxy. */
-function selfOrigin(): string {
+export function selfOrigin(): string {
   return process.env.CONTRACT_RENDER_ORIGIN || `http://127.0.0.1:${process.env.PORT || 3068}`;
 }
 

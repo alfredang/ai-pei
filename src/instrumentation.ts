@@ -4,7 +4,10 @@
  *
  * Scheduled/background triggers are intentionally disabled for this project.
  * Blog generation and sync jobs must be started manually from authenticated
- * admin flows or explicit API calls only.
+ * admin flows or explicit API calls only. The one exception is the class emails
+ * (owner, 13 Dec 2026: confirmation, LMS welcome, module certificates), whose
+ * clock starts here; each job stays off until Admin switches it on in Company
+ * Settings → Class Emails (src/lib/class-emails.ts).
  *
  * Production has no migrate step on deploy, so the idempotent LMS schema
  * provisioning runs here: a new build never serves code ahead of its tables.
@@ -27,4 +30,5 @@ export async function register() {
     await (await import("@/lib/ensure-staff-tables")).ensureStaffTables();
   });
   await step("course content", async () => (await (await import("@/lib/course-content")).ensureCourseContent()).join("; "));
+  await step("class email clock", async () => (await import("@/lib/class-emails")).startClassEmailClock());
 }

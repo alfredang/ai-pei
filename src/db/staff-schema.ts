@@ -17,6 +17,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { affiliates, courses, posts } from "./schema";
 
 // subscribed | unsubscribed
@@ -95,9 +96,32 @@ export const emailTemplates = pgTable("email_templates", {
   key: varchar("key", { length: 64 }).primaryKey(),
   subject: varchar("subject", { length: 255 }).notNull(),
   html: text("html").notNull(),
+  // Addressed templates only (class emails): null = the template's default To / CC.
+  toList: text("to_list"),
+  ccList: text("cc_list"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   updatedBy: varchar("updated_by", { length: 255 }),
 });
+
+// One row per student per class email sent (src/lib/class-emails.ts): the claim that
+// stops a second send. status: sending | sent | error (an error row has no user).
+export const classEmailLog = pgTable(
+  "class_email_log",
+  {
+    id: serial("id").primaryKey(),
+    job: varchar("job", { length: 32 }).notNull(), // confirmation | welcome | certificate
+    classId: integer("class_id").notNull(),
+    userId: integer("user_id"),
+    moduleId: integer("module_id").notNull().default(-1), // the certificate's module; -1 for class emails
+    status: varchar("status", { length: 16 }).notNull(),
+    detail: text("detail"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("class_email_log_class_idx").on(t.classId, t.job),
+    uniqueIndex("class_email_log_once").on(t.job, t.classId, t.userId, t.moduleId).where(sql`user_id IS NOT NULL`),
+  ],
+);
 
 // Student testimonials collected and approved by Marketing.
 export const testimonials = pgTable(
