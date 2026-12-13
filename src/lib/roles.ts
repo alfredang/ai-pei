@@ -107,12 +107,13 @@ const MARKETING_PREFIXES = [
   "/admin/marketing/blog",
   "/admin/marketing/affiliate-payouts",
 ];
-const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/enrolments", "/admin/company", "/admin/users"];
+const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/calendar", "/admin/enrolments", "/admin/company", "/admin/users"];
 // Company Settings pages only an Admin may open (their pages call requireStaff(["admin"])).
 const ADMIN_COMPANY_PREFIXES = ["/admin/company/integrations", "/admin/company/email-templates", "/admin/company/class-emails"];
 const ADMIN_ONLY_PREFIXES = [
   "/admin/users",
   "/admin/classes",
+  "/admin/calendar",
   "/admin/enrolments",
   "/admin/company",
   "/admin/settings/credentials",

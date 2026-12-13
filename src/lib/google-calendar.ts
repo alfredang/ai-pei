@@ -7,9 +7,13 @@
  *
  * Event ids are derived from the class and session ids, so a sync can be
  * repeated safely and needs no column of its own.
+ *
+ * Google Meet: a live online class with no live class link gets one Meet,
+ * created on its first session's event and saved as the class's link
+ * (`classes.meeting_url`); every session's event then carries that same Meet.
  */
 import { google, type calendar_v3 } from "googleapis";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, classSessions, courses, users } from "@/db/schema";
 import { getCredential } from "./secrets";
@@ -70,6 +74,30 @@ function times(s: { sessionDate: string; startTime: string | null; endTime: stri
   };
 }
 
+/** A Google Meet link's code ("abc-defg-hij"), or null for any other link. */
+function meetCode(url: string | null | undefined): string | null {
+  return /^https:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?$/.exec((url ?? "").trim())?.[1] ?? null;
+}
+
+/** The conference data that attaches an existing Meet to an event. */
+function meetConference(code: string): calendar_v3.Schema$ConferenceData {
+  return {
+    conferenceId: code,
+    conferenceSolution: { key: { type: "hangoutsMeet" } },
+    entryPoints: [{ entryPointType: "video", uri: `https://meet.google.com/${code}`, label: `meet.google.com/${code}` }],
+  };
+}
+
+/** Write one event: update it, or create it with its fixed id if it is not there yet. */
+async function saveEvent(calendar: calendar_v3.Calendar, calendarId: string, id: string, body: calendar_v3.Schema$Event) {
+  try {
+    return (await calendar.events.update({ calendarId, eventId: id, requestBody: body, sendUpdates: "none", conferenceDataVersion: 1 })).data;
+  } catch (err) {
+    if (status(err) !== 404) throw err;
+    return (await calendar.events.insert({ calendarId, requestBody: { id, ...body }, sendUpdates: "none", conferenceDataVersion: 1 })).data;
+  }
+}
+
 export type CalendarSyncResult =
   | { status: "off" }
   | { status: "ok"; saved: number; removed: number }
@@ -103,32 +131,50 @@ export async function syncClassCalendar(classId: number, origin: string): Promis
       : [];
     const attendees = [...new Map(guests.map((g) => [g.email.toLowerCase(), { email: g.email, displayName: g.name }])).values()];
 
-    const wanted = new Set<string>();
-    for (const s of sessions) {
-      const id = eventId(classId, s.id);
-      wanted.add(id);
-      const title = row.c.title ?? row.courseTitle;
-      const body: calendar_v3.Schema$Event = {
+    const title = row ? row.c.title ?? row.courseTitle : "";
+    const eventBody = (s: (typeof sessions)[number], meetingUrl: string | null): calendar_v3.Schema$Event => {
+      const code = meetCode(meetingUrl);
+      return {
         summary: `${title}${s.title ? `: ${s.title}` : ""}`,
         description: [
           `Course Run ID ${row.c.runCode}`,
-          row.c.meetingUrl ? `Join the live class: ${row.c.meetingUrl}` : "",
+          meetingUrl ? `Join the live class: ${meetingUrl}` : "",
           `Class page: ${origin}/lms/classes/${classId}`,
         ].filter(Boolean).join("\n"),
-        location: row.c.meetingUrl ?? row.c.venue ?? undefined,
+        location: meetingUrl ?? row.c.venue ?? undefined,
         ...times(s),
         attendees,
         guestsCanInviteOthers: false,
         guestsCanSeeOtherGuests: false,
         status: "confirmed",
         extendedProperties: { private: { tiaClass: String(classId) } },
+        // Without a Meet link this clears any conference left on the event.
+        conferenceData: code ? meetConference(code) : undefined,
       };
-      try {
-        await calendar.events.update({ calendarId, eventId: id, requestBody: body, sendUpdates: "none" });
-      } catch (err) {
-        if (status(err) !== 404) throw err;
-        await calendar.events.insert({ calendarId, requestBody: { id, ...body }, sendUpdates: "none" });
+    };
+
+    // A live online class with no link gets one Meet, made on its first session's event.
+    let meetingUrl = row?.c.meetingUrl?.trim() || null;
+    if (row && sessions.length > 0 && !meetingUrl && row.c.mode === "online") {
+      const first = sessions[0];
+      const made = await saveEvent(calendar, calendarId, eventId(classId, first.id), {
+        ...eventBody(first, null),
+        conferenceData: { createRequest: { requestId: `tiapei${classId}-${Date.now()}`, conferenceSolutionKey: { type: "hangoutsMeet" } } },
+      });
+      const link = made.hangoutLink && meetCode(made.hangoutLink) ? `https://meet.google.com/${meetCode(made.hangoutLink)}` : null;
+      if (link) {
+        // Two syncs at once: the first link saved wins and both use it.
+        const saved = await db.update(classes).set({ meetingUrl: link }).where(and(eq(classes.id, classId), sql`coalesce(trim(${classes.meetingUrl}), '') = ''`)).returning({ id: classes.id });
+        const [now] = saved.length ? [{ meetingUrl: link }] : await db.select({ meetingUrl: classes.meetingUrl }).from(classes).where(eq(classes.id, classId));
+        meetingUrl = now?.meetingUrl?.trim() || link;
       }
+    }
+
+    const wanted = new Set<string>();
+    for (const s of sessions) {
+      const id = eventId(classId, s.id);
+      wanted.add(id);
+      await saveEvent(calendar, calendarId, id, eventBody(s, meetingUrl));
     }
 
     // Events of this class whose session is gone.

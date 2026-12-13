@@ -422,6 +422,7 @@ export default async function ClassAdminPage({
             <div>
               <label htmlFor="meetingUrl" className="admin-label">Live class link</label>
               <input id="meetingUrl" name="meetingUrl" type="url" defaultValue={c.meetingUrl ?? ""} placeholder="https://zoom.us/j/…" className="admin-input" />
+              <p className="mt-1 text-xs text-(--color-muted)">Leave empty for a live online class and the Google Calendar sync creates one Google Meet link for all its sessions.</p>
             </div>
             <div>
               <label htmlFor="whatsappUrl" className="admin-label">WhatsApp group invite link</label>
