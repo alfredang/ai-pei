@@ -59,7 +59,7 @@ export type ClassRow = {
 export async function loadCalendar(
   rows: ClassRow[],
   range: { from: string; to: string },
-  opts: { href: (id: number) => string; withPeople: boolean },
+  opts: { href: (id: number) => string; people?: "admin" | "teacher" },
 ): Promise<{ events: CalEvent[]; classes: CalClass[] }> {
   if (rows.length === 0) return { events: [], classes: [] };
   // Every session of these classes, so each event knows its day number in the class.
@@ -92,7 +92,7 @@ export async function loadCalendar(
     moduleNo: progress.get(s.classId)?.moduleOfSession.get(s.id) ?? 0,
   }));
 
-  const people = opts.withPeople && ids.length ? await loadPeople(ids) : null;
+  const people = opts.people && ids.length ? await loadPeople(ids, opts.people === "admin") : null;
   const classes: CalClass[] = ids.map((id) => {
     const r = byId.get(id)!;
     return {
@@ -112,8 +112,11 @@ export async function loadCalendar(
   return { events, classes };
 }
 
-/** Assigned teachers and students of each class; the Enrolment ID is the student's contract number. */
-async function loadPeople(classIds: number[]) {
+/**
+ * Assigned teachers and students of each class; the Enrolment ID is the student's
+ * contract number, given only to the Admin Calendar (`withEnrolment`).
+ */
+async function loadPeople(classIds: number[], withEnrolment: boolean) {
   const [members, contracts] = await Promise.all([
     db
       .select({
@@ -129,10 +132,12 @@ async function loadPeople(classIds: number[]) {
       .innerJoin(users, eq(users.id, classMembers.userId))
       .where(inArray(classMembers.classId, classIds))
       .orderBy(asc(users.name)),
-    db
-      .select({ id: studentContracts.id, classId: studentContracts.classId, userId: studentContracts.userId, contractNo: studentContracts.contractNo, status: studentContracts.status })
-      .from(studentContracts)
-      .where(inArray(studentContracts.classId, classIds)),
+    withEnrolment
+      ? db
+          .select({ id: studentContracts.id, classId: studentContracts.classId, userId: studentContracts.userId, contractNo: studentContracts.contractNo, status: studentContracts.status })
+          .from(studentContracts)
+          .where(inArray(studentContracts.classId, classIds))
+      : Promise.resolve([]),
   ]);
   const contractOf = new Map(contracts.map((c) => [`${c.classId}:${c.userId}`, c]));
   const teachers = new Map<number, CalPerson[]>();

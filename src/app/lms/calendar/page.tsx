@@ -17,7 +17,9 @@ export async function generateMetadata() {
 /**
  * The Student Calendar and the Teacher Calendar (ai-lms-tms format): the user's
  * own confirmed classes (confirmed, ongoing, completed), past, current and
- * upcoming. Admin and Principal use the Admin Calendar, which shows every status.
+ * upcoming. The Teacher Calendar also lists each class's students (as the class
+ * roster: name, status, email, phone). Admin and Principal use the Admin
+ * Calendar, which shows every status.
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; d?: string }> }) {
   const user = await requirePortalUser("/lms/calendar");
@@ -31,7 +33,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const allMine = await listMyClasses(user);
   const mine = allMine.filter((c) => isConfirmedClass(c.status));
   const awaiting = allMine.filter((c) => c.status === "scheduled").length;
-  const { events, classes } = await loadCalendar(mine, rangeFor(view, day), { href: (id) => `/lms/classes/${id}`, withPeople: false });
+  const { events, classes } = await loadCalendar(mine, rangeFor(view, day), { href: (id) => `/lms/classes/${id}`, ...(isTeacher ? { people: "teacher" as const } : {}) });
 
   // Calendar apps fetch the feed without a sign-in, so it is a signed link of the user's own.
   const feedUrl = `${await requestOrigin()}${calendarFeedPath(user.id)}.ics`;
@@ -44,7 +46,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div className="grid gap-4">
       <ClassCalendar
-        kind="personal"
+        kind={isTeacher ? "teacher" : "personal"}
         heading={isTeacher ? "Teacher Calendar" : "Student Calendar"}
         basePath="/lms/calendar"
         view={view}

@@ -4,10 +4,12 @@
  * The Student, Teacher and Admin Calendars, in ai-lms-tms's calendar format
  * (MyCalendarView and the Admin Calendar): Prev / Today / Next, Day / Month /
  * Year, a Monday-first month grid with one chip per session coloured by class
- * status, "+N more", and a day pop-up with each class's details. The Admin
+ * status, "+N more", and a pop-up with each class's details and a "Go to class"
+ * button: clicking a session opens that session, clicking a day opens the day. The Admin
  * Calendar adds the status, teacher and search filters, a day view as a table
  * with each class's students, and the students and assigned teachers in the
- * pop-up. Data comes from the page (src/lib/calendar.ts); navigation is by link,
+ * pop-up. The Teacher Calendar shows each class's students and teachers in the
+ * pop-up and the day view, without Enrolment IDs or contracts. Data comes from the page (src/lib/calendar.ts); navigation is by link,
  * so filters stay set while moving between days and months.
  */
 import Link from "next/link";
@@ -93,27 +95,30 @@ function ClassFacts({ c, ev }: { c: CalClass; ev: CalEvent }) {
   );
 }
 
-function StudentsTable({ students }: { students: CalStudent[] }) {
+/** `enrolment` (Admin Calendar only) adds the Enrolment ID and contract columns. */
+function StudentsTable({ students, enrolment }: { students: CalStudent[]; enrolment: boolean }) {
   return (
     <div className="overflow-x-auto">
       <table className="admin-table">
         <thead>
-          <tr><th>Name</th><th>Enrolment ID</th><th>Status</th><th>Contract</th><th>Email</th><th>Phone</th></tr>
+          <tr><th>Name</th>{enrolment && <th>Enrolment ID</th>}<th>Status</th>{enrolment && <th>Contract</th>}<th>Email</th><th>Phone</th></tr>
         </thead>
         <tbody>
           {students.length === 0 ? (
-            <tr><td colSpan={6} className="text-(--color-muted)">No students registered yet.</td></tr>
+            <tr><td colSpan={enrolment ? 6 : 4} className="text-(--color-muted)">No students registered yet.</td></tr>
           ) : (
             students.map((s) => (
               <tr key={s.email}>
                 <td className="font-semibold">{s.name}</td>
-                <td className="font-mono">
-                  {s.enrolmentHref ? <Link href={s.enrolmentHref} className="portal-link">{s.enrolmentId}</Link> : <span className="text-(--color-muted)">No enrolment record</span>}
-                </td>
+                {enrolment && (
+                  <td className="font-mono">
+                    {s.enrolmentHref ? <Link href={s.enrolmentHref} className="portal-link">{s.enrolmentId}</Link> : <span className="text-(--color-muted)">No enrolment record</span>}
+                  </td>
+                )}
                 <td className="capitalize">{s.memberStatus}</td>
-                <td className="capitalize">{s.contractStatus ?? "none"}</td>
+                {enrolment && <td className="capitalize">{s.contractStatus ?? "none"}</td>}
                 <td><a href={`mailto:${s.email}`} className="hover:text-(--color-cyan)">{s.email}</a></td>
-                <td>{s.phone ?? "—"}</td>
+                <td>{s.phone ? <a href={`tel:${s.phone.replace(/\s+/g, "")}`} className="hover:text-(--color-cyan)">{s.phone}</a> : "—"}</td>
               </tr>
             ))
           )}
@@ -124,6 +129,17 @@ function StudentsTable({ students }: { students: CalStudent[] }) {
 }
 
 const teacherNames = (c: CalClass) => (c.teachers?.length ? c.teachers.map((t) => t.name).join(", ") : "—");
+
+/** Assigned teachers and the student table, for the Admin and Teacher Calendars. */
+function ClassPeople({ c, enrolment }: { c: CalClass; enrolment: boolean }) {
+  return (
+    <div className="mt-3 grid gap-2">
+      <p className="text-sm"><span className="text-(--color-muted)">Assigned teachers: </span>{teacherNames(c)}</p>
+      <h4 className="text-sm font-semibold">Students ({c.students?.length ?? 0})</h4>
+      <StudentsTable students={c.students ?? []} enrolment={enrolment} />
+    </div>
+  );
+}
 
 export function ClassCalendar({
   kind,
@@ -136,7 +152,7 @@ export function ClassCalendar({
   classes,
   note,
 }: {
-  kind: "personal" | "admin";
+  kind: "personal" | "teacher" | "admin";
   heading: string;
   basePath: string;
   view: CalView;
@@ -147,10 +163,12 @@ export function ClassCalendar({
   note?: string;
 }) {
   const admin = kind === "admin";
+  const withPeople = admin || kind === "teacher";
   const [statuses, setStatuses] = useState<CalendarStatusGroup[]>(GROUPS);
   const [teacher, setTeacher] = useState("");
   const [q, setQ] = useState("");
-  const [popup, setPopup] = useState<string | null>(null);
+  // The pop-up: one session (a chip was clicked) or every session of a day.
+  const [popup, setPopup] = useState<{ date: string; eventId: number | null } | null>(null);
 
   useEffect(() => {
     if (!popup) return;
@@ -195,7 +213,7 @@ export function ClassCalendar({
     return (
       <button
         type="button"
-        onClick={(e) => { e.stopPropagation(); setPopup(ev.date); }}
+        onClick={(e) => { e.stopPropagation(); setPopup({ date: ev.date, eventId: ev.id }); }}
         title={`${STATUS[c.status].label} · ${c.courseCode ?? ""} · ${c.courseTitle}\nRun ${c.runCode} · Day ${ev.dayNumber}/${ev.totalDays}${ev.start ? ` · ${timeLabel(ev)}` : ""}\n${modeLabel(c.mode)} · ${venueLabel(c)}`}
         className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs transition-colors ${STATUS[c.status].chip}`}
       >
@@ -220,7 +238,7 @@ export function ClassCalendar({
             return (
               <div
                 key={d}
-                onClick={() => list.length > 0 && setPopup(d)}
+                onClick={() => list.length > 0 && setPopup({ date: d, eventId: null })}
                 className={`min-h-[104px] border border-(--color-border) px-1.5 py-1.5 ${inMonth ? "" : "bg-(--color-bg)"} ${list.length ? "cursor-pointer hover:bg-(--ui-row-hover)" : ""}`}
               >
                 <span
@@ -233,7 +251,7 @@ export function ClassCalendar({
                 <div className="grid gap-1">
                   {list.slice(0, 3).map((ev) => <Chip key={ev.id} ev={ev} />)}
                   {list.length > 3 && (
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setPopup(d); }} className="px-1.5 text-left text-xs portal-link">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setPopup({ date: d, eventId: null }); }} className="px-1.5 text-left text-xs portal-link">
                       +{list.length - 3} more
                     </button>
                   )}
@@ -251,7 +269,7 @@ export function ClassCalendar({
           <ul className="divide-y divide-(--color-border)">
             {grid.filter((d) => d.startsWith(month) && byDate.has(d)).map((d) => (
               <li key={d} className="p-3">
-                <button type="button" onClick={() => setPopup(d)} className={`text-sm font-semibold ${d === today ? "text-(--color-cyan)" : ""}`}>
+                <button type="button" onClick={() => setPopup({ date: d, eventId: null })} className={`text-sm font-semibold ${d === today ? "text-(--color-cyan)" : ""}`}>
                   {longDate(d)}{d === today ? " · Today" : ""}
                 </button>
                 <div className="mt-1.5 grid gap-1">{(byDate.get(d) ?? []).map((ev) => <Chip key={ev.id} ev={ev} />)}</div>
@@ -309,7 +327,7 @@ export function ClassCalendar({
                     <td colSpan={8} className="py-2">
                       <details>
                         <summary className="cursor-pointer text-sm text-(--color-muted)">Students ({c.students?.length ?? 0}) — {c.runCode}</summary>
-                        <div className="mt-2"><StudentsTable students={c.students ?? []} /></div>
+                        <div className="mt-2"><StudentsTable students={c.students ?? []} enrolment /></div>
                       </details>
                     </td>
                   </tr>,
@@ -332,6 +350,7 @@ export function ClassCalendar({
                   <StatusBadge status={c.status} />
                 </div>
                 <ClassFacts c={c} ev={ev} />
+                {withPeople && <ClassPeople c={c} enrolment={false} />}
               </li>
             );
           })}
@@ -373,7 +392,7 @@ export function ClassCalendar({
     );
   };
 
-  const popupEvents = popup ? byDate.get(popup) ?? [] : [];
+  const popupEvents = popup ? (byDate.get(popup.date) ?? []).filter((ev) => popup.eventId === null || ev.id === popup.eventId) : [];
 
   return (
     <div className="grid gap-4">
@@ -437,14 +456,14 @@ export function ClassCalendar({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={longDate(popup)}
-            className={`max-h-[85vh] w-full overflow-auto rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated) shadow-xl ${admin ? "max-w-4xl" : "max-w-lg"}`}
+            aria-label={longDate(popup.date)}
+            className={`max-h-[85vh] w-full overflow-auto rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated) shadow-xl ${admin ? "max-w-4xl" : withPeople ? "max-w-3xl" : "max-w-lg"}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-(--color-border) bg-(--color-bg-elevated) px-4 py-3">
-              <h3 className="font-semibold">{longDate(popup)}</h3>
+              <h3 className="font-semibold">{longDate(popup.date)}</h3>
               <div className="flex items-center gap-2">
-                <Link href={href("day", popup)} className="portal-btn-ghost" onClick={() => setPopup(null)}>Open day</Link>
+                <Link href={href("day", popup.date)} className="portal-btn-ghost" onClick={() => setPopup(null)}>Open day</Link>
                 <button type="button" onClick={() => setPopup(null)} className="px-1 text-xl leading-none text-(--color-muted) hover:text-(--color-text)" aria-label="Close">×</button>
               </div>
             </div>
@@ -458,13 +477,10 @@ export function ClassCalendar({
                       <StatusBadge status={c.status} />
                     </div>
                     <ClassFacts c={c} ev={ev} />
-                    {admin && (
-                      <div className="mt-3 grid gap-2">
-                        <p className="text-sm"><span className="text-(--color-muted)">Assigned teachers: </span>{teacherNames(c)}</p>
-                        <h4 className="text-sm font-semibold">Students ({c.students?.length ?? 0})</h4>
-                        <StudentsTable students={c.students ?? []} />
-                      </div>
-                    )}
+                    {withPeople && <ClassPeople c={c} enrolment={admin} />}
+                    <div className="mt-3 flex justify-end">
+                      <Link href={c.href} className="portal-btn-sm" onClick={() => setPopup(null)}>Go to class →</Link>
+                    </div>
                   </li>
                 );
               })}

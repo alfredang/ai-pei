@@ -39,7 +39,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
     .where(ne(courses.slug, APP_REVIEW_COURSE_SLUG));
-  const { events, classes: calClasses } = await loadCalendar(rows, rangeFor(view, day), { href: (id) => `/admin/classes/${id}`, withPeople: true });
+  const { events, classes: calClasses } = await loadCalendar(rows, rangeFor(view, day), { href: (id) => `/admin/classes/${id}`, people: "admin" });
 
   return (
     <ClassCalendar
