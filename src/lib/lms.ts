@@ -19,6 +19,18 @@ export const CLASS_STATUSES = ["scheduled", "confirmed", "ongoing", "completed",
 export const MEMBER_STATUSES = ["enrolled", "pending", "withdrawn", "completed"] as const;
 export const ATTENDANCE_STATUSES = ["present", "late", "absent", "excused"] as const;
 
+/**
+ * The Student and Teacher Calendars show confirmed classes only: confirmed, and
+ * the confirmed classes now running (ongoing) or finished (completed). A
+ * scheduled class is still pending; the Admin Calendar shows every status.
+ */
+export const CONFIRMED_CLASS_STATUSES = ["confirmed", "ongoing", "completed"] as const;
+export const isConfirmedClass = (status: string) => (CONFIRMED_CLASS_STATUSES as readonly string[]).includes(status);
+/** The Admin Calendar's three groups of class status. */
+export type CalendarStatusGroup = "confirmed" | "pending" | "cancelled";
+export const calendarStatusGroup = (status: string): CalendarStatusGroup =>
+  status === "cancelled" ? "cancelled" : isConfirmedClass(status) ? "confirmed" : "pending";
+
 /** The signed-in portal user, or a redirect to the LMS sign-in. */
 export async function requirePortalUser(next = "/lms"): Promise<CurrentUser> {
   const user = await getCurrentUser();
@@ -40,10 +52,12 @@ export async function listMyClasses(user: CurrentUser) {
       schedule: classes.schedule,
       mode: classes.mode,
       meetingUrl: classes.meetingUrl,
+      venue: classes.venue,
       status: classes.status,
       courseId: classes.courseId,
       courseTitle: courses.title,
       courseSlug: courses.slug,
+      courseCode: courses.courseCode,
     })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId));

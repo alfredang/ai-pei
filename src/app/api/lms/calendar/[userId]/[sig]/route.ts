@@ -4,6 +4,7 @@ import { classMembers, classSessions, classes, courses, users } from "@/db/schem
 import { calendarFeed, calendarFeedSigValid } from "@/lib/class-links";
 import { normaliseRoles, overseesAllClasses } from "@/lib/roles";
 import { requestOrigin } from "@/lib/request-origin";
+import { isConfirmedClass } from "@/lib/lms";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
  * A member's class sessions as an iCalendar feed, for "Add by URL" in Google
  * Calendar (or Apple / Outlook). The signed path stands in for a sign-in,
  * because calendar apps fetch it without cookies. It carries only session
- * times, class names and the live class link.
+ * times, class names and the live class link. A student or teacher gets their
+ * confirmed classes only, as on the Student and Teacher Calendars.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ userId: string; sig: string }> }) {
   const { userId: rawId, sig: rawSig } = await params;
@@ -42,7 +44,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
 
   const body = calendarFeed(
     rows
-      .filter((r) => r.cls.status !== "cancelled")
+      .filter((r) => (all ? r.cls.status !== "cancelled" : isConfirmedClass(r.cls.status)))
       .map((r) => ({
         id: r.s.id,
         classId: r.cls.id,

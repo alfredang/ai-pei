@@ -2,13 +2,13 @@ import { and, asc, gte, inArray, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { classSessions } from "@/db/schema";
-import { listMyClasses, todaySgt } from "@/lib/lms";
+import { isConfirmedClass, listMyClasses, todaySgt } from "@/lib/lms";
 import { mobileUser, unauthorised } from "@/lib/mobile-auth";
 import { classProgress } from "@/lib/progress";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Sessions of the user's classes between ?from and ?to (YYYY-MM-DD, SGT); default today + 30 days. */
+/** Sessions of the user's confirmed classes (as the Student and Teacher Calendars) between ?from and ?to (YYYY-MM-DD, SGT); default today + 30 days. */
 export async function GET(req: Request) {
   const user = await mobileUser(req);
   if (!user) return unauthorised();
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const plus30 = new Date(new Date(`${from}T00:00:00Z`).getTime() + 30 * 86400e3).toISOString().slice(0, 10);
   const to = DAY.test(q.get("to") ?? "") ? q.get("to")! : plus30;
 
-  const mine = (await listMyClasses(user)).filter((c) => c.status !== "cancelled");
+  const mine = (await listMyClasses(user)).filter((c) => isConfirmedClass(c.status));
   if (!mine.length) return NextResponse.json({ from, to, sessions: [] });
   const byId = new Map(mine.map((c) => [c.id, c]));
   const rows = await db

@@ -17,7 +17,7 @@ const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "", href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
 
   { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
-  { group: "Class Management", href: "/admin/calendar", label: "Calendar", icon: "calendar", roles: ["admin"] },
+  { group: "Class Management", href: "/admin/calendar", label: "Admin Calendar", icon: "calendar", roles: ["admin"] },
   { group: "Class Management", href: "/admin/enrolments", label: "Enrolments", icon: "enrolments", roles: ["admin"] },
   { group: "Class Management", href: "/lms/attendance", label: "E-Attendance", icon: "attendance", roles: ["admin"] },
   { group: "Class Management", href: "/lms/grading", label: "Exam Grading", icon: "grading", roles: ["admin"] },

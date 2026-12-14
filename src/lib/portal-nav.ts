@@ -16,7 +16,7 @@ const PROFILE: PortalNavItem = { group: "Account", href: "/lms/profile", label: 
 
 const STUDENT: PortalNavItem[] = [
   { group: "Menu", href: "/lms", label: "My Classes", icon: "dashboard" },
-  { group: "Menu", href: "/lms/calendar", label: "My Calendar", icon: "classes" },
+  { group: "Menu", href: "/lms/calendar", label: "Student Calendar", icon: "classes" },
   { group: "Menu", href: "/lms/courses", label: "Browse Courses", icon: "courses" },
   { group: "Menu", href: "/lms/certificates", label: "Certificates", icon: "certificates" },
   { group: "Account", href: "/lms/contracts", label: "My Contract", icon: "contract" },
@@ -26,7 +26,7 @@ const STUDENT: PortalNavItem[] = [
 
 const TEACHER: PortalNavItem[] = [
   { group: "Menu", href: "/lms", label: "My Classes", icon: "dashboard" },
-  { group: "Menu", href: "/lms/calendar", label: "My Calendar", icon: "classes" },
+  { group: "Menu", href: "/lms/calendar", label: "Teacher Calendar", icon: "classes" },
   { group: "Menu", href: "/lms/attendance", label: "E-Attendance", icon: "attendance" },
   { group: "Menu", href: "/lms/grading", label: "Exam Grading", icon: "grading" },
   { group: "Menu", href: "/lms/training-hours", label: "Training Hours", icon: "timer" },
@@ -37,7 +37,7 @@ const TEACHER: PortalNavItem[] = [
 
 const OVERSIGHT: PortalNavItem[] = [
   { group: "Menu", href: "/lms", label: "All Classes", icon: "dashboard" },
-  { group: "Menu", href: "/lms/calendar", label: "Calendar", icon: "classes" },
+  { group: "Menu", href: "/admin/calendar", label: "Admin Calendar", icon: "classes" },
   { group: "Menu", href: "/lms/attendance", label: "E-Attendance", icon: "attendance" },
   { group: "Menu", href: "/lms/grading", label: "Exam Grading", icon: "grading" },
   PROFILE,
@@ -69,7 +69,7 @@ export function portalQuickLinks(view: Role | null): QuickLink[] {
   // Student: My Classes only, with its icon (ai-lms-tms learner bar); the store pills follow.
   if (view === "student" || view === null) return [MY_CLASSES];
   return portalNav(view)
-    .filter((i) => i.href === "/lms" || i.href === "/lms/calendar")
+    .filter((i) => i.href === "/lms" || i.href === "/admin/calendar")
     .map(({ href, label }) => ({ href, label }));
 }
 
