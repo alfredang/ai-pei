@@ -33,6 +33,14 @@ function isAppPath(pathname: string): boolean {
 export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // "/Home" (and /home, /home.html) is the homepage: Google has it indexed, and
+  // the .html rule below would otherwise send it to a 404 at /Home.html.
+  if (/^\/home(\.html)?$/i.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url, 301);
+  }
+
   const isPublicPageRequest =
     !isAppPath(pathname) &&
     !pathname.startsWith("/api") &&
