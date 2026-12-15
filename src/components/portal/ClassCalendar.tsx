@@ -2,8 +2,8 @@
 
 /**
  * The Student, Teacher and Admin Calendars, in ai-lms-tms's calendar format
- * (MyCalendarView and the Admin Calendar): Prev / Today / Next, Day / Month /
- * Year, a Monday-first month grid with one chip per session coloured by class
+ * (MyCalendarView and the Admin Calendar): Prev / Today / Next, Day / Week /
+ * Month, a Monday-first month grid with one chip per session coloured by class
  * status, "+N more", and a pop-up with each class's details and a "Go to class"
  * button: clicking a session opens that session, clicking a day opens the day. The Admin
  * Calendar adds the status, teacher and search filters, a day view as a table
@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { HiCalendar } from "react-icons/hi2";
 import type { CalClass, CalEvent, CalStudent } from "@/lib/calendar";
 import type { CalendarStatusGroup } from "@/lib/lms";
-import { CAL_VIEWS, MONTH_NAMES, longDate, monthGrid, shift, titleFor, type CalView } from "@/lib/calendar-dates";
+import { CAL_VIEWS, longDate, monthGrid, shift, titleFor, weekDays, type CalView } from "@/lib/calendar-dates";
 
 const STATUS: Record<CalendarStatusGroup, { label: string; symbol: string; chip: string; badge: string }> = {
   confirmed: {
@@ -162,7 +162,7 @@ export function ClassCalendar({
   events: CalEvent[];
   classes: CalClass[];
   note?: string;
-  /** Buttons shown left of Day / Month / Year (the calendar subscribe links). */
+  /** Buttons shown left of Day / Week / Month (the calendar subscribe links). */
   tools?: React.ReactNode;
 }) {
   const admin = kind === "admin";
@@ -226,9 +226,12 @@ export function ClassCalendar({
   };
 
   // ── Month ─────────────────────────────────────────────────────────────────
-  const grid = monthGrid(day);
+  // The week is the same grid with one row of taller cells and every session shown.
+  const week = view === "week";
+  const grid = week ? weekDays(day) : monthGrid(day);
   const month = day.slice(0, 7);
-  const renderMonth = () => (
+  const inView = (d: string) => week || d.startsWith(month);
+  const renderGrid = () => (
     <>
       <div className="hidden md:block overflow-hidden rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated)">
         <div className="grid grid-cols-7">
@@ -237,12 +240,12 @@ export function ClassCalendar({
           ))}
           {grid.map((d) => {
             const list = byDate.get(d) ?? [];
-            const inMonth = d.startsWith(month);
+            const inMonth = inView(d);
             return (
               <div
                 key={d}
                 onClick={() => list.length > 0 && setPopup({ date: d, eventId: null })}
-                className={`min-h-[104px] border border-(--color-border) px-1.5 py-1.5 ${inMonth ? "" : "bg-(--color-bg)"} ${list.length ? "cursor-pointer hover:bg-(--ui-row-hover)" : ""}`}
+                className={`${week ? "min-h-[320px]" : "min-h-[104px]"} border border-(--color-border) px-1.5 py-1.5 ${inMonth ? "" : "bg-(--color-bg)"} ${list.length ? "cursor-pointer hover:bg-(--ui-row-hover)" : ""}`}
               >
                 <span
                   className={`mb-1 inline-flex items-center justify-center text-sm ${
@@ -252,8 +255,8 @@ export function ClassCalendar({
                   {Number(d.slice(8))}
                 </span>
                 <div className="grid gap-1">
-                  {list.slice(0, 3).map((ev) => <Chip key={ev.id} ev={ev} />)}
-                  {list.length > 3 && (
+                  {(week ? list : list.slice(0, 3)).map((ev) => <Chip key={ev.id} ev={ev} />)}
+                  {!week && list.length > 3 && (
                     <button type="button" onClick={(e) => { e.stopPropagation(); setPopup({ date: d, eventId: null }); }} className="px-1.5 text-left text-xs portal-link">
                       +{list.length - 3} more
                     </button>
@@ -264,13 +267,13 @@ export function ClassCalendar({
           })}
         </div>
       </div>
-      {/* Phones: the month as a list of days */}
+      {/* Phones: the month or week as a list of days */}
       <div className="md:hidden overflow-hidden rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated)">
-        {grid.filter((d) => d.startsWith(month) && byDate.has(d)).length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-(--color-muted)">No classes this month.</p>
+        {grid.filter((d) => inView(d) && byDate.has(d)).length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-(--color-muted)">No classes this {week ? "week" : "month"}.</p>
         ) : (
           <ul className="divide-y divide-(--color-border)">
-            {grid.filter((d) => d.startsWith(month) && byDate.has(d)).map((d) => (
+            {grid.filter((d) => inView(d) && byDate.has(d)).map((d) => (
               <li key={d} className="p-3">
                 <button type="button" onClick={() => setPopup({ date: d, eventId: null })} className={`text-sm font-semibold ${d === today ? "text-(--color-cyan)" : ""}`}>
                   {longDate(d)}{d === today ? " · Today" : ""}
@@ -362,39 +365,6 @@ export function ClassCalendar({
     );
   };
 
-  // ── Year ──────────────────────────────────────────────────────────────────
-  const renderYear = () => {
-    const y = day.slice(0, 4);
-    return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {MONTH_NAMES.map((name, i) => {
-          const first = `${y}-${String(i + 1).padStart(2, "0")}-01`;
-          const m = first.slice(0, 7);
-          return (
-            <div key={name} className="rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated) p-3">
-              <Link href={href("month", first)} className="mb-2 inline-block text-sm font-semibold portal-link">{name}</Link>
-              <div className="grid grid-cols-7 gap-y-0.5 text-center">
-                {WEEKDAYS.map((w) => <span key={w} className="text-[10px] font-semibold text-(--color-muted)">{w[0]}</span>)}
-                {monthGrid(first).map((d) => {
-                  if (!d.startsWith(m)) return <span key={d} />;
-                  const has = byDate.has(d);
-                  const cls = `mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${
-                    d === today ? "bg-(--ui-btn) font-bold text-(--ui-btn-fg)" : has ? "bg-(--ui-ok)/15 font-semibold text-(--ui-ok)" : "text-(--color-muted)"
-                  }`;
-                  return has ? (
-                    <Link key={d} href={href("day", d)} className={`${cls} hover:bg-(--ui-ok)/30`} aria-label={`${longDate(d)}: ${(byDate.get(d) ?? []).length} classes`}>{Number(d.slice(8))}</Link>
-                  ) : (
-                    <span key={d} className={cls}>{Number(d.slice(8))}</span>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
   const popupEvents = popup ? (byDate.get(popup.date) ?? []).filter((ev) => popup.eventId === null || ev.id === popup.eventId) : [];
 
   return (
@@ -405,7 +375,7 @@ export function ClassCalendar({
       </div>
       {note && <p className="-mt-2 text-sm text-(--color-muted)">{note}</p>}
 
-      {/* Toolbar: Prev / Today / Next · title · Day / Month / Year */}
+      {/* Toolbar: Prev / Today / Next · title · Day / Week / Month */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={href(view, shift(view, day, -1))} className="portal-btn-ghost">← Prev</Link>
@@ -453,9 +423,8 @@ export function ClassCalendar({
         </div>
       )}
 
-      {view === "month" && renderMonth()}
+      {view !== "day" && renderGrid()}
       {view === "day" && renderDay()}
-      {view === "year" && renderYear()}
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setPopup(null)}>
