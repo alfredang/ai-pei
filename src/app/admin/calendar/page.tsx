@@ -4,6 +4,7 @@ import { classes, courses } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-role";
 import { todaySgt } from "@/lib/lms";
 import { APP_REVIEW_COURSE_SLUG } from "@/lib/review-login";
+import { CalendarSyncLinks } from "@/components/portal/CalendarSyncLinks";
 import { ClassCalendar } from "@/components/portal/ClassCalendar";
 import { loadCalendar } from "@/lib/calendar";
 import { parseDay, parseView, rangeFor } from "@/lib/calendar-dates";
@@ -16,7 +17,7 @@ export const metadata = { title: "Admin Calendar" };
  * class's details, assigned teachers and students with their Enrolment IDs.
  */
 export default async function AdminCalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; d?: string }> }) {
-  await requireStaff(["admin", "principal"]);
+  const user = await requireStaff(["admin", "principal"]);
   const sp = await searchParams;
   const today = todaySgt();
   const view = parseView(sp.view);
@@ -51,6 +52,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       today={today}
       events={events}
       classes={calClasses}
+      tools={<CalendarSyncLinks userId={Number(user.id)} />}
       note="Every class, confirmed, pending and cancelled, in Singapore time (SGT). Pending = scheduled, not yet confirmed; confirmed includes ongoing and completed."
     />
   );

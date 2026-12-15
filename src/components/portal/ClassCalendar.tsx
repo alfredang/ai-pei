@@ -151,6 +151,7 @@ export function ClassCalendar({
   events,
   classes,
   note,
+  tools,
 }: {
   kind: "personal" | "teacher" | "admin";
   heading: string;
@@ -161,6 +162,8 @@ export function ClassCalendar({
   events: CalEvent[];
   classes: CalClass[];
   note?: string;
+  /** Buttons shown left of Day / Month / Year (the calendar subscribe links). */
+  tools?: React.ReactNode;
 }) {
   const admin = kind === "admin";
   const withPeople = admin || kind === "teacher";
@@ -410,12 +413,15 @@ export function ClassCalendar({
           <Link href={href(view, shift(view, day, 1))} className="portal-btn-ghost">Next →</Link>
           <h2 className="ml-2 font-display text-lg font-bold">{titleFor(view, day)}</h2>
         </div>
-        <div className="flex items-center gap-1.5" role="group" aria-label="View">
-          {CAL_VIEWS.map((v) => (
-            <Link key={v} href={href(v, day)} aria-current={v === view ? "page" : undefined} className={v === view ? "portal-btn-sm" : "portal-btn-ghost"}>
-              {v[0].toUpperCase() + v.slice(1)}
-            </Link>
-          ))}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {tools && <div className="flex flex-wrap items-center gap-1.5">{tools}</div>}
+          <div className="flex items-center gap-1.5" role="group" aria-label="View">
+            {CAL_VIEWS.map((v) => (
+              <Link key={v} href={href(v, day)} aria-current={v === view ? "page" : undefined} className={v === view ? "portal-btn-sm" : "portal-btn-ghost"}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
