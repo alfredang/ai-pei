@@ -36,7 +36,7 @@ const CLASS_VARIABLES = [
       { token: "{FIRST_SESSION}", description: "Day, date and time of the first session" },
       { token: "{SESSIONS}", description: "Number of sessions" },
       { token: "{TEACHERS}", description: "The class's teachers" },
-      { token: "{MEETING_URL}", description: "Live class link (or where it will be posted)" },
+      { token: "{MEETING_URL}", description: "Live class link, the same for every session (the LMS sign-in page until one is set)" },
       { token: "{LMS_URL}", description: "LMS sign-in page" },
     ];
 
@@ -150,7 +150,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <tr><td style="padding:4px 12px 4px 0;color:#4F6358">Schedule</td><td style="padding:4px 0">{SCHEDULE}, {SESSIONS} live online sessions</td></tr>
 <tr><td style="padding:4px 12px 4px 0;color:#4F6358">First session</td><td style="padding:4px 0">{FIRST_SESSION}</td></tr>
 <tr><td style="padding:4px 12px 4px 0;color:#4F6358">Teachers</td><td style="padding:4px 0">{TEACHERS}</td></tr>
-<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Live class link</td><td style="padding:4px 0">{MEETING_URL}</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#4F6358">Live class link</td><td style="padding:4px 0"><a href="{MEETING_URL}">{MEETING_URL}</a> (the same link for every session)</td></tr>
 </table>
 <p>Before the first session, please make sure you have a computer with a webcam, a microphone and a stable internet connection, and keep the class dates free.</p>
 <p>Your timetable, class materials and announcements are in the LMS: <a href="{LMS_URL}">{LMS_URL}</a>. We will send your LMS welcome email a few days before the class starts.</p>
@@ -166,6 +166,10 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
     html: wrap(`<h2 style="margin:0 0 12px">Welcome to TIA PEI LMS</h2>
 <p>Dear Student,</p>
 <p>Your class <strong>{COURSE}</strong> ({CLASS}) starts on <strong>{FIRST_SESSION}</strong>. Everything you need for the class is in the Tertiary Infotech Academy LMS.</p>
+<h3 style="margin:20px 0 8px;font-size:16px">Your live class link</h3>
+<p style="margin:0 0 8px">Join every session, from the first one, with this Google Meet link. It is the same link for all sessions, so please keep this email.</p>
+<p style="margin:0 0 8px"><a href="{MEETING_URL}" style="display:inline-block;background:#0B6E4F;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:6px">Join the live class</a></p>
+<p style="margin:0;font-size:14px"><a href="{MEETING_URL}">{MEETING_URL}</a></p>
 <h3 style="margin:20px 0 8px;font-size:16px">How to sign in</h3>
 <ol style="padding-left:20px;margin:0">
 <li>Go to <a href="{LMS_URL}">{LMS_URL}</a>.</li>
@@ -174,7 +178,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 </ol>
 <h3 style="margin:20px 0 8px;font-size:16px">In the LMS you will find</h3>
 <ul style="padding-left:20px;margin:0">
-<li>your timetable ({SCHEDULE}) and the live class link: {MEETING_URL}</li>
+<li>your timetable ({SCHEDULE}) and the live class link</li>
 <li>the courseware for each module, topic quizzes and your exams</li>
 <li>announcements from your teachers, {TEACHERS}</li>
 <li>your attendance: at each session, scan the class QR code or open the check-in link and sign</li>

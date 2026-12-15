@@ -140,7 +140,8 @@ async function classValues(c: ClassRow): Promise<Record<string, string>> {
       : formatDate(c.startDate),
     SESSIONS: String(sessions.length),
     TEACHERS: teachers.map((t) => t.name).join(", "),
-    MEETING_URL: c.meetingUrl || "posted in the LMS before the first session",
+    // Always a link: the LMS, where the class link is posted, until the class has one.
+    MEETING_URL: c.meetingUrl?.trim() || `${SITE_ORIGIN}/studentlogin`,
     LMS_URL: `${SITE_ORIGIN}/studentlogin`,
   };
 }
