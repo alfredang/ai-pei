@@ -81,7 +81,7 @@ export default async function ClassEmailsPage({ searchParams }: { searchParams: 
         <Notice msg={msg} err={err} />
         <PageHeading
           title="Class Emails"
-          description="Emails the LMS sends to each class on a schedule, as in the TMS. Each job is off until you switch it on. Only enrolled students with a signed contract receive them, and nobody gets the same email twice."
+          description="Emails the LMS sends to each class on a schedule, as in the TMS. Each job is off until you switch it on. Only enrolled students receive them: the confirmation and welcome once their contract has been sent, the certificate once it is signed; and nobody gets the same email twice."
         />
       </div>
 

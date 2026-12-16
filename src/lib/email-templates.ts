@@ -137,7 +137,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   {
     key: "class_confirmation",
     label: "Class confirmation",
-    description: "Sent automatically 7 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student with a signed contract in Bcc. A student who signs later gets it on the next run.",
+    description: "Sent automatically 7 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student whose contract has been sent or signed in Bcc. A student enrolled later gets it on the next run.",
     addressing: { mode: "class", to: "support@tertiaryinfotech.com", cc: "danny@tertiaryinfotech.com, angch@tertiaryinfotech.com" },
     variables: CLASS_VARIABLES,
     subject: "Class Confirmation: {COURSE} ({CLASS}) starts {START_DATE}",
@@ -159,7 +159,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   {
     key: "class_welcome",
     label: "Welcome to TIA PEI LMS",
-    description: "Sent automatically at 10 AM, 3 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student with a signed contract in Bcc.",
+    description: "Sent automatically at 10 AM, 3 days before a class starts (Company Settings → Class Emails): one email per class, To and CC below, every student whose contract has been sent or signed in Bcc.",
     addressing: { mode: "class", to: "support@tertiaryinfotech.com", cc: "danny@tertiaryinfotech.com, angch@tertiaryinfotech.com" },
     variables: CLASS_VARIABLES,
     subject: "Welcome to TIA PEI LMS - {COURSE}",

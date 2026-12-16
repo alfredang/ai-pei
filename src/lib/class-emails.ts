@@ -8,8 +8,9 @@
  *   over and the student is Competent in its exams: one email per student per module,
  *   To the student, CC from the template, the Certificate of Achievement attached as a PDF.
  *
- * Students are the class's enrolled students with a signed PEI-Student Contract for the
- * class; teachers and the To/CC addresses are never in Bcc. A student who joins (or signs)
+ * Students are the class's enrolled students whose PEI-Student Contract for the class has
+ * been released to them (sent) or signed (owner, 16 Dec 2026: an unsigned student still gets
+ * the confirmation and welcome); the certificate email waits for a signed contract; teachers and the To/CC addresses are never in Bcc. A student who joins (or signs)
  * after a class email went out gets it on a later run, in a message that Bccs only the
  * newcomers: the confirmation until the day before the class starts, the welcome until the
  * class ends. Every send is claimed first in `class_email_log` (unique per job, class,
@@ -93,8 +94,8 @@ function weekday(iso: string): string {
 
 type ClassRow = { id: number; runCode: string; title: string | null; startDate: string | null; endDate: string | null; schedule: string | null; meetingUrl: string | null; courseTitle: string };
 
-/** Enrolled students of the class whose contract for it is signed. */
-async function contractedStudents(classId: number) {
+/** Enrolled students of the class whose contract for it is signed, or also only sent when `sentOk`. */
+async function contractedStudents(classId: number, sentOk = false) {
   return db
     .select({ userId: users.id, name: users.name, email: users.email })
     .from(classMembers)
@@ -106,7 +107,7 @@ async function contractedStudents(classId: number) {
         eq(classMembers.role, "student"),
         eq(classMembers.status, "enrolled"),
         eq(users.active, true),
-        eq(studentContracts.status, "signed"),
+        sentOk ? inArray(studentContracts.status, ["sent", "signed"]) : eq(studentContracts.status, "signed"),
       ),
     )
     .orderBy(asc(users.name));
@@ -250,7 +251,7 @@ async function runClassJob(kind: "confirmation" | "welcome", cfg: JobConfig, dry
     try {
       const skip = new Set([...to, ...cc, ...(await teachersOf(c.id)).map((t) => t.email.toLowerCase())]);
       const done = await sentTo(kind, c.id);
-      const due = (await contractedStudents(c.id)).filter((s) => !skip.has(s.email.toLowerCase()) && !done.has(`${s.userId}:-1`));
+      const due = (await contractedStudents(c.id, true)).filter((s) => !skip.has(s.email.toLowerCase()) && !done.has(`${s.userId}:-1`));
       result.recipients = due.map((s) => s.name);
       if (!due.length) continue;
       if (dryRun) {

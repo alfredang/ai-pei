@@ -138,7 +138,7 @@ export default async function EditEmailTemplate({
                 <TextArea name="cc_list" label="CC list (comma or one per line)" rows={2} defaultValue={addr.cc} />
                 <p className="text-xs text-(--color-muted)">
                   {addressing.mode === "class"
-                    ? "Every student of the class with a signed contract is in Bcc, so students do not see each other's addresses. Sent from the academy's mailbox."
+                    ? "Every student of the class whose contract has been sent or signed is in Bcc, so students do not see each other's addresses. Sent from the academy's mailbox."
                     : "The student's Certificate of Achievement is attached as a PDF. Sent from the academy's mailbox."}{" "}
                   Schedule: <Link href="/admin/company/class-emails" className="text-(--color-cyan) hover:underline">Class Emails</Link>.
                 </p>
