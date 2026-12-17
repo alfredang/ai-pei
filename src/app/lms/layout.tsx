@@ -52,8 +52,9 @@ export default async function LmsLayout({ children }: { children: React.ReactNod
         theme={theme}
         profileHref="/lms/profile"
         loginHref="/studentlogin"
-        // The apps are for students and teachers (as ai-lms-tms: learner and trainer bars).
-        appLinks={user.activeRole === "teacher" || user.activeRole === "student" ? appLinks : undefined}
+        // The apps are for students and teachers (as ai-lms-tms: learner and trainer bars);
+        // Admin and Principal see the buttons too (owner, 16 Dec 2026).
+        appLinks={user.activeRole && ["teacher", "student", "admin", "principal"].includes(user.activeRole) ? appLinks : undefined}
       />
       <div className="flex flex-1 min-w-0">
         <SidebarShell items={items} version={APP_VERSION} label="LMS menu" tools={showsTools(user.activeRole)} />

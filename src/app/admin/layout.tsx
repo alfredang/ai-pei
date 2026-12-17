@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSiteBrand } from "@/lib/site-settings";
+import { getMobileAppLinks } from "@/lib/mobile-app-links";
 import { getAdminSession, canAccessRoute } from "@/lib/admin-role";
 import { canUsePortal, landingPath, type Role } from "@/lib/roles";
 import { PortalHeader, type HeaderLink } from "@/components/portal/PortalHeader";
@@ -69,7 +70,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const h = await headers();
   const pathname = h.get("x-pathname") ?? h.get("next-url") ?? h.get("x-invoke-path") ?? "";
 
-  const [brand, session] = await Promise.all([getSiteBrand(), getAdminSession()]);
+  const [brand, session, appLinks] = await Promise.all([getSiteBrand(), getAdminSession(), getMobileAppLinks()]);
   if (!session) {
     redirect(`/adminlogin?from=${encodeURIComponent(pathname || "/admin")}`);
   }
@@ -111,6 +112,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         theme={theme}
         profileHref="/admin/profile"
         loginHref="/adminlogin"
+        // Admin and Principal also get the apps' store buttons (owner, 16 Dec 2026).
+        appLinks={session.role === "admin" || session.role === "principal" ? appLinks : undefined}
       />
       <div className="flex flex-1 min-w-0">
         <SidebarShell items={items} version={APP_VERSION} />
