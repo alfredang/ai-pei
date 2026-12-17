@@ -42,6 +42,7 @@ import {
   HiHome,
   HiArrowPath,
   HiChartBar,
+  HiBookOpen,
 } from "react-icons/hi2";
 import { ToolsMenu } from "@/components/portal/ToolsMenu";
 
@@ -82,6 +83,7 @@ const ICONS = {
   credentials: HiKey,
   home: HiHome,
   sync: HiArrowPath,
+  workflows: HiBookOpen,
 } as const;
 type IconKey = keyof typeof ICONS;
 

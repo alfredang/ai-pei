@@ -16,6 +16,7 @@ import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme"
 // Admin: daily operation and maintenance (classes, enrolments, attendance, grading, website, users).
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "", href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
+  { group: "", href: "/admin/agentic-workflows", label: "Agentic Workflows", icon: "workflows", roles: ["admin", "principal"] },
 
   { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
   { group: "Class Management", href: "/admin/calendar", label: "Admin Calendar", icon: "calendar", roles: ["admin"] },
