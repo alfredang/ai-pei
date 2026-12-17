@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
-import { reloadScheduler } from "@/lib/scheduler";
+import { reloadDbSync } from "@/lib/scheduler";
 import { runFullSync } from "@/lib/sync-jobs/full-sync";
 import { requireStaff } from "@/lib/admin-role";
 
@@ -25,7 +25,7 @@ export async function saveDbSync(formData: FormData): Promise<void> {
   await setSetting("db_sync_enabled", enabled);
   await setSetting("db_sync_cron", cronExpr);
   try {
-    await reloadScheduler();
+    await reloadDbSync();
   } catch (err) {
     console.error("[db-sync] reload failed:", err);
   }

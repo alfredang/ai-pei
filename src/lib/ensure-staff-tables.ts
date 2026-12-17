@@ -169,4 +169,23 @@ export async function ensureStaffTables(): Promise<void> {
       created_by varchar(255),
       created_at timestamp NOT NULL DEFAULT now()
     )`);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS workflow_escalations (
+      id serial PRIMARY KEY,
+      kind varchar(48) NOT NULL,
+      ref varchar(160) NOT NULL,
+      workflow varchar(64) NOT NULL,
+      detail text,
+      link varchar(500),
+      status varchar(16) NOT NULL DEFAULT 'open',
+      count integer NOT NULL DEFAULT 1,
+      first_at timestamptz NOT NULL DEFAULT now(),
+      last_at timestamptz NOT NULL DEFAULT now(),
+      emailed_at timestamptz,
+      resolved_at timestamptz,
+      resolved_by varchar(255)
+    )`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS workflow_escalations_open_uq ON workflow_escalations (kind, ref) WHERE status = 'open'`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS workflow_escalations_workflow_idx ON workflow_escalations (workflow, status)`);
 }

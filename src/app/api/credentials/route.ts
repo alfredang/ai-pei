@@ -33,6 +33,9 @@ const ALLOWED: CredentialKey[] = [
   "google_oauth_client_id",
   "google_oauth_client_secret",
   "google_calendar_id",
+  "quickbooks_client_id",
+  "quickbooks_client_secret",
+  "quickbooks_environment",
 ];
 
 const payloadSchema = z.record(z.string(), z.string().min(1).max(2000));

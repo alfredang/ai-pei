@@ -17,9 +17,10 @@ export type TemplateDef = {
   /**
    * Class emails only (src/lib/class-emails.ts). "class": one message per class, To and
    * CC as set here, every student in Bcc. "student": one message per student, To that
-   * student, CC as set here. The To/CC below are the defaults; Admin edits them.
+   * student, CC as set here. "alert": the Agentic Workflows escalation alerts, To and CC
+   * as set here (src/lib/escalations.ts). The To/CC below are the defaults; Admin edits them.
    */
-  addressing?: { mode: "class" | "student"; to: string; cc: string };
+  addressing?: { mode: "class" | "student" | "alert"; to: string; cc: string };
 };
 
 const wrap = (inner: string) => `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:auto;color:#0B1F17">
@@ -205,6 +206,29 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <p>You have successfully completed <strong>Module {MODULE_NO}: {MODULE}</strong> of <strong>{COURSE}</strong> ({CLASS}).</p>
 <p>Your Certificate of Achievement <strong>{CERT_NO}</strong> is attached to this email as a PDF. You can also view and download it in the LMS at any time: <a href="{CERT_URL}">{CERT_URL}</a>.</p>
 <p>Well done, and keep up the good work in the next module.</p>`),
+  },
+  {
+    key: "escalation_alert",
+    label: "Escalation alert",
+    description:
+      "Sent when an Agentic Workflow stops at an escalation checkpoint and a person is needed (Agentic Workflows → a workflow → Email Alerts). One email per open item, at most once a day while it stays open.",
+    addressing: { mode: "alert", to: "danny@tertiaryinfotech.com", cc: "angch@tertiaryinfotech.com" },
+    variables: [
+      { token: "{CHECKPOINT}", description: "The checkpoint number in the workflow, e.g. E2" },
+      { token: "{WORKFLOW}", description: "The workflow's name" },
+      { token: "{TITLE}", description: "What happened" },
+      { token: "{DETAIL}", description: "The item and the system's reason" },
+      { token: "{ACTION}", description: "What to do" },
+      { token: "{ITEM_URL}", description: "The page of the item (contract, class, lead …)" },
+      { token: "{WORKFLOW_URL}", description: "The workflow's Email Alerts tab, where the item is resolved" },
+    ],
+    subject: "Action needed ({CHECKPOINT}): {TITLE}",
+    html: wrap(`<h2 style="margin:0 0 12px;color:#B91C1C">Action needed: {TITLE}</h2>
+<p><strong>{WORKFLOW}</strong> stopped at escalation checkpoint <strong>{CHECKPOINT}</strong> and needs a person.</p>
+<p style="margin:12px 0;padding:10px 12px;background:#FEF2F2;border-left:4px solid #B91C1C">{DETAIL}</p>
+<p><strong>What to do:</strong> {ACTION}</p>
+<p><a href="{ITEM_URL}">Open the item</a> · <a href="{WORKFLOW_URL}">Open the workflow's Email Alerts</a></p>
+<p style="color:#4F6358;font-size:13px">You get this alert at most once a day while the item stays open. Mark it resolved on the workflow's Email Alerts tab once it is fixed.</p>`),
   },
   {
     key: "newsletter_footer",

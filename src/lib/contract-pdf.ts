@@ -17,6 +17,7 @@ import { fileContractInDrive } from "@/lib/drive-contracts";
 import { sendSystemEmail } from "@/lib/email";
 import { renderEmailTemplate } from "@/lib/email-templates";
 import { formatDate } from "@/lib/lms";
+import { escalate, resolveEscalation } from "@/lib/escalations";
 
 /** The academy's copies of every signed contract (owner, 11 Dec 2026): the Principal and Admissions. */
 export const SIGNED_CONTRACT_CC = ["angch@tertiaryinfotech.com", "tansc@tertiaryinfotech.com"];
@@ -136,9 +137,12 @@ export async function deliverSignedContract(contractId: number, origin: string):
   try {
     pdf = await renderContractPdf(contractId);
   } catch (err) {
-    console.error(`[contracts] PDF of ${contract.contractNo} failed:`, err instanceof Error ? err.message : err);
+    const why = err instanceof Error ? err.message : String(err);
+    console.error(`[contracts] PDF of ${contract.contractNo} failed:`, why);
+    await escalate("contract_pdf_failed", `contract:${contractId}`, `${contract.contractNo} (${student.name}, ${cls.runCode}): ${why}`, `/admin/enrolments/${contractId}`);
     return { filed: false, emailed: false };
   }
+  await resolveEscalation("contract_pdf_failed", `contract:${contractId}`);
   const signedIso = contract.signedAt ? contract.signedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" }) : "";
   const fileName = `${contract.contractNo} - ${student.name} - signed ${signedIso}.pdf`.replace(/[\\/:*?"<>|]/g, "-");
 
@@ -155,8 +159,11 @@ export async function deliverSignedContract(contractId: number, origin: string):
     }
     filed = true;
     console.log(`[contracts] ${contract.contractNo} filed in Google Drive`);
+    await resolveEscalation("contract_drive_failed", `contract:${contractId}`);
   } catch (err) {
-    console.error(`[contracts] ${contract.contractNo} Drive filing failed:`, err instanceof Error ? err.message : err);
+    const why = err instanceof Error ? err.message : String(err);
+    console.error(`[contracts] ${contract.contractNo} Drive filing failed:`, why);
+    await escalate("contract_drive_failed", `contract:${contractId}`, `${contract.contractNo} (${student.name}, ${cls.runCode}): ${why}`, `/admin/enrolments/${contractId}`);
   }
 
   let emailed = false;
@@ -178,8 +185,11 @@ export async function deliverSignedContract(contractId: number, origin: string):
     });
     emailed = true;
     console.log(`[contracts] ${contract.contractNo} emailed with PDF (${pdf.length} bytes)`);
+    await resolveEscalation("contract_email_failed", `contract:${contractId}`);
   } catch (err) {
-    console.error(`[contracts] ${contract.contractNo} email failed:`, err instanceof Error ? err.message : err);
+    const why = err instanceof Error ? err.message : String(err);
+    console.error(`[contracts] ${contract.contractNo} email failed:`, why);
+    await escalate("contract_email_failed", `contract:${contractId}`, `${contract.contractNo} (${student.name}, ${cls.runCode}): ${why}`, `/admin/enrolments/${contractId}`);
   }
   return { filed, emailed };
 }

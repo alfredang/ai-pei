@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
-import { reloadScheduler } from "@/lib/scheduler";
+import { reloadWeeklyBlog } from "@/lib/scheduler";
 import { runWeeklyBlogJob } from "@/lib/blog-jobs/weekly-blog";
 import { requireStaff } from "@/lib/admin-role";
 
@@ -36,8 +36,9 @@ export async function saveBlogSchedule(formData: FormData): Promise<void> {
   await setSetting("blog_schedule_author_id", authorId);
   await setSetting("blog_schedule_category_slug", categorySlug);
 
+  // Arms this job's cron only (Agentic Workflows → YouTube Video to Blog Post), never the DB sync.
   try {
-    await reloadScheduler();
+    await reloadWeeklyBlog();
   } catch (err) {
     console.error("[blog-schedule] reload failed:", err);
   }

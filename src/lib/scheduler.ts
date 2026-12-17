@@ -1,8 +1,8 @@
 /**
- * In-process cron scheduler. Boots from `instrumentation.ts` and reads the
- * weekly-blog config from the `settings` table. Re-armable at runtime by
- * `reloadScheduler()` so the admin UI's save action takes effect without
- * a redeploy.
+ * In-process cron scheduler for the weekly YouTube-to-blog job and the local →
+ * remote DB sync. Not started at boot (instrumentation.ts keeps background jobs
+ * off): each settings page arms only its own cron when saved (`reloadWeeklyBlog()`,
+ * `reloadDbSync()`), in that server process until the next restart or deploy.
  */
 import cron, { type ScheduledTask } from "node-cron";
 import { eq, sql } from "drizzle-orm";
@@ -86,7 +86,8 @@ export type SchedulerStatus = {
   dbSync: { enabled: boolean; cron: string };
 };
 
-async function reloadWeeklyBlog(): Promise<{ enabled: boolean; cron: string }> {
+/** Re-arm only the YouTube-to-blog cron (Site Settings → Blog Schedule). */
+export async function reloadWeeklyBlog(): Promise<{ enabled: boolean; cron: string }> {
   stopTask(g.__weeklyBlogTask);
   g.__weeklyBlogTask = null;
   const enabled = await getBoolSetting("blog_schedule_enabled", false);
@@ -116,7 +117,8 @@ async function reloadWeeklyBlog(): Promise<{ enabled: boolean; cron: string }> {
   return { enabled: true, cron: expr };
 }
 
-async function reloadDbSync(): Promise<{ enabled: boolean; cron: string }> {
+/** Re-arm only the local → remote DB sync cron (Settings → DB Sync). */
+export async function reloadDbSync(): Promise<{ enabled: boolean; cron: string }> {
   stopTask(g.__dbSyncTask);
   g.__dbSyncTask = null;
   // Default: enabled on, hourly. On production REMOTE_SYNC_URL is unset so the
@@ -157,6 +159,11 @@ async function reloadDbSync(): Promise<{ enabled: boolean; cron: string }> {
   );
   console.log(`[scheduler] db-sync ARMED — cron="${expr}" (Asia/Singapore)`);
   return { enabled: true, cron: expr };
+}
+
+/** The weekly YouTube-to-blog schedule: switched on in settings, and armed in this server process (Agentic Workflows status). */
+export async function weeklyBlogState(): Promise<{ enabled: boolean; armed: boolean }> {
+  return { enabled: await getBoolSetting("blog_schedule_enabled", false), armed: !!g.__weeklyBlogTask };
 }
 
 export async function reloadScheduler(): Promise<SchedulerStatus> {

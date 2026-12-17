@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { affiliates, affiliateReferrals } from "@/db/schema";
 import { ensureAffiliateTables } from "@/lib/ensure-affiliate-tables";
 import { sendApplicationEmail } from "@/lib/email";
+import { escalate } from "@/lib/escalations";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { checkBlocklist } from "@/lib/lead-blocklist";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
         .limit(1)
     : [];
 
-  await db.insert(affiliateReferrals).values({
+  const [saved] = await db.insert(affiliateReferrals).values({
     affiliateId: affiliate?.id ?? null,
     affiliateCode: code,
     name: data.name,
@@ -112,7 +113,7 @@ export async function POST(req: Request) {
     highestQualification: data.highestQualification ?? null,
     qualificationDetails: data.qualificationDetails ?? null,
     workExperienceYears: data.workExperienceYears ?? null,
-  });
+  }).returning({ id: affiliateReferrals.id });
 
   try {
     await sendApplicationEmail({
@@ -125,6 +126,12 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[apply] email send failed", err);
+    await escalate(
+      "application_email_failed",
+      `application:${saved?.id ?? data.email}`,
+      `${data.name} applied for ${data.program}: ${err instanceof Error ? err.message : String(err)}`,
+      "/admin/affiliates/referrals",
+    );
     // Application is still saved in DB; don't fail the request
   }
 

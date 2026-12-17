@@ -414,5 +414,16 @@ export async function ensureLmsTables(): Promise<string[]> {
   await db.execute(sql`ALTER TABLE course_lessons ADD COLUMN IF NOT EXISTS content jsonb NOT NULL DEFAULT '[]'::jsonb`);
   ran.push("course_lessons.content");
 
+  // ── invoices: QuickBooks Invoice Subflow (one invoice per Schedule B instalment) ─
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS contract_id integer REFERENCES student_contracts(id) ON DELETE SET NULL`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS instalment integer`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS due_on varchar(10)`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS qbo_invoice_id varchar(32)`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS qbo_status varchar(16)`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS qbo_sent_at timestamp`);
+  await db.execute(sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS qbo_error text`);
+  await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS invoices_contract_instalment_uq ON invoices (contract_id, instalment) WHERE contract_id IS NOT NULL`);
+  ran.push("invoices.contract_id, instalment, due_on, qbo_*");
+
   return ran;
 }

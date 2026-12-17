@@ -8,6 +8,7 @@ import { PortalHeader, type HeaderLink } from "@/components/portal/PortalHeader"
 import { APP_VERSION, BackOfficeFooter } from "@/components/portal/BackOfficeFooter";
 import { SidebarShell, type NavItem } from "./_components/SidebarShell";
 import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme";
+import { WORKFLOW_CATEGORIES, workflowsIn } from "@/lib/agentic-workflows";
 
 // Menu per view, grouped by function as in the group's LMS. The active role
 // (View As) picks the menu; access is still checked against every role the
@@ -16,7 +17,19 @@ import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseThemePref } from "@/lib/ui-theme"
 // Admin: daily operation and maintenance (classes, enrolments, attendance, grading, website, users).
 const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "", href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["admin", "principal", "developer", "marketing"] },
-  { group: "", href: "/admin/agentic-workflows", label: "Agentic Workflows", icon: "workflows", roles: ["admin", "principal"] },
+  // Agentic Workflows (as ai-lms-tms): one sub-group per category, each workflow with its emoji.
+  { group: "Agentic Workflows", href: "/admin/agentic-workflows", label: "All workflows", icon: "workflows", roles: ["admin", "principal"] },
+  ...WORKFLOW_CATEGORIES.flatMap((c) =>
+    workflowsIn(c.id).map((w) => ({
+      group: "Agentic Workflows",
+      subgroup: `${c.icon} ${c.title}`,
+      href: `/admin/agentic-workflows/${w.id}`,
+      label: w.title,
+      icon: "workflows" as const,
+      emoji: w.icon,
+      roles: ["admin", "principal"] as Role[],
+    })),
+  ),
 
   { group: "Class Management", href: "/admin/classes", label: "Classes", icon: "classes", roles: ["admin"] },
   { group: "Class Management", href: "/admin/calendar", label: "Admin Calendar", icon: "calendar", roles: ["admin"] },
@@ -53,6 +66,7 @@ const ALL_NAV: (NavItem & { roles: Role[] })[] = [
   { group: "Company Settings", href: "/admin/company", label: "Principal", icon: "profile", roles: ["admin", "principal"] },
   { group: "Company Settings", href: "/admin/settings/company", label: "Company Details", icon: "company", roles: ["admin", "principal"] },
   { group: "Company Settings", href: "/admin/company/integrations", label: "Integrations", icon: "integrations", roles: ["admin", "principal"] },
+  { group: "Company Settings", href: "/admin/company/quickbooks", label: "QuickBooks", icon: "integrations", roles: ["admin"] },
   { group: "Company Settings", href: "/admin/company/email-templates", label: "Email Templates", icon: "email", roles: ["admin", "principal"] },
   { group: "Company Settings", href: "/admin/company/class-emails", label: "Class Emails", icon: "email", roles: ["admin"] },
   { group: "Company Settings", href: "/admin/settings/credentials", label: "Credentials", icon: "credentials", roles: ["admin", "principal"] },
@@ -82,7 +96,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const items: NavItem[] = ALL_NAV.filter(
     (n) => n.roles.includes(session.role) && (n.href.startsWith("/lms") ? canUsePortal(session.roles) : canAccessRoute(session.roles, n.href)),
-  ).map(({ group, href, label, icon }) => ({ group, href, label, icon }));
+  ).map(({ group, subgroup, href, label, icon, emoji }) => ({ group, subgroup, href, label, icon, emoji }));
 
   // Only the Admin role has top-bar links.
   const headerNav: HeaderLink[] = session.role === "admin" ? [
@@ -105,7 +119,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         brand={{ shortName: brand.shortName, logoUrl: brand.logoUrl }}
         homeHref="/admin"
         nav={headerNav}
-        mobileNav={items.map(({ href, label }) => ({ href, label }))}
+        mobileNav={items.filter((i) => !i.subgroup).map(({ href, label }) => ({ href, label }))}
         name={session.name}
         photoUrl={session.photoUrl}
         roles={session.roles}

@@ -61,7 +61,7 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
   const NEXT: Record<string, string> = {
     draft: "Check the Schedules, then release",
     sent: "Waiting for the student to sign",
-    signed: "Invoice the fees on the class page",
+    signed: "QuickBooks invoices the fees",
     void: "",
   };
 
@@ -113,12 +113,12 @@ export default async function EnrolmentsPage({ searchParams }: { searchParams: P
         <ProcessSteps
           label="Enrolment process"
           steps={[
-            { title: "Application", text: "A student applies on the website; check the entry requirements.", badge: `${applications} new`, href: "/admin/affiliates", action: "Applications" },
+            { title: "Application", text: "A student applies on the website; check the entry requirements.", badge: `${applications} new`, href: "/admin/affiliates/referrals", action: "Applications" },
             { title: "Class", text: "Create the class (Course Run ID) and generate its timetable.", badge: `${open.length} open`, href: "/admin/classes", action: "Classes" },
             { title: "Enrol", text: "Use the form below: it creates the account, the class place and a draft contract.", badge: `${count("draft")} draft` },
             { title: "Release", text: "Check Schedules A to D, then release. The student is emailed the link.", badge: `${count("sent")} to sign` },
             { title: "Signed", text: "The student acknowledges Form 12 and signs online; the contract is then frozen.", badge: `${count("signed")} signed` },
-            { title: "Fees", text: "Invoice on the class page. Collect no more than two months of fees at a time unless the fees are insured.", badge: `${unpaid} unpaid` },
+            { title: "Fees", text: "QuickBooks invoices each Schedule B instalment once the contract is signed. Collect no more than two months of fees at a time unless the fees are insured.", badge: `${unpaid} unpaid`, href: "/admin/company/quickbooks", action: "QuickBooks" },
             { title: "Class starts", text: "Students check in by QR, and the sessions are on the calendar.", href: "/admin/classes", action: "Classes" },
           ]}
         />

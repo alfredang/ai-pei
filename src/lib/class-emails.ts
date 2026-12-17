@@ -27,6 +27,7 @@ import { classEmailLog } from "@/db/staff-schema";
 import { FINAL, issueEarnedCertificates } from "@/lib/certificates";
 import { renderCertificatePdf } from "@/lib/certificate-pdf";
 import { sendSystemEmail } from "@/lib/email";
+import { escalate, resolveEscalation } from "@/lib/escalations";
 import { getTemplateAddressing, parseAddressList, renderEmailTemplate } from "@/lib/email-templates";
 import { SITE_ORIGIN } from "@/lib/html-url";
 import { formatDate, todaySgt } from "@/lib/lms";
@@ -373,8 +374,27 @@ async function runCertificateJob(dryRun: boolean, onlyClassId?: number): Promise
  */
 export async function runClassEmails(kind: ClassEmailKind, opts: { dryRun?: boolean; onlyClassId?: number } = {}): Promise<RunSummary> {
   const cfg = (await getJobConfigs())[kind];
-  const summary = kind === "certificate" ? await runCertificateJob(!!opts.dryRun, opts.onlyClassId) : await runClassJob(kind, cfg, !!opts.dryRun, opts.onlyClassId);
-  if (!opts.dryRun && (summary.sent || summary.errors)) {
+  let summary: RunSummary;
+  try {
+    summary = kind === "certificate" ? await runCertificateJob(!!opts.dryRun, opts.onlyClassId) : await runClassJob(kind, cfg, !!opts.dryRun, opts.onlyClassId);
+  } catch (err) {
+    // The only job-wide stop: a confirmation or welcome template with no To address.
+    const message = err instanceof Error ? err.message : String(err);
+    if (!opts.dryRun && /no To address/.test(message)) {
+      await escalate("class_email_no_to", `job:${kind}`, `${message}. Nothing is sent until it has one.`, `/admin/company/email-templates/${CLASS_EMAIL_JOBS[kind].template}`);
+    }
+    throw err;
+  }
+  if (opts.dryRun) return summary;
+  if (kind !== "certificate") await resolveEscalation("class_email_no_to", `job:${kind}`);
+  // Each class's result opens or closes its checkpoint (Agentic Workflows → Email Alerts).
+  const point = kind === "certificate" ? "certificate_email_failed" : "class_email_failed";
+  for (const r of summary.classes) {
+    const ref = `${kind}:class:${r.classId}`;
+    if (r.status === "error") await escalate(point, ref, `${CLASS_EMAIL_JOBS[kind].label}, ${r.runCode}: ${r.error ?? "send failed"}`, "/admin/company/class-emails");
+    else if (r.status === "sent") await resolveEscalation(point, ref);
+  }
+  if (summary.sent || summary.errors) {
     console.log(`[class-emails] ${kind}: ${summary.sent} sent, ${summary.errors} error(s)`);
   }
   return summary;

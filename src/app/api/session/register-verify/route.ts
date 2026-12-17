@@ -5,6 +5,7 @@ import { applyRegistration, type RegistrationPayload } from "@/lib/class-registr
 import { startSession } from "@/lib/session";
 import { normaliseRoles } from "@/lib/roles";
 import { limited } from "../_limit";
+import { escalate } from "@/lib/escalations";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -31,7 +32,20 @@ export async function POST(req: Request) {
   }
   // Teacher: pending until an admin approves. Sign them in only if they
   // already use the portal (e.g. an approved teacher joining another class).
-  const message = `Thank you. Your request to teach ${result.cls.runCode} is waiting for approval by the academy.`;
+  const pending = result.memberStatus === "pending";
+  const message = pending
+    ? `Thank you. Your request to teach ${result.cls.runCode} is waiting for approval by the academy.`
+    : result.memberStatus === "withdrawn"
+      ? `Your place as a teacher of ${result.cls.runCode} was closed. Please contact the academy.`
+      : `You are already a teacher of ${result.cls.runCode}.`;
+  if (pending) {
+    await escalate(
+      "teacher_pending",
+      `class:${result.cls.id}:user:${result.user.id}`,
+      `${result.user.name} (${result.user.email}) asked to teach ${result.cls.runCode}.`,
+      `/admin/classes/${result.cls.id}`,
+    );
+  }
   if (roles.includes("teacher") || roles.includes("student")) {
     await startSession(result.user, roles.includes("teacher") ? "teacher" : "student");
     return NextResponse.json({ ok: true, redirect: "/lms", message });

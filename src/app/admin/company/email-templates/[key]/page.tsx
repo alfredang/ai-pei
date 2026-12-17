@@ -61,7 +61,7 @@ export default async function EditEmailTemplate({
       const cc = parseAddressList(String(formData.get("cc_list") ?? ""));
       const bad = [...to.invalid, ...cc.invalid];
       if (bad.length) redirect(`${base}?err=` + encodeURIComponent(`Not an email address: ${bad.join(", ")}`));
-      if (templateDef(key)?.addressing?.mode === "class" && !to.valid.length) redirect(`${base}?err=` + encodeURIComponent("A class email needs a To address."));
+      if (templateDef(key)?.addressing?.mode !== "student" && !to.valid.length) redirect(`${base}?err=` + encodeURIComponent("This email needs a To address."));
       lists = { toList: to.valid.join(", "), ccList: cc.valid.join(", ") };
     }
     await db
@@ -128,7 +128,7 @@ export default async function EditEmailTemplate({
           <form action={save} className="glass p-6 space-y-5">
             {addressing && (
               <div className="grid gap-4">
-                {addressing.mode === "class" ? (
+                {addressing.mode !== "student" ? (
                   <TextField name="to_list" label="To" defaultValue={addr.to} required />
                 ) : (
                   <p className="text-sm">
@@ -137,10 +137,19 @@ export default async function EditEmailTemplate({
                 )}
                 <TextArea name="cc_list" label="CC list (comma or one per line)" rows={2} defaultValue={addr.cc} />
                 <p className="text-xs text-(--color-muted)">
-                  {addressing.mode === "class"
-                    ? "Every student of the class whose contract has been sent or signed is in Bcc, so students do not see each other's addresses. Sent from the academy's mailbox."
-                    : "The student's Certificate of Achievement is attached as a PDF. Sent from the academy's mailbox."}{" "}
-                  Schedule: <Link href="/admin/company/class-emails" className="text-(--color-cyan) hover:underline">Class Emails</Link>.
+                  {addressing.mode === "alert" ? (
+                    <>
+                      Every escalation checkpoint of the <Link href="/admin/agentic-workflows" className="text-(--color-cyan) hover:underline">Agentic Workflows</Link> alerts these
+                      addresses, at most once a day per open item. Sent from the academy's mailbox.
+                    </>
+                  ) : (
+                    <>
+                      {addressing.mode === "class"
+                        ? "Every student of the class whose contract has been sent or signed is in Bcc, so students do not see each other's addresses. Sent from the academy's mailbox."
+                        : "The student's Certificate of Achievement is attached as a PDF. Sent from the academy's mailbox."}{" "}
+                      Schedule: <Link href="/admin/company/class-emails" className="text-(--color-cyan) hover:underline">Class Emails</Link>.
+                    </>
+                  )}
                 </p>
               </div>
             )}

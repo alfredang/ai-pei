@@ -33,6 +33,13 @@ async function loadSmtp() {
   return { host, port: Number(port) || 587, user, password, from: from || user };
 }
 
+/** Which transport would send now: Gmail OAuth first, then SMTP; null when neither is set. */
+export async function mailTransport(): Promise<"gmail" | "smtp" | null> {
+  if (await loadGmailCreds()) return "gmail";
+  if (await loadSmtp()) return "smtp";
+  return null;
+}
+
 type GmailCreds = NonNullable<Awaited<ReturnType<typeof loadGmailCreds>>>;
 type SmtpConfig = NonNullable<Awaited<ReturnType<typeof loadSmtp>>>;
 

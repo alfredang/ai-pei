@@ -53,7 +53,12 @@ export type CredentialKey =
   | "turnstile_secret"
   | "google_oauth_client_id"
   | "google_oauth_client_secret"
-  | "google_calendar_id";
+  | "google_calendar_id"
+  | "quickbooks_client_id"
+  | "quickbooks_client_secret"
+  | "quickbooks_environment"
+  | "quickbooks_refresh_token"
+  | "quickbooks_realm_id";
 
 /**
  * Read a credential. DB-stored encrypted value wins over the env var fallback.
@@ -96,6 +101,13 @@ export async function getCredential(key: CredentialKey): Promise<string | null> 
     google_oauth_client_id: process.env.GOOGLE_CLIENT_ID,
     google_oauth_client_secret: process.env.GOOGLE_CLIENT_SECRET,
     google_calendar_id: process.env.GOOGLE_CALENDAR_ID,
+    // QuickBooks: no env fallback on purpose. ai-lms-tms and HRMS read QBO_* env vars; if ai-pei
+    // read them too it would refresh (and so rotate away) their token. ai-pei's keys live only in the vault.
+    quickbooks_client_id: undefined,
+    quickbooks_client_secret: undefined,
+    quickbooks_environment: undefined,
+    quickbooks_refresh_token: undefined,
+    quickbooks_realm_id: undefined,
   };
   return envMap[key] ?? null;
 }
@@ -162,6 +174,13 @@ export async function getCredentialSource(key: CredentialKey): Promise<Credentia
     google_oauth_client_id: process.env.GOOGLE_CLIENT_ID,
     google_oauth_client_secret: process.env.GOOGLE_CLIENT_SECRET,
     google_calendar_id: process.env.GOOGLE_CALENDAR_ID,
+    // QuickBooks: no env fallback on purpose. ai-lms-tms and HRMS read QBO_* env vars; if ai-pei
+    // read them too it would refresh (and so rotate away) their token. ai-pei's keys live only in the vault.
+    quickbooks_client_id: undefined,
+    quickbooks_client_secret: undefined,
+    quickbooks_environment: undefined,
+    quickbooks_refresh_token: undefined,
+    quickbooks_realm_id: undefined,
   };
   return envMap[key] ? "env" : "none";
 }

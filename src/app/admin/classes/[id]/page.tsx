@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { resolveEscalation } from "@/lib/escalations";
 import Link from "next/link";
 import bcrypt from "bcryptjs";
 import { notFound, redirect } from "next/navigation";
@@ -222,7 +223,7 @@ export default async function ClassAdminPage({
 
   async function setMemberStatus(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "principal"]);
+    const session = await requireStaff(["admin", "principal"]);
     const memberId = Number(formData.get("memberId"));
     const status = String(formData.get("status"));
     if (!(MEMBER_STATUSES as readonly string[]).includes(status)) return;
@@ -233,6 +234,8 @@ export default async function ClassAdminPage({
       .returning();
     // Approving a teacher (pending → enrolled) gives them the Teacher role.
     if (m && status === "enrolled") await grantRole(m.userId, m.role === "teacher" ? "teacher" : "student");
+    // A teacher no longer pending closes their "waiting for approval" item (Self-Registration, Agentic Workflows).
+    if (m && m.role === "teacher" && status !== "pending") await resolveEscalation("teacher_pending", `class:${classId}:user:${m.userId}`, session.email);
     await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);
@@ -240,9 +243,13 @@ export default async function ClassAdminPage({
 
   async function removeMember(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "principal"]);
+    const session = await requireStaff(["admin", "principal"]);
     const memberId = Number(formData.get("memberId"));
-    await db.delete(classMembers).where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)));
+    const [gone] = await db
+      .delete(classMembers)
+      .where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId)))
+      .returning({ userId: classMembers.userId, role: classMembers.role });
+    if (gone?.role === "teacher") await resolveEscalation("teacher_pending", `class:${classId}:user:${gone.userId}`, session.email);
     await calendarLater(classId);
     revalidatePath(self);
     redirect(`${self}?saved=1`);

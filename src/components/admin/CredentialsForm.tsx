@@ -25,7 +25,10 @@ type Key =
   | "turnstile_secret"
   | "google_oauth_client_id"
   | "google_oauth_client_secret"
-  | "google_calendar_id";
+  | "google_calendar_id"
+  | "quickbooks_client_id"
+  | "quickbooks_client_secret"
+  | "quickbooks_environment";
 
 type Group = { title: string; description?: string; keys: Key[] };
 
@@ -150,6 +153,21 @@ const FIELDS: Record<
     hint: "The calendar class sessions are written to: its ID (Calendar settings → Integrate calendar), a share link containing ?cid=, or “primary” for the Gmail OAuth account's own calendar. Leave blank to keep calendar sync off.",
     placeholder: "primary",
   },
+  quickbooks_client_id: {
+    label: "QuickBooks — Client ID",
+    hint: "A new Intuit app made for this portal only (never the ai-lms-tms or HRMS app): Intuit Developer → the app → Keys and credentials (Production). Redirect URI to add there: https://www.tertiaryinfotech.edu.sg/api/admin/quickbooks/callback",
+    placeholder: "AB…",
+  },
+  quickbooks_client_secret: {
+    label: "QuickBooks — Client Secret",
+    hint: "The client secret of the same Intuit app.",
+    placeholder: "…",
+  },
+  quickbooks_environment: {
+    label: "QuickBooks — Environment",
+    hint: "“production” (the default) for the live company, or “sandbox” for an Intuit sandbox company.",
+    placeholder: "production",
+  },
 };
 
 const GROUPS: Group[] = [
@@ -200,6 +218,12 @@ const GROUPS: Group[] = [
     description:
       "Writes every class session to a Google Calendar, with the live class link and the class's teachers and students as guests. Uses the Gmail OAuth account above, whose refresh token must include the Calendar scope.",
     keys: ["google_calendar_id"],
+  },
+  {
+    title: "QuickBooks Online (student invoices)",
+    description:
+      "The Intuit app that lets this site create the students' invoices in QuickBooks. Save the keys here, then press Connect to QuickBooks on Company Settings → QuickBooks to choose the company.",
+    keys: ["quickbooks_client_id", "quickbooks_client_secret", "quickbooks_environment"],
   },
 ];
 

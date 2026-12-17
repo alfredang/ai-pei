@@ -24,6 +24,7 @@ import {
 import { enforceLinks, ensureLinksOpenInNewTab, rewriteKnownBadLinks } from "@/lib/blog-jobs/link-enforcer";
 import { htmlToTipTap } from "@/lib/tiptap-from-html";
 import { pushPostToRemote } from "@/lib/blog-jobs/remote-sync";
+import { escalate, resolveEscalation } from "@/lib/escalations";
 
 export type Trigger = "cron" | "http" | "manual";
 
@@ -353,6 +354,7 @@ export async function runWeeklyBlogJob(opts: { trigger: Trigger }): Promise<JobR
       errorMessage: remoteMsg.startsWith(" | remote: ERROR") ? remoteMsg.trim() : null,
     });
 
+    await resolveEscalation("youtube_blog_failed", "job:youtube-blog");
     return {
       status: "ok",
       message: `Created post ${inserted.id} (${inserted.slug}) from video ${video.videoId}${remoteMsg}`,
@@ -372,6 +374,7 @@ export async function runWeeklyBlogJob(opts: { trigger: Trigger }): Promise<JobR
       durationMs: Date.now() - start,
       errorMessage: message.slice(0, 2000),
     });
+    await escalate("youtube_blog_failed", "job:youtube-blog", `${trigger} run${video?.title ? ` on "${video.title}"` : ""}: ${message}`, "/admin/settings/blog-schedule");
     return { status: "error", message, videoId: videoIdLogged };
   }
 }

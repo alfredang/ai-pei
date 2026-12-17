@@ -14,7 +14,8 @@ export default async function ReferralsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const staff = await requireStaff(["admin", "marketing"]);
+  // The Principal reviews applications too: enrolling is Admin's and the Principal's (Agentic Workflows → Programme Application).
+  const staff = await requireStaff(["admin", "marketing", "principal"]);
   // ID numbers are for Admin and Principal only; Marketing sees that one was given.
   const showId = canSeeIdentity(staff.roles);
   const params = await searchParams;
@@ -41,7 +42,7 @@ export default async function ReferralsPage({
 
   async function setStatus(formData: FormData) {
     "use server";
-    await requireStaff(["admin", "marketing"]);
+    await requireStaff(["admin", "marketing", "principal"]);
     const id = Number(formData.get("id"));
     const status = String(formData.get("status") ?? "");
     if (!id || !REFERRAL_STATUSES.some((s) => s.value === status)) return;
@@ -67,9 +68,11 @@ export default async function ReferralsPage({
       <div className="flex items-center justify-between">
         <h1 className="page-title">Student Applications</h1>
         <div className="flex items-center gap-4">
-          <Link href="/admin/affiliates" className="text-sm text-(--color-cyan) hover:underline">
-            ← Affiliates
-          </Link>
+          {(staff.roles.includes("admin") || staff.roles.includes("marketing")) && (
+            <Link href="/admin/affiliates" className="text-sm text-(--color-cyan) hover:underline">
+              ← Affiliates
+            </Link>
+          )}
           <span className="text-sm text-(--color-muted) font-mono">[ {rows.length} shown ]</span>
         </div>
       </div>

@@ -182,3 +182,29 @@ export const blogQueue = pgTable("blog_queue", {
   createdBy: varchar("created_by", { length: 255 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// One row per open item at an Agentic Workflows escalation checkpoint
+// (src/lib/escalations.ts, src/lib/escalation-points.ts). status: open | resolved.
+// At most one open row per (kind, ref); it is emailed at most once a day.
+export const workflowEscalations = pgTable(
+  "workflow_escalations",
+  {
+    id: serial("id").primaryKey(),
+    kind: varchar("kind", { length: 48 }).notNull(),
+    ref: varchar("ref", { length: 160 }).notNull(),
+    workflow: varchar("workflow", { length: 64 }).notNull(),
+    detail: text("detail"),
+    link: varchar("link", { length: 500 }),
+    status: varchar("status", { length: 16 }).notNull().default("open"),
+    count: integer("count").notNull().default(1),
+    firstAt: timestamp("first_at", { withTimezone: true }).defaultNow().notNull(),
+    lastAt: timestamp("last_at", { withTimezone: true }).defaultNow().notNull(),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: varchar("resolved_by", { length: 255 }),
+  },
+  (t) => [
+    uniqueIndex("workflow_escalations_open_uq").on(t.kind, t.ref).where(sql`status = 'open'`),
+    index("workflow_escalations_workflow_idx").on(t.workflow, t.status),
+  ],
+);

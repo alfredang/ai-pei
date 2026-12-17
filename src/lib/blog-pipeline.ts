@@ -19,6 +19,7 @@ import { courseModules, courses, postTags, posts, settings, tags } from "@/db/sc
 import { blogQueue, blogWorkflow } from "@/db/staff-schema";
 import { runClaudeWithSystemPrompt } from "@/lib/ai/claude";
 import { sendSystemEmail } from "@/lib/email";
+import { escalate, resolveEscalation } from "@/lib/escalations";
 import { renderAndUploadCover } from "@/lib/post-cover";
 import { getR2Config } from "@/lib/r2";
 import { slugify } from "@/lib/slugify";
@@ -127,7 +128,10 @@ function esc(s: string): string {
 /** Email the reviewers that a post is waiting. Returns a short status for the UI; never throws. */
 async function notifyReviewers(postId: number, title: string, isRevision: boolean): Promise<string> {
   const reviewers = await getReviewers();
-  if (reviewers.length === 0) return "No reviewers set, so nobody was emailed.";
+  if (reviewers.length === 0) {
+    await escalate("blog_review_not_sent", `post:${postId}`, `"${title}" is in Pending Review, but no reviewers are set.`, `/admin/marketing/blog#post-${postId}`);
+    return "No reviewers set, so nobody was emailed.";
+  }
   const link = `${siteUrl()}/admin/marketing/blog#post-${postId}`;
   const subject = `${isRevision ? "Revised blog post" : "Blog post"} for review: ${title}`;
   const html = `<p>A blog post is waiting for your review on the Tertiary Infotech Academy website.</p>
@@ -143,7 +147,11 @@ async function notifyReviewers(postId: number, title: string, isRevision: boolea
       lastError = err instanceof Error ? err.message : String(err);
     }
   }
-  if (sent === reviewers.length) return `Emailed ${sent} reviewer${sent === 1 ? "" : "s"}.`;
+  if (sent === reviewers.length) {
+    await resolveEscalation("blog_review_not_sent", `post:${postId}`);
+    return `Emailed ${sent} reviewer${sent === 1 ? "" : "s"}.`;
+  }
+  await escalate("blog_review_not_sent", `post:${postId}`, `"${title}": emailed ${sent} of ${reviewers.length} reviewers (${lastError.slice(0, 300)}).`, `/admin/marketing/blog#post-${postId}`);
   return `Emailed ${sent} of ${reviewers.length} reviewers (${lastError.slice(0, 120)}).`;
 }
 

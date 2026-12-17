@@ -14,6 +14,8 @@ import { SIGNED_CONTRACT_CC, deliverSignedContract } from "@/lib/contract-pdf";
 import { requestOrigin } from "@/lib/request-origin";
 import { SavedToast } from "@/app/admin/_components/SavedToast";
 import { ContractStatusText } from "../ContractStatusText";
+import { contractInvoices, invoiceSignedContract, sendInvoice } from "@/lib/quickbooks-invoices";
+import { StatusPill } from "@/components/admin/StaffForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Student contract" };
@@ -27,6 +29,13 @@ const NOTES: Record<string, string> = {
   "pdf-failed": "The signed contract PDF could not be made, filed or emailed: check the server log ([contracts]).",
   locked: "A signed or void contract cannot be changed.",
 };
+
+/** QuickBooks results come back as ?qbo=<message> (ok) or ?qboerr=<message>. */
+function qboNote(sp: { qbo?: string; qboerr?: string }) {
+  if (sp.qboerr) return <p role="alert" className="text-sm text-(--ui-bad)">{sp.qboerr}</p>;
+  if (sp.qbo) return <p role="status" className="text-sm text-emerald-300">{sp.qbo}</p>;
+  return null;
+}
 
 /** "a | b | c" lines → objects with the given keys. */
 function lines<K extends string>(v: FormDataEntryValue | null, keys: readonly K[]): Record<K, string>[] {
@@ -60,7 +69,7 @@ export default async function ContractEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ note?: string }>;
+  searchParams: Promise<{ note?: string; qbo?: string; qboerr?: string }>;
 }) {
   await requireStaff(["admin", "principal"]);
   const { id } = await params;
@@ -76,6 +85,7 @@ export default async function ContractEditorPage({
   // The private signing link (no sign-in) and its QR code, once the contract is released.
   const link = contract.status === "sent" ? `${await requestOrigin()}${contractSignPath(contract)}` : "";
   const qr = link && await QRCode.toDataURL(link, { margin: 1, width: 480, errorCorrectionLevel: "M" });
+  const qboInvoices = contract.status === "signed" || contract.status === "void" ? await contractInvoices(contractId).catch(() => []) : [];
 
   async function save(formData: FormData) {
     "use server";
@@ -113,6 +123,22 @@ export default async function ContractEditorPage({
     const r = await deliverSignedContract(contractId, await requestOrigin());
     revalidatePath(self);
     redirect(`${self}?note=${r.filed && r.emailed ? "pdf-sent" : r.filed || r.emailed ? "pdf-partial" : "pdf-failed"}`);
+  }
+
+  async function createQboInvoices() {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const r = await invoiceSignedContract(contractId);
+    revalidatePath(self);
+    redirect(`${self}?${r.status === "done" ? "qbo" : "qboerr"}=${encodeURIComponent(r.message || "Nothing to do.")}#invoices`);
+  }
+
+  async function sendQboInvoice(formData: FormData) {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const r = await sendInvoice(Number(formData.get("invoiceId")));
+    revalidatePath(self);
+    redirect(`${self}?${r.ok ? "qbo" : "qboerr"}=${encodeURIComponent(r.message)}#invoices`);
   }
 
   async function setVoid(formData: FormData) {
@@ -247,6 +273,67 @@ export default async function ContractEditorPage({
           )}
         </form>
       </section>
+
+      {(contract.status === "signed" || qboInvoices.length > 0) && (
+        <section id="invoices" className="glass p-5 grid gap-3" aria-labelledby="qbo-invoices">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="qbo-invoices" className="font-display text-lg font-semibold">QuickBooks invoices</h2>
+            <Link href="/admin/agentic-workflows/quickbooks-invoice" className="text-sm text-(--color-cyan) hover:underline">How it works →</Link>
+          </div>
+          {qboNote(sp)}
+          <p className="text-sm text-(--color-muted)">
+            One invoice per Schedule B instalment, made in QuickBooks when the student signs (Auto invoice on Company Settings → QuickBooks). QuickBooks emails the first at once and
+            each later one before it falls due; a payment recorded in QuickBooks marks it paid here.
+          </p>
+          {qboInvoices.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-(--color-muted)">
+                  <tr>
+                    <th className="py-1.5 pr-3 font-medium">Instalment</th>
+                    <th className="py-1.5 pr-3 font-medium">Invoice</th>
+                    <th className="py-1.5 pr-3 font-medium">Amount</th>
+                    <th className="py-1.5 pr-3 font-medium">Due</th>
+                    <th className="py-1.5 pr-3 font-medium">Status</th>
+                    <th className="py-1.5 font-medium"><span className="sr-only">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {qboInvoices.map((inv) => (
+                    <tr key={inv.id} className="border-t border-(--color-border) align-top">
+                      <td className="py-2 pr-3">{inv.instalment}</td>
+                      <td className="py-2 pr-3 font-mono">
+                        {inv.documentUrl ? <a href={inv.documentUrl} target="_blank" rel="noopener noreferrer" className="text-(--color-cyan) hover:underline">{inv.invoiceNo}</a> : inv.invoiceNo}
+                      </td>
+                      <td className="py-2 pr-3">S${(inv.amountCents / 100).toLocaleString("en-SG", { minimumFractionDigits: 2 })}</td>
+                      <td className="py-2 pr-3">{inv.dueOn ?? "no date"}</td>
+                      <td className="py-2 pr-3">
+                        <StatusPill tone={inv.status === "paid" || inv.qboStatus === "sent" ? "ok" : "warn"}>
+                          {inv.status === "paid" ? "Paid" : inv.status === "void" ? "Void" : inv.qboStatus === "sent" ? `Emailed ${inv.qboSentAt?.toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "Asia/Singapore" }) ?? ""}` : inv.qboStatus === "creating" ? "Being made" : "Not emailed yet"}
+                        </StatusPill>
+                        {inv.qboError && <p className="mt-1 text-xs text-amber-300">{inv.qboError}</p>}
+                      </td>
+                      <td className="py-2">
+                        {inv.qboInvoiceId && inv.status === "unpaid" && contract.status === "signed" && (
+                          <form action={sendQboInvoice}>
+                            <input type="hidden" name="invoiceId" value={inv.id} />
+                            <button className="admin-btn-ghost">{inv.qboStatus === "sent" ? "Email again" : "Send now"}</button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {contract.status === "signed" && (
+            <form action={createQboInvoices}>
+              <button className="admin-btn">{qboInvoices.length ? "Create any missing QuickBooks invoices" : "Create QuickBooks invoices"}</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <form action={save} className="glass p-5 grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2 flex flex-wrap items-baseline justify-between gap-2">

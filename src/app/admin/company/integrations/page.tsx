@@ -44,6 +44,11 @@ const INTEGRATIONS: { name: string; usedFor: string; keys: CredentialKey[] }[] =
     usedFor: "The AI Assist buttons in the editors.",
     keys: ["anthropic_auth_token"],
   },
+  {
+    name: "QuickBooks Online",
+    usedFor: "The students' invoices, made and emailed by QuickBooks when a contract is signed (Company Settings → QuickBooks).",
+    keys: ["quickbooks_client_id", "quickbooks_client_secret", "quickbooks_realm_id", "quickbooks_refresh_token"],
+  },
   { name: "Firecrawl", usedFor: "Web research for AI-written posts.", keys: ["firecrawl_api_key"] },
   { name: "Tavily", usedFor: "Web search for AI-written posts.", keys: ["tavily_api_key"] },
 ];

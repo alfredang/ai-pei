@@ -26,6 +26,9 @@ const KEYS: CredentialKey[] = [
   "google_oauth_client_id",
   "google_oauth_client_secret",
   "google_calendar_id",
+  "quickbooks_client_id",
+  "quickbooks_client_secret",
+  "quickbooks_environment",
 ];
 
 /**
@@ -36,7 +39,7 @@ function maskPreview(value: string | null, key: CredentialKey): string {
   if (!value) return "";
   // Email addresses are not secrets — show the local-part fully so admins can
   // tell which Gmail account is configured at a glance.
-  if (key === "gmail_user" || key === "smtp_host" || key === "smtp_port" || key === "smtp_user" || key === "smtp_from" || key === "r2_bucket" || key === "r2_public_url" || key === "r2_endpoint" || key === "r2_account_id" || key === "turnstile_site_key" || key === "google_oauth_client_id" || key === "google_calendar_id") return value;
+  if (key === "gmail_user" || key === "smtp_host" || key === "smtp_port" || key === "smtp_user" || key === "smtp_from" || key === "r2_bucket" || key === "r2_public_url" || key === "r2_endpoint" || key === "r2_account_id" || key === "turnstile_site_key" || key === "google_oauth_client_id" || key === "google_calendar_id" || key === "quickbooks_client_id" || key === "quickbooks_environment") return value;
   if (value.length <= 8) return "•".repeat(value.length);
   const head = value.slice(0, 4);
   const tail = value.slice(-4);

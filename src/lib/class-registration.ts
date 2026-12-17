@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, users } from "@/db/schema";
 import { legacyRoleFor, normaliseRoles, type Role } from "@/lib/roles";
@@ -61,6 +61,12 @@ export async function applyRegistration(email: string, p: RegistrationPayload) {
       status: p.role === "student" ? "enrolled" : "pending",
     })
     .onConflictDoNothing();
+  // An earlier place in the class is kept as it is (an approved teacher stays approved).
+  const [member] = await db
+    .select({ status: classMembers.status })
+    .from(classMembers)
+    .where(and(eq(classMembers.classId, cls.id), eq(classMembers.userId, user.id), eq(classMembers.role, p.role)))
+    .limit(1);
 
-  return { ok: true as const, user, cls };
+  return { ok: true as const, user, cls, memberStatus: member?.status ?? null };
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { leads } from "@/db/schema";
 import { sendLeadEmail } from "@/lib/email";
+import { escalate } from "@/lib/escalations";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { checkBlocklist } from "@/lib/lead-blocklist";
 import { computeLeadScore } from "@/lib/lead-score";
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
     message: registrationDetails,
   });
 
-  await db.insert(leads).values({
+  const [saved] = await db.insert(leads).values({
     name: data.name,
     email: data.email,
     phone: data.phone ?? null,
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
     message: registrationDetails,
     source: data.source ?? null,
     score,
-  });
+  }).returning({ id: leads.id });
 
   try {
     await sendLeadEmail({
@@ -110,6 +111,12 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[contact] email send failed", err);
+    await escalate(
+      "lead_email_failed",
+      `lead:${saved?.id ?? data.email}`,
+      `${data.name} (${data.source ?? "website"}): ${err instanceof Error ? err.message : String(err)}`,
+      "/admin/leads",
+    );
     // Lead is still saved in DB; don't fail the request
   }
 

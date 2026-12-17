@@ -598,9 +598,22 @@ export const invoices = pgTable(
     issuedOn: varchar("issued_on", { length: 10 }).notNull(), // YYYY-MM-DD
     paidOn: varchar("paid_on", { length: 10 }),
     documentUrl: text("document_url"),
+    // QuickBooks Invoice Subflow (src/lib/quickbooks-invoices.ts): one invoice per
+    // Schedule B instalment of a signed contract. qbo_status: creating | created | sent
+    contractId: integer("contract_id").references(() => studentContracts.id, { onDelete: "set null" }),
+    instalment: integer("instalment"), // 1-based, as listed in Schedule B
+    dueOn: varchar("due_on", { length: 10 }), // YYYY-MM-DD; null when Schedule B's due text has no date
+    qboInvoiceId: varchar("qbo_invoice_id", { length: 32 }),
+    qboStatus: varchar("qbo_status", { length: 16 }),
+    qboSentAt: timestamp("qbo_sent_at"),
+    qboError: text("qbo_error"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("invoices_no_uq").on(t.invoiceNo), index("invoices_user_idx").on(t.userId)],
+  (t) => [
+    uniqueIndex("invoices_no_uq").on(t.invoiceNo),
+    index("invoices_user_idx").on(t.userId),
+    uniqueIndex("invoices_contract_instalment_uq").on(t.contractId, t.instalment).where(sql`contract_id IS NOT NULL`),
+  ],
 );
 
 // Teacher payouts (recorded by an admin). status: pending | paid

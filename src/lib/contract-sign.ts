@@ -15,6 +15,7 @@ import { certificateSignatory } from "@/lib/certificates";
 import { deliverSignedContract, linkTokenValid, mintLinkToken } from "@/lib/contract-pdf";
 import { loadContract, normaliseContract } from "@/lib/contracts";
 import { formatDate, todaySgt } from "@/lib/lms";
+import { invoiceSignedContract } from "@/lib/quickbooks-invoices";
 
 export const SIGN_LINK_DAYS = 14;
 
@@ -77,7 +78,11 @@ export async function signContract(contractId: number, userId: number, formData:
     .where(and(eq(studentContracts.id, contractId), eq(studentContracts.userId, userId), eq(studentContracts.status, "sent")))
     .returning({ id: studentContracts.id });
   if (!done) return "closed";
-  // After the response (printing takes a few seconds): the PDF is filed in Google Drive and emailed.
-  after(() => deliverSignedContract(contractId, origin));
+  // After the response (printing takes a few seconds): the PDF is filed in Google Drive and emailed,
+  // and, with Auto invoice on, QuickBooks invoices the Schedule B fees (QuickBooks Invoice Subflow).
+  after(async () => {
+    await deliverSignedContract(contractId, origin);
+    await invoiceSignedContract(contractId, { auto: true });
+  });
   return null;
 }

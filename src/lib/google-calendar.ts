@@ -17,6 +17,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, classSessions, courses, users } from "@/db/schema";
 import { getCredential } from "./secrets";
+import { escalate, resolveEscalation } from "./escalations";
 
 const SGT = "Asia/Singapore";
 
@@ -195,10 +196,12 @@ export async function syncClassCalendar(classId: number, origin: string): Promis
       pageToken = page.data.nextPageToken ?? undefined;
     } while (pageToken);
 
+    await resolveEscalation("calendar_sync_failed", `class:${classId}`);
     return { status: "ok", saved: wanted.size, removed };
   } catch (err) {
     const message = (err as Error).message || "Google Calendar refused the request";
     console.error(`[google-calendar] class ${classId} not synced: ${message}`);
+    await escalate("calendar_sync_failed", `class:${classId}`, `Class ${classId}: ${message}`, `/admin/classes/${classId}`);
     return { status: "error", message };
   }
 }

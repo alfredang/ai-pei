@@ -87,7 +87,17 @@ const ICONS = {
 } as const;
 type IconKey = keyof typeof ICONS;
 
-export type NavItem = { group: string; href: string; label: string; icon: IconKey; external?: boolean };
+export type NavItem = {
+  group: string;
+  href: string;
+  label: string;
+  icon: IconKey;
+  external?: boolean;
+  /** A heading inside the group (Agentic Workflows → its categories). */
+  subgroup?: string;
+  /** Shown in place of the icon (each Agentic Workflow's emoji). */
+  emoji?: string;
+};
 
 /** Home links match exactly; "/lms" also covers its class pages. */
 function matches(href: string, pathname: string): boolean {
@@ -214,26 +224,45 @@ export function SidebarShell({
                 )}
                 {g.name && collapsed && <hr className="border-(--color-border) mx-2" />}
                 {open &&
-                  g.items.map(({ href, label: text, icon, external }) => {
+                  g.items.map(({ href, label: text, icon, external, subgroup, emoji }, j) => {
                     const Icon = ICONS[icon];
+                    const subKey = subgroup ? `${g.name}/${subgroup}` : "";
+                    const subOpen = !subgroup || collapsed || !closed.includes(subKey) || g.items.some((it) => it.subgroup === subgroup && it.href === activeHref);
+                    const heading =
+                      subgroup && !collapsed && g.items[j - 1]?.subgroup !== subgroup ? (
+                        <button type="button" className="bo-nav-subgroup" aria-expanded={subOpen} onClick={() => toggleGroup(subKey)}>
+                          <span className="truncate">{subgroup.replace(" ", "\u2002")}</span>
+                          <HiChevronDown className={`w-3 h-3 shrink-0 transition-transform ${subOpen ? "" : "-rotate-90"}`} aria-hidden />
+                        </button>
+                      ) : null;
+                    if (!subOpen) return <Fragment key={href}>{heading}</Fragment>;
                     const inner = (
                       <>
-                        <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                        {emoji ? (
+                          <span className="w-4 shrink-0 text-center text-sm leading-none" aria-hidden>
+                            {emoji}
+                          </span>
+                        ) : (
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                        )}
                         {!collapsed && <span className="truncate">{text}</span>}
                         {!collapsed && external && <HiArrowTopRightOnSquare className="w-3.5 h-3.5 shrink-0 ml-auto opacity-60" aria-hidden />}
                         {collapsed && <span className="sr-only">{text}</span>}
                         {external && <span className="sr-only"> (opens in a new tab)</span>}
                       </>
                     );
-                    const cls = `bo-nav-item ${collapsed ? "justify-center" : "gap-3"}`;
+                    const cls = `bo-nav-item ${collapsed ? "justify-center" : "gap-3"}${subgroup && !collapsed ? " bo-nav-subitem" : ""}`;
                     return external ? (
                       <a key={href} href={href} target="_blank" rel="noopener noreferrer" title={collapsed ? text : undefined} className={cls}>
                         {inner}
                       </a>
                     ) : (
-                      <Link key={href} href={href} title={collapsed ? text : undefined} aria-current={href === activeHref ? "page" : undefined} className={cls}>
-                        {inner}
-                      </Link>
+                      <Fragment key={href}>
+                        {heading}
+                        <Link href={href} title={collapsed ? text : undefined} aria-current={href === activeHref ? "page" : undefined} className={cls}>
+                          {inner}
+                        </Link>
+                      </Fragment>
                     );
                   })}
               </div>

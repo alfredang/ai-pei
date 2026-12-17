@@ -8,9 +8,10 @@ import { invoices } from "@/db/schema";
  * (class billing, student contracts); the unique index on invoice_no is the
  * final guard, so callers retry on a conflict.
  */
-export async function nextInvoiceNo(): Promise<string> {
+/** TC<yy>-<mmdd>-<n> for invoices raised here; QuickBooks student invoices use PEI (src/lib/quickbooks-invoices.ts). */
+export async function nextInvoiceNo(base: "TC" | "PEI" = "TC"): Promise<string> {
   const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" }); // YYYY-MM-DD
-  const prefix = `TC${d.slice(2, 4)}-${d.slice(5, 7)}${d.slice(8, 10)}-`;
+  const prefix = `${base}${d.slice(2, 4)}-${d.slice(5, 7)}${d.slice(8, 10)}-`;
   const [row] = await db
     .select({ n: sql<number>`coalesce(max(nullif(regexp_replace(substring(${invoices.invoiceNo} from ${prefix.length + 1}), '[^0-9]', '', 'g'), '')::int), 0)::int` })
     .from(invoices)

@@ -95,8 +95,8 @@ export function landingPath(role: Role | null): string {
  *   tags, menus, media library), Settings, testimonials and URL redirects.
  * - developer: course building (courses, lessons, materials, exams) + media.
  * - marketing: newsletter, blog (posts), affiliates and leads, nothing else.
- * - principal: academic oversight — classes, enrolments and student contracts
- *   (and certificates in the portal) and Company Settings (principal details).
+ * - principal: academic oversight — classes, applications, enrolments and student
+ *   contracts (and certificates in the portal) and Company Settings (principal details).
  */
 const DEVELOPER_PREFIXES = ["/admin/courses", "/admin/exams", "/admin/media"];
 const MARKETING_PREFIXES = [
@@ -107,9 +107,9 @@ const MARKETING_PREFIXES = [
   "/admin/marketing/blog",
   "/admin/marketing/affiliate-payouts",
 ];
-const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/calendar", "/admin/enrolments", "/admin/company", "/admin/users", "/admin/agentic-workflows"];
+const PRINCIPAL_PREFIXES = ["/admin/classes", "/admin/calendar", "/admin/enrolments", "/admin/affiliates/referrals", "/admin/company", "/admin/users", "/admin/agentic-workflows"];
 // Company Settings pages only an Admin may open (their pages call requireStaff(["admin"])).
-const ADMIN_COMPANY_PREFIXES = ["/admin/company/integrations", "/admin/company/email-templates", "/admin/company/class-emails"];
+const ADMIN_COMPANY_PREFIXES = ["/admin/company/integrations", "/admin/company/email-templates", "/admin/company/class-emails", "/admin/company/quickbooks"];
 const ADMIN_ONLY_PREFIXES = [
   "/admin/users",
   "/admin/classes",
