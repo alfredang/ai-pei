@@ -9,7 +9,8 @@
  * Calendar adds the status, teacher and search filters, a day view as a table
  * with each class's students, and the students and assigned teachers in the
  * pop-up. The Teacher Calendar shows each class's students and teachers in the
- * pop-up and the day view, without Enrolment IDs or contracts. Data comes from the page (src/lib/calendar.ts); navigation is by link,
+ * pop-up and the day view, without Enrolment IDs or contracts. Every calendar marks Singapore
+ * public holidays (src/lib/public-holidays.ts). Data comes from the page (src/lib/calendar.ts); navigation is by link,
  * so filters stay set while moving between days and months.
  */
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { HiCalendar } from "react-icons/hi2";
 import type { CalClass, CalEvent, CalStudent } from "@/lib/calendar";
 import type { CalendarStatusGroup } from "@/lib/lms";
 import { CAL_VIEWS, longDate, monthGrid, shift, titleFor, weekDays, type CalView } from "@/lib/calendar-dates";
+import { publicHoliday } from "@/lib/public-holidays";
 
 const STATUS: Record<CalendarStatusGroup, { label: string; symbol: string; chip: string; badge: string }> = {
   confirmed: {
@@ -53,6 +55,16 @@ function StatusBadge({ status }: { status: CalendarStatusGroup }) {
     <span className={`shrink-0 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${s.badge}`}>
       <span aria-hidden>{s.symbol}</span>
       {s.label}
+    </span>
+  );
+}
+
+/** A public holiday's name, as a small label (calendar cells, day view, pop-up). */
+function HolidayTag({ name }: { name: string }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 truncate rounded border border-(--color-purple)/40 bg-(--color-purple)/10 px-1.5 py-0.5 text-[11px] font-semibold text-(--color-purple)" title={`Public holiday: ${name}`}>
+      <span aria-hidden>★</span>
+      <span className="truncate">{name}</span>
     </span>
   );
 }
@@ -241,11 +253,12 @@ export function ClassCalendar({
           {grid.map((d) => {
             const list = byDate.get(d) ?? [];
             const inMonth = inView(d);
+            const holiday = publicHoliday(d);
             return (
               <div
                 key={d}
-                onClick={() => list.length > 0 && setPopup({ date: d, eventId: null })}
-                className={`${week ? "min-h-[320px]" : "min-h-[104px]"} border border-(--color-border) px-1.5 py-1.5 ${inMonth ? "" : "bg-(--color-bg)"} ${list.length ? "cursor-pointer hover:bg-(--ui-row-hover)" : ""}`}
+                onClick={() => (list.length > 0 || holiday) && setPopup({ date: d, eventId: null })}
+                className={`${week ? "min-h-[320px]" : "min-h-[104px]"} border border-(--color-border) px-1.5 py-1.5 ${holiday ? "bg-(--color-purple)/5" : inMonth ? "" : "bg-(--color-bg)"} ${list.length || holiday ? "cursor-pointer hover:bg-(--ui-row-hover)" : ""}`}
               >
                 <span
                   className={`mb-1 inline-flex items-center justify-center text-sm ${
@@ -254,6 +267,7 @@ export function ClassCalendar({
                 >
                   {Number(d.slice(8))}
                 </span>
+                {holiday && <div className={`mb-1 ${inMonth ? "" : "opacity-60"}`}><HolidayTag name={holiday} /></div>}
                 <div className="grid gap-1">
                   {(week ? list : list.slice(0, 3)).map((ev) => <Chip key={ev.id} ev={ev} />)}
                   {!week && list.length > 3 && (
@@ -269,15 +283,16 @@ export function ClassCalendar({
       </div>
       {/* Phones: the month or week as a list of days */}
       <div className="md:hidden overflow-hidden rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated)">
-        {grid.filter((d) => inView(d) && byDate.has(d)).length === 0 ? (
+        {grid.filter((d) => inView(d) && (byDate.has(d) || publicHoliday(d))).length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-(--color-muted)">No classes this {week ? "week" : "month"}.</p>
         ) : (
           <ul className="divide-y divide-(--color-border)">
-            {grid.filter((d) => inView(d) && byDate.has(d)).map((d) => (
+            {grid.filter((d) => inView(d) && (byDate.has(d) || publicHoliday(d))).map((d) => (
               <li key={d} className="p-3">
                 <button type="button" onClick={() => setPopup({ date: d, eventId: null })} className={`text-sm font-semibold ${d === today ? "text-(--color-cyan)" : ""}`}>
                   {longDate(d)}{d === today ? " · Today" : ""}
                 </button>
+                {publicHoliday(d) && <div className="mt-1"><HolidayTag name={publicHoliday(d)!} /></div>}
                 <div className="mt-1.5 grid gap-1">{(byDate.get(d) ?? []).map((ev) => <Chip key={ev.id} ev={ev} />)}</div>
               </li>
             ))}
@@ -288,10 +303,11 @@ export function ClassCalendar({
   );
 
   // ── Day ───────────────────────────────────────────────────────────────────
+  const dayHoliday = publicHoliday(day);
   const renderDay = () => {
     const list = byDate.get(day) ?? [];
     if (list.length === 0) {
-      return <div className="rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated) px-4 py-10 text-center text-sm text-(--color-muted)">No classes on this day.</div>;
+      return <div className="rounded-lg border-2 border-(--color-border) bg-(--color-bg-elevated) px-4 py-10 text-center text-sm text-(--color-muted)">{dayHoliday ? `Public holiday: ${dayHoliday}. No classes on this day.` : "No classes on this day."}</div>;
     }
     if (admin) {
       return (
@@ -415,14 +431,19 @@ export function ClassCalendar({
             <option value={NO_TEACHER}>No teacher assigned</option>
           </select>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title / run ID / code…" className="portal-input min-h-[36px] w-full sm:w-64" aria-label="Search classes" />
+          <span className="basis-full"><HolidayTag name="Singapore public holiday" /></span>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 text-xs" aria-label="Legend">
           <StatusBadge status="confirmed" />
           <span className="text-(--color-muted)">Only confirmed classes are shown.</span>
+          <HolidayTag name="Singapore public holiday" />
         </div>
       )}
 
+      {view === "day" && dayHoliday && (byDate.get(day)?.length ?? 0) > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm"><HolidayTag name={dayHoliday} /><span className="text-(--color-muted)">Public holiday, with classes scheduled.</span></p>
+      )}
       {view !== "day" && renderGrid()}
       {view === "day" && renderDay()}
 
@@ -436,12 +457,16 @@ export function ClassCalendar({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-(--color-border) bg-(--color-bg-elevated) px-4 py-3">
-              <h3 className="font-semibold">{longDate(popup.date)}</h3>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h3 className="font-semibold">{longDate(popup.date)}</h3>
+                {publicHoliday(popup.date) && <HolidayTag name={publicHoliday(popup.date)!} />}
+              </div>
               <div className="flex items-center gap-2">
                 <Link href={href("day", popup.date)} className="portal-btn-ghost" onClick={() => setPopup(null)}>Open day</Link>
                 <button type="button" onClick={() => setPopup(null)} className="px-1 text-xl leading-none text-(--color-muted) hover:text-(--color-text)" aria-label="Close">×</button>
               </div>
             </div>
+            {popupEvents.length === 0 && <p className="px-4 py-6 text-sm text-(--color-muted)">Public holiday. No classes on this day.</p>}
             <ul className="divide-y divide-(--color-border)">
               {popupEvents.map((ev) => {
                 const c = byClass.get(ev.classId)!;
