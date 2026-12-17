@@ -5,7 +5,8 @@
  *
  *   Inactive  something the workflow needs is switched off or not set up
  *             (mail credentials, the Google calendar, QuickBooks or Auto invoice,
- *             blog reviewers, the blog schedule, the class email jobs).
+ *             the Claude subscription token, blog reviewers, the blog schedule,
+ *             the class email jobs).
  *   Stopped   an escalation checkpoint of the workflow (src/lib/escalation-points.ts)
  *             was hit in the last 24 hours and is still open, or a class email job's
  *             latest send failed. Checkpoints that only need a person (a teacher to
@@ -24,6 +25,7 @@ import { CLASS_EMAIL_JOBS, getJobConfigs, type ClassEmailKind } from "@/lib/clas
 import { mailTransport } from "@/lib/email";
 import { ESCALATION_POINTS, type EscalationKind } from "@/lib/escalation-points";
 import { calendarSyncOn } from "@/lib/google-calendar";
+import { getCredential } from "@/lib/secrets";
 import { getQboConfig, qboState } from "@/lib/quickbooks";
 import { weeklyBlogState } from "@/lib/scheduler";
 
@@ -46,6 +48,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Which class email jobs each workflow runs. */
 const JOBS: Record<string, ClassEmailKind[]> = { "class-emails": ["confirmation", "welcome"], certificates: ["certificate"] };
+/** Workflows whose drafts are written by Claude (Agent SDK, anthropic_auth_token). */
+const NEEDS_CLAUDE = new Set(["blog-pipeline", "youtube-blog"]);
 const NEEDS_MAIL = new Set(["programme-application", "enrolment-contract", "self-registration", "lead-capture", "blog-pipeline", "newsletter", "class-emails", "certificates"]);
 
 async function latestLog(kind: ClassEmailKind, status?: string) {
@@ -63,8 +67,9 @@ export async function workflowStatuses(workflows: AgenticWorkflow[]): Promise<Re
   if (!workflows.length) return {};
   const ids = workflows.map((w) => w.id);
   const safe = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
-  const [mail, calendarOn, qbo, qboCfg, reviewers, blog, jobCfg, open] = await Promise.all([
+  const [mail, claude, calendarOn, qbo, qboCfg, reviewers, blog, jobCfg, open] = await Promise.all([
     safe(mailTransport(), null),
+    safe(getCredential("anthropic_auth_token").then(Boolean), false),
     safe(calendarSyncOn(), false),
     safe(qboState(), { appSet: false, connected: false, sandbox: false, realmId: null as string | null }),
     safe(getQboConfig(), null),
@@ -92,6 +97,11 @@ export async function workflowStatuses(workflows: AgenticWorkflow[]): Promise<Re
       if (!mail) inactive = "No mail is set up: save Gmail OAuth or SMTP on Settings → Credentials.";
     }
 
+    if (NEEDS_CLAUDE.has(w.id)) {
+      facts.push(claude ? "Claude: subscription token saved" : "Claude: no subscription token");
+      if (!inactive && !claude) inactive = "No Claude subscription token is saved on Settings → Credentials, so no draft can be written.";
+    }
+
     switch (w.id) {
       case "google-calendar-sync":
         facts.push(calendarOn ? "Calendar: chosen, Gmail OAuth saved" : "Calendar: not set");
@@ -103,6 +113,7 @@ export async function workflowStatuses(workflows: AgenticWorkflow[]): Promise<Re
         break;
       case "youtube-blog":
         facts.push(`Blog Schedule: ${blog.enabled ? "switched on" : "switched off"}${blog.enabled ? (blog.armed ? ", armed in this server" : ", not armed in this server") : ""}`);
+        if (inactive) break;
         if (!blog.enabled) inactive = "Switched off on Site Settings → Blog Schedule (Run now still works).";
         else if (!blog.armed) inactive = "Switched on, but not armed since the server last started: save Site Settings → Blog Schedule to arm it.";
         break;

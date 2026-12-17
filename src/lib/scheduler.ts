@@ -1,8 +1,9 @@
 /**
  * In-process cron scheduler for the weekly YouTube-to-blog job and the local →
- * remote DB sync. Not started at boot (instrumentation.ts keeps background jobs
- * off): each settings page arms only its own cron when saved (`reloadWeeklyBlog()`,
- * `reloadDbSync()`), in that server process until the next restart or deploy.
+ * remote DB sync. Each settings page arms only its own cron when saved
+ * (`reloadWeeklyBlog()`, `reloadDbSync()`). At boot only the YouTube-to-blog cron is
+ * re-armed, and only while Admin has it switched on (`armWeeklyBlogAtBoot()`, owner,
+ * 18 Dec 2026: "make all the flows active"); the DB sync cron stays off at boot.
  */
 import cron, { type ScheduledTask } from "node-cron";
 import { eq, sql } from "drizzle-orm";
@@ -164,6 +165,14 @@ export async function reloadDbSync(): Promise<{ enabled: boolean; cron: string }
 /** The weekly YouTube-to-blog schedule: switched on in settings, and armed in this server process (Agentic Workflows status). */
 export async function weeklyBlogState(): Promise<{ enabled: boolean; armed: boolean }> {
   return { enabled: await getBoolSetting("blog_schedule_enabled", false), armed: !!g.__weeklyBlogTask };
+}
+
+/** Boot (instrumentation.ts): re-arm the YouTube-to-blog cron if it is switched on, so a deploy does not silently stop it. */
+export async function armWeeklyBlogAtBoot(): Promise<string> {
+  if (!(await getBoolSetting("blog_schedule_enabled", false))) return "switched off";
+  await ensureTables();
+  const r = await reloadWeeklyBlog();
+  return r.enabled ? `armed, cron "${r.cron}"` : "not armed (invalid cron)";
 }
 
 export async function reloadScheduler(): Promise<SchedulerStatus> {

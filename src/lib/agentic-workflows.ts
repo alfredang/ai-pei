@@ -435,10 +435,10 @@ export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [
     updated: "2026-12-18",
     triggers: [
       { kind: "manual", text: "Run now on Site Settings → Blog Schedule, or POST /api/cron/weekly-blog (Bearer SYNC_API_TOKEN)." },
-      { kind: "schedule", text: "The server does not start this schedule at boot. Saving the Blog Schedule settings arms its cron in that server process until the next restart or deploy." },
+      { kind: "schedule", text: "Weekly cron (default Sunday 09:00 SGT), armed when the Blog Schedule settings are saved and again at every server start while the schedule is switched on. Each run publishes its post at once, or saves a draft when Auto-approve is off." },
     ],
     flow: [
-      { kind: "timer", system: "LMS", title: "Blog Schedule cron, or Run now", lines: ["The cron is armed only by saving Blog Schedule, until the next restart or deploy"] },
+      { kind: "timer", system: "LMS", title: "Blog Schedule cron, or Run now", lines: ["Armed at server start while switched on, and when Blog Schedule is saved"] },
       { kind: "decision", system: "YouTube", title: "A new video?", side: { label: "No", title: "Run skipped", lines: ["Every recent video from the channel is already written up"] } },
       { kind: "process", system: "Claude", title: "Pick the topic and write", lines: ["A topic picker and a writer (Claude Agent SDK) turn the transcript into an article", "A refusal skips the run"] },
       { kind: "decision", system: "Claude", title: "Post written?", escalate: "youtube_blog_failed" },

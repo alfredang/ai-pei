@@ -6,7 +6,11 @@ import { settings } from "@/db/schema";
 export async function readSettings<K extends string>(keys: readonly K[]): Promise<Record<K, string>> {
   const rows = await db.select().from(settings).where(inArray(settings.key, keys as readonly string[] as string[]));
   const map = new Map(rows.map((r) => [r.key, r.value]));
-  return Object.fromEntries(keys.map((k) => [k, typeof map.get(k) === "string" ? (map.get(k) as string) : ""])) as Record<
+  // writeSettings stores strings, but Drizzle's jsonb column parses a stored string that is
+  // itself JSON ("{…}", "7", "true") back into a value: turn that back into its text, or
+  // class_email_jobs reads as "" and every class email job looks switched off.
+  const text = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : JSON.stringify(v));
+  return Object.fromEntries(keys.map((k) => [k, text(map.get(k))])) as Record<
     K,
     string
   >;
