@@ -114,6 +114,12 @@ The portal is built entirely in React and TypeScript on Next.js, with PostgreSQL
 - **Course feedback**: a QR to a three-question form (learning objectives, teacher, learning environment) with per-question averages for the teacher
 - **Student enrolment and the PEI-Student Contract**: `/admin/enrolments` creates the student's account, class place and a draft Standard PEI-Student Contract (version 4.1, Schedules A to E) with the Form 12 Advisory Note, pre-filled from the class and the course proposal, with checks on the instalment limit and totals. The contract is emailed to the student, who acknowledges Form 12 and signs online at `/lms/contracts/<id>`, then prints it or saves it as a PDF. Numbered step visuals guide each side: applicants on `/apply`, the student's own progress on `/lms`, and the admin process with live counts on `/admin/enrolments`
 
+### Agentic Workflows — every automated process, documented
+
+- **Admin → Agentic Workflows** (`/admin/agentic-workflows`, Admin and Principal) documents each automated process the system runs, as in ai-lms-tms: category cards (Admin, Training, Marketing), then each workflow's trigger, numbered steps, the emails it sends and where their recipients are set, with links to the screen that manages it and the source files that run it. Share a category or workflow with `?category=` / `?workflow=`.
+- Workflows covered: Programme Application, Enrolment and PEI-Student Contract, Self-Registration with a Course Run ID, Google Calendar Sync, Class Confirmation and Welcome Emails, Module Certificates, E-Attendance Check-in, Website Lead Capture, Blog Review Pipeline, YouTube Video to Blog Post, Newsletter Campaigns.
+- The two class-email workflows show a live **Active / Inactive / Stopped** status from their job switches and run log; the others show what starts them. Documentation only: it changes no behaviour. Keep [src/lib/agentic-workflows.ts](src/lib/agentic-workflows.ts) in step with the code it describes.
+
 ### Design standard
 - UI work follows two Claude Code skills: the user-level `tia-frontend-design` (group rules) and [`.claude/skills/tia-frontend-design-site`](.claude/skills/tia-frontend-design-site/SKILL.md) (this site's theme, components and known violations)
 - Light theme by default, an animated hero, generated images instead of library images, no dead space and no template look
