@@ -96,10 +96,10 @@ export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [
     title: "Programme Application",
     icon: "📝",
     description: "An applicant registers on the website; the application is saved, credited to its affiliate and emailed to admissions.",
-    updated: "2026-12-18",
+    updated: "2026-12-19",
     triggers: [{ kind: "event", text: "An applicant submits the programme application form (/apply)." }],
     flow: [
-      { kind: "start", system: "Website", title: "Applicant submits /apply", lines: ["Programme, preferred start, study mode and the contract details (ID, date of birth, qualification, experience)"] },
+      { kind: "start", system: "Website", title: "Applicant submits /apply", lines: ["Programme, preferred start, study mode and contact details", "From a programme's registration page: only what the contract needs (name as in NRIC or passport, ID type and number); the entry requirements are self-declared and checked by Admissions"] },
       {
         kind: "decision",
         system: "Website",
