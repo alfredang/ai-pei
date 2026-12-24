@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: htmlPath(`/edtools/${tool.slug}`) },
+    ...(tool.noindex && { robots: { index: false, follow: true } }),
     openGraph: {
       type: "website",
       url,

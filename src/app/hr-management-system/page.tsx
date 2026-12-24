@@ -16,6 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: content.meta.title,
     description: content.meta.description,
     alternates: { canonical: PAGE_URL },
+    // Same page as on tertiaryinfotech.com, so kept out of search (owner, 24 Dec 2026).
+    robots: { index: false, follow: true },
     openGraph: {
       type: "website",
       locale: "en_SG",
