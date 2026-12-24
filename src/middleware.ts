@@ -30,6 +30,14 @@ function isAppPath(pathname: string): boolean {
   );
 }
 
+// Old addresses Google still lists that have a direct match on this site (owner,
+// 24 Dec 2026). Other old storefront URLs 404 on purpose: do not add them here.
+const MOVED_PAGES: Record<string, string> = {
+  "/privacy-policy": "/privacy.html",
+  "/pei-diploma-certifiates-courses": "/courses.html",
+  "/pei-diploma-certifiates-courses/pei-advanced-certificates": "/courses.html",
+};
+
 export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -38,6 +46,14 @@ export default function middleware(req: NextRequest) {
   if (/^\/home(\.html)?$/i.test(pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = "/";
+    return NextResponse.redirect(url, 301);
+  }
+
+  const movedTo = MOVED_PAGES[pathname.replace(/\.html$/, "")];
+  if (movedTo) {
+    const url = req.nextUrl.clone();
+    url.pathname = movedTo;
+    url.search = "";
     return NextResponse.redirect(url, 301);
   }
 
