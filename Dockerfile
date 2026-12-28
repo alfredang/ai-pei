@@ -3,7 +3,11 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund --legacy-peer-deps
+# npm skips an optional package whose download fails. Without the Alpine (musl)
+# compiler the build dies later and Docker keeps the bad install cached, so fail
+# here instead: a failed step is not cached and the next deploy installs afresh.
+RUN npm ci --no-audit --no-fund --legacy-peer-deps \
+  && test -d node_modules/@next/swc-linux-x64-musl
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
