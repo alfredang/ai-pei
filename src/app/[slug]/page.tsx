@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import { db } from "@/db";
 import { pages, redirects, categories } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -6,7 +6,7 @@ import { Container } from "@/components/layout/Container";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceLeadForm } from "@/components/sections/ServiceLeadForm";
-import { absoluteHtmlUrl, htmlPath } from "@/lib/html-url";
+import { absoluteHtmlUrl, htmlPath, STOREFRONT_ORIGIN } from "@/lib/html-url";
 import { FaGithub } from "react-icons/fa";
 import { HiArrowUpRight } from "react-icons/hi2";
 import type { Metadata } from "next";
@@ -73,7 +73,8 @@ export default async function CmsPage({
   if (redir) redirect(redir.toPath);
 
   const page = await getPage(slug);
-  if (!page) notFound();
+  // Not a page here: an old storefront address, so send it to the storefront.
+  if (!page) permanentRedirect(`${STOREFRONT_ORIGIN}/${encodeURIComponent(slug)}.html`);
 
   const SITE_URL = "https://www.tertiaryinfotech.edu.sg";
   const pageUrl = absoluteHtmlUrl(SITE_URL, `/${page.slug}`);

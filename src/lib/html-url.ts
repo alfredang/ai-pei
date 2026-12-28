@@ -1,5 +1,10 @@
 export const SITE_ORIGIN = "https://www.tertiaryinfotech.edu.sg";
 
+// The course storefront. This domain carried its catalogue before it became the
+// PEI site, so an old catalogue address that is not a page here is sent to the
+// same path there (owner, 28 Dec 2026).
+export const STOREFRONT_ORIGIN = "https://www.tertiarycourses.com.sg";
+
 const FILE_EXTENSION_RE = /\/[^/?#]+\.[^/?#]+$/;
 
 function splitSuffix(path: string) {

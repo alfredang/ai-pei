@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { htmlPath } from "@/lib/html-url";
+import { htmlPath, STOREFRONT_ORIGIN } from "@/lib/html-url";
 
 // Cheap presence check only: if a session cookie exists, let the request
 // through and let the server-side `auth()` in AdminLayout do the real
@@ -31,12 +31,39 @@ function isAppPath(pathname: string): boolean {
 }
 
 // Old addresses Google still lists that have a direct match on this site (owner,
-// 24 Dec 2026). Other old storefront URLs 404 on purpose: do not add them here.
+// 24 Dec 2026). Every other old storefront URL goes to the storefront: see
+// isOldStorefrontPath below and the not-found branch of app/[slug]/page.tsx.
 const MOVED_PAGES: Record<string, string> = {
   "/privacy-policy": "/privacy.html",
   "/pei-diploma-certifiates-courses": "/courses.html",
   "/pei-diploma-certifiates-courses/pei-advanced-certificates": "/courses.html",
 };
+
+// First path segments that belong to this site. A deeper path under any other
+// first segment ("/adult-training-courses/x/y.html", "/customer/account/") can
+// only be an old storefront address. One-segment paths are decided by
+// app/[slug]/page.tsx, which knows the CMS pages.
+const OWN_SEGMENTS = new Set([
+  "admin",
+  "api",
+  "_next",
+  "lms",
+  "blog",
+  "courses",
+  "edtools",
+  "certificate-view",
+  "contract-sign",
+  "contract-view",
+  ".well-known",
+]);
+
+function isOldStorefrontPath(pathname: string): boolean {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length < 2 || OWN_SEGMENTS.has(segments[0])) return false;
+  const last = segments[segments.length - 1];
+  // Pages only: a file such as /images/logo.png is left alone.
+  return pathname.endsWith("/") || last.endsWith(".html") || !last.includes(".");
+}
 
 export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -55,6 +82,10 @@ export default function middleware(req: NextRequest) {
     url.pathname = movedTo;
     url.search = "";
     return NextResponse.redirect(url, 301);
+  }
+
+  if (isOldStorefrontPath(pathname)) {
+    return NextResponse.redirect(`${STOREFRONT_ORIGIN}${pathname}`, 301);
   }
 
   const isPublicPageRequest =
