@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   description:
     "Privacy Policy for Tertiary Infotech Academy — how we collect, use, disclose, and protect personal data under the Singapore Personal Data Protection Act (PDPA), including data handled when publishing video content to TikTok and other platforms.",
   alternates: { canonical: "/privacy.html" },
+  // Same page as on tertiaryinfotech.com, where Google should index it (28 Dec 2026).
+  robots: { index: false, follow: true },
   openGraph: {
     type: "website",
     url: PAGE_URL,
