@@ -27,8 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: htmlPath(`/edtools/${tool.slug}`) },
-    ...(tool.noindex && { robots: { index: false, follow: true } }),
+    alternates: {
+      canonical: tool.indexedOnCom
+        ? `https://www.tertiaryinfotech.com/edtools/${tool.slug}`
+        : htmlPath(`/edtools/${tool.slug}`),
+    },
     openGraph: {
       type: "website",
       url,

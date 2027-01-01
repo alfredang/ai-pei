@@ -15,9 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: content.meta.title,
     description: content.meta.description,
-    alternates: { canonical: PAGE_URL },
-    // Same page as on tertiaryinfotech.com, so kept out of search (owner, 24 Dec 2026).
-    robots: { index: false, follow: true },
+    // Copy of the tertiaryinfotech.com page, which is the one to index. A canonical, not
+    // noindex: Search Console reports noindex pages as failed fixes (2 Jan 2027).
+    alternates: { canonical: `https://www.tertiaryinfotech.com/${SLUG}` },
     openGraph: {
       type: "website",
       locale: "en_SG",

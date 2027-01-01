@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "Terms of Service for Tertiary Infotech Academy — covering use of our website, training services, and the publication of video content to third-party platforms including TikTok.",
-  alternates: { canonical: "/terms.html" },
-  // Same page as on tertiaryinfotech.com, where Google should index it (28 Dec 2026).
-  robots: { index: false, follow: true },
+  // Copy of the tertiaryinfotech.com page, which is the one to index. A canonical, not
+  // noindex: Search Console reports noindex pages as failed fixes (2 Jan 2027).
+  alternates: { canonical: "https://www.tertiaryinfotech.com/terms" },
   openGraph: {
     type: "website",
     url: PAGE_URL,

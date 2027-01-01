@@ -14,9 +14,9 @@ export const metadata: Metadata = {
     "Live AI voice agents and web chatbots built by Tertiary Infotech Academy — Retell AI voice, Gemini chat, n8n workflows, Google Calendar. Browse repos, try the demos, book a consultation.",
   keywords:
     "AI chatbot Singapore, AI voice agent, Retell AI, Gemini chatbot, n8n automation, voice booking, chatbot consultancy",
-  alternates: { canonical: PAGE_URL },
-  // Same page as on tertiaryinfotech.com, so kept out of search (owner, 24 Dec 2026).
-  robots: { index: false, follow: true },
+  // Copy of the tertiaryinfotech.com page, which is the one to index. A canonical, not
+  // noindex: Search Console reports noindex pages as failed fixes (2 Jan 2027).
+  alternates: { canonical: "https://www.tertiaryinfotech.com/ai-chatbot-portfolio" },
   openGraph: {
     type: "website",
     url: PAGE_URL,

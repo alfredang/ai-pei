@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/blog/tags"), changeFrequency: "weekly", priority: 0.5 },
     { url: url("/courses"), changeFrequency: "weekly", priority: 0.8 },
     { url: url("/edtools"), changeFrequency: "monthly", priority: 0.8 },
-    ...EDTOOLS.filter((t) => !t.noindex).map((t) => ({
+    ...EDTOOLS.filter((t) => !t.indexedOnCom).map((t) => ({
       url: url(`/edtools/${t.slug}`),
       changeFrequency: "monthly" as const,
       priority: 0.6,

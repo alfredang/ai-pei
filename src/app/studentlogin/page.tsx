@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   description:
     "Sign in to the Tertiary Infotech Academy learning management system for your live online classes, materials, attendance and exams.",
   alternates: { canonical: "/studentlogin" },
-  robots: { index: false, follow: true },
 };
 
 export default async function LearnerLoginPage() {

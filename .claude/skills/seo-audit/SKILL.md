@@ -51,7 +51,7 @@ You are the SEO expert for **Tertiary Infotech Academy** (https://www.tertiaryin
 - `description`: 140–160 chars, contains primary keyword, ends with a clear CTA verb ("Enquire about the next intake", "Book a free counselling call", "Download the course brochure").
 - `openGraph`: `title`, `description`, `url`, `images: [{ url, width: 1200, height: 630, alt }]`, `locale: "en_SG"`, `type: "website"` (or `"article"` for blog).
 - `twitter`: `card: "summary_large_image"`.
-- `alternates.canonical`: absolute URL on `.edu.sg`.
+- `alternates.canonical`: absolute URL on `.edu.sg`. Exception: the 12 pages copied from tertiaryinfotech.com (eight service pages, `privacy`, `terms`, and the EdTools marked `indexedOnCom`) point to their `.com` copy and stay out of `sitemap.ts`. Do not hide a public page with `noindex`: one such page fails the whole "Excluded by noindex" validation in Search Console (Dec 2026).
 
 ### 3. Headings & Structure
 - Exactly **one** `<h1>` per page, containing the primary keyword (natural phrasing, not stuffed).

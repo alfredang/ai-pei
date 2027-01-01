@@ -17,8 +17,8 @@ export type EdTool = {
   features?: string[];
   /** Suggested tech-stack chips for the detail page. */
   stack?: string[];
-  /** Same page as on tertiaryinfotech.com, so kept out of search (owner, 24 Dec 2026). */
-  noindex?: boolean;
+  /** Copy of the tertiaryinfotech.com page: its canonical points there and it is left out of the sitemap. */
+  indexedOnCom?: boolean;
 };
 
 export const ED_TOOL_CATEGORIES = [
@@ -114,7 +114,7 @@ export const EDTOOLS: EdTool[] = [
   },
   {
     slug: "whiteboard",
-    noindex: true,
+    indexedOnCom: true,
     name: "Whiteboard",
     category: "Interactive Classroom",
     description: "Digital whiteboard for live instruction — drawing, shapes, text, real-time multi-user collaboration.",
@@ -416,7 +416,7 @@ export const EDTOOLS: EdTool[] = [
   },
   {
     slug: "financial-trend-analysis",
-    noindex: true,
+    indexedOnCom: true,
     name: "Financial Trend Analysis",
     category: "Finance",
     description: "Upload financial statements (CSV/Excel), surface trends, ratios, and anomalies in one click.",
