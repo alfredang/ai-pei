@@ -88,7 +88,11 @@ export default function EdToolsIndex() {
                     {tools.map((t) => (
                       <Link
                         key={t.slug}
-                        href={htmlPath(`/edtools/${t.slug}`)}
+                        href={
+                          t.indexedOnCom
+                            ? `https://www.tertiaryinfotech.com/edtools/${t.slug}`
+                            : htmlPath(`/edtools/${t.slug}`)
+                        }
                         className="glass card-hover p-5 flex flex-col group"
                       >
                         <div className="flex items-start justify-between gap-3 mb-2">

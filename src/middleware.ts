@@ -39,6 +39,18 @@ const MOVED_PAGES: Record<string, string> = {
   "/pei-diploma-certifiates-courses/pei-advanced-certificates": "/courses.html",
 };
 
+// Copies of tertiaryinfotech.com pages that differ from the .com version by now, so
+// a canonical alone might not keep them out of Google: sent to the same path
+// there (owner, 2 Jan 2027). Their page files are no longer reached.
+const MOVED_TO_COM = new Set([
+  "/ai-solutions",
+  "/ai-agent-deployment",
+  "/tpqa-consultancy",
+  "/wsq-course-development",
+  "/edtools/whiteboard",
+  "/edtools/financial-trend-analysis",
+]);
+
 // First path segments that belong to this site. A deeper path under any other
 // first segment ("/adult-training-courses/x/y.html", "/customer/account/") can
 // only be an old storefront address. One-segment paths are decided by
@@ -82,6 +94,11 @@ export default function middleware(req: NextRequest) {
     url.pathname = movedTo;
     url.search = "";
     return NextResponse.redirect(url, 301);
+  }
+
+  const comPath = pathname.replace(/\.html$/, "");
+  if (MOVED_TO_COM.has(comPath)) {
+    return NextResponse.redirect(`https://www.tertiaryinfotech.com${comPath}`, 301);
   }
 
   if (isOldStorefrontPath(pathname)) {
