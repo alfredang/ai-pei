@@ -168,6 +168,29 @@ export function SidebarShell({
   const activeHref = items
     .filter(({ href, external }) => !external && matches(href, pathname))
     .sort((a, z) => z.href.length - a.href.length)[0]?.href;
+  // Arriving on a page opens its group and sub-group; a click on a heading can close them again.
+  const active = items.find((it) => it.href === activeHref);
+  const openKeys = [
+    active?.group ?? "",
+    active?.subgroup ? `${active.group}/${active.subgroup}` : "",
+    pathname.startsWith("/lms/tools/") ? "Tools" : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  useEffect(() => {
+    if (!openKeys) return;
+    const keys = openKeys.split("\n");
+    setClosed((c) => {
+      if (!c.some((k) => keys.includes(k))) return c;
+      const next = c.filter((k) => !keys.includes(k));
+      try {
+        localStorage.setItem("bo-sidebar-closed", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, [openKeys]);
   const groups = items.reduce<{ name: string; items: NavItem[] }[]>((acc, it) => {
     const last = acc[acc.length - 1];
     if (last && last.name === it.group) last.items.push(it);
@@ -197,10 +220,10 @@ export function SidebarShell({
 
       <nav className="flex-1 overflow-y-auto p-3 space-y-4" aria-label={label}>
         {groups.map((g, i) => {
-          // A group stays open while it holds the current page, and always on the icon rail.
-          const open = collapsed || !closed.includes(g.name) || g.items.some((it) => it.href === activeHref);
+          // Always open on the icon rail.
+          const open = collapsed || !closed.includes(g.name);
           const toolsHere = tools && (g.name === "Account" || (i === groups.length - 1 && !groups.some((x) => x.name === "Account")));
-          const toolsOpen = collapsed || !closed.includes("Tools") || pathname.startsWith("/lms/tools/");
+          const toolsOpen = collapsed || !closed.includes("Tools");
           const toolsSection = (
             <div className="space-y-0.5">
               {!collapsed && (
@@ -228,7 +251,7 @@ export function SidebarShell({
                   g.items.map(({ href, label: text, icon, external, subgroup, emoji }, j) => {
                     const Icon = ICONS[icon];
                     const subKey = subgroup ? `${g.name}/${subgroup}` : "";
-                    const subOpen = !subgroup || collapsed || !closed.includes(subKey) || g.items.some((it) => it.subgroup === subgroup && it.href === activeHref);
+                    const subOpen = !subgroup || collapsed || !closed.includes(subKey);
                     const heading =
                       subgroup && !collapsed && g.items[j - 1]?.subgroup !== subgroup ? (
                         <button type="button" className="bo-nav-subgroup" aria-expanded={subOpen} onClick={() => toggleGroup(subKey)}>

@@ -305,14 +305,15 @@ const CORE_WORKFLOWS: AgenticWorkflow[] = [
     triggers: [{ kind: "event", text: "A student or teacher scans the class's check-in QR code." }],
     flow: [
       { kind: "start", system: "Student", title: "Scans the class QR code", lines: ["One permanent signed check-in link per class, shown as a QR by the teacher", "No sign-in: Student or Teacher, name, email, phone (optional)"] },
-      { kind: "decision", system: "LMS", title: "Session open for check-in?", side: { label: "No", title: "Check-in refused", lines: ["Open from the start of a session to its end (Singapore time)"] } },
+      { kind: "decision", system: "LMS", title: "Session open for check-in?", side: { label: "No", title: "Check-in refused", lines: ["Open from the start of a session to its end (Singapore time)", "The teacher can mark by hand"] } },
       { kind: "person", system: "Student", title: "Signs on the screen", lines: ["The signature must contain ink", "A teacher chooses Teacher and must use the assigned teacher's email"] },
       { kind: "decision", system: "LMS", title: "Email on the class list?", side: { label: "No", title: "Recorded as a walk-in", lines: ["On the attendance record only: no LMS access, emails, certificates or invoices", "The teacher can remove a walk-in"] } },
       { kind: "process", system: "LMS", title: "Marked present", lines: ["The WhatsApp group is offered after the first session only"] },
-      { kind: "end", system: "LMS", title: "On the teacher's attendance page", lines: ["Present or Absent with a reason; it refreshes every 20 seconds while nothing is unsaved", "A student with no mark counts as absent"] },
+      { kind: "person", system: "Staff", title: "Teacher signs and checks the marks", lines: ["Present or Absent with a reason; the page refreshes every 20 seconds while nothing is unsaved", "A student with no mark counts as absent"] },
+      { kind: "end", system: "LMS", title: "Attendance sheet", lines: ["Printable sheet, one page per class day, and Excel download"] },
     ],
     emails: [],
-    sources: ["src/lib/attendance.ts", "src/lib/checkin-actions.ts", "src/app/checkin/[classId]/[sig]/page.tsx", "src/lib/walkins.ts"],
+    sources: ["src/lib/attendance.ts", "src/lib/checkin-actions.ts", "src/app/checkin/[classId]/[sig]/page.tsx", "src/lib/walkins.ts", "src/lib/attendance-sheet.ts"],
     manage: [{ label: "E-Attendance", href: "/lms/attendance" }],
   },
 
