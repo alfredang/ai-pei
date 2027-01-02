@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, courses, invoices } from "@/db/schema";
 import { formatDate, formatMoney, requirePortalUser } from "@/lib/lms";
 
-export const metadata = { title: "Payment History" };
+export const metadata = { title: "Invoices" };
 
 const STATUS: Record<string, { cls: string; label: string }> = {
   paid: { cls: "status-ok", label: "● Paid" },
@@ -27,7 +28,7 @@ export default async function BillingPage() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="page-title">Payment History</h1>
+        <h1 className="page-title">Invoices</h1>
         <p className="text-(--color-muted)">
           Your invoices and payments. For billing questions, write to the academy and quote the invoice number.
         </p>
@@ -58,11 +59,10 @@ export default async function BillingPage() {
                     <span className={`status-text ${STATUS[i.status]?.cls ?? "status-muted"}`}>{STATUS[i.status]?.label ?? i.status}</span>
                     {i.status === "paid" && i.paidOn && <div className="text-xs text-(--color-muted)">{formatDate(i.paidOn)}</div>}
                   </td>
-                  <td className="text-right">
-                    {i.documentUrl ? (
-                      <a href={i.documentUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost">Open</a>
-                    ) : (
-                      <span className="text-sm text-(--color-muted)">–</span>
+                  <td className="text-right whitespace-nowrap">
+                    <Link href={`/lms/billing/${i.id}`} className="portal-btn-sm">View and print</Link>
+                    {i.documentUrl && (
+                      <a href={i.documentUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost ml-2">Attachment</a>
                     )}
                   </td>
                 </tr>

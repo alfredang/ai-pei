@@ -8,7 +8,7 @@ export type PortalNavItem = {
   group: string;
   href: string;
   label: string;
-  icon: "classes" | "attendance" | "grading" | "courses" | "billing" | "certificates" | "contract" | "timer" | "whiteboard" | "poll" | "profile" | "dashboard";
+  icon: "classes" | "attendance" | "grading" | "courses" | "billing" | "receipts" | "certificates" | "contract" | "timer" | "whiteboard" | "poll" | "profile" | "dashboard";
   external?: boolean;
 };
 
@@ -18,9 +18,10 @@ const STUDENT: PortalNavItem[] = [
   { group: "Menu", href: "/lms", label: "My Classes", icon: "dashboard" },
   { group: "Menu", href: "/lms/calendar", label: "Student Calendar", icon: "classes" },
   { group: "Menu", href: "/lms/courses", label: "Browse Courses", icon: "courses" },
-  { group: "Menu", href: "/lms/certificates", label: "Certificates", icon: "certificates" },
-  { group: "Account", href: "/lms/contracts", label: "My Contract", icon: "contract" },
-  { group: "Account", href: "/lms/billing", label: "Payment History", icon: "billing" },
+  { group: "My Documents", href: "/lms/contracts", label: "My Contract", icon: "contract" },
+  { group: "My Documents", href: "/lms/billing", label: "Invoices", icon: "billing" },
+  { group: "My Documents", href: "/lms/receipts", label: "Receipts", icon: "receipts" },
+  { group: "My Documents", href: "/lms/certificates", label: "Certificates", icon: "certificates" },
   PROFILE,
 ];
 

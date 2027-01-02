@@ -40,7 +40,7 @@ export async function studentEnrolmentSteps(userId: number): Promise<{ course: s
         ? { title: "Read and sign your contract", text: "Read the Advisory Note (Form 12) and the PEI-Student Contract, then sign online.", state: "current", href: `/lms/contracts/${row.c.id}`, action: "Read and sign" }
         : { title: "Contract", text: "We are preparing your contract. You will get an email when it is ready to sign.", state: "current" },
     paid
-      ? { title: "Fees paid", text: "Thank you. Your receipts are under Billing.", state: "done", href: "/lms/billing", action: "View billing" }
+      ? { title: "Fees paid", text: "Thank you. Your receipts are under Receipts.", state: "done", href: "/lms/receipts", action: "View receipts" }
       : unpaid
         ? { title: "Pay your course fees", text: "An invoice is waiting for payment.", state: signed ? "current" : "todo", href: "/lms/billing", action: "View invoice" }
         : { title: "Course fees", text: "We will send your invoice. Fees are paid in the instalments set out in your contract.", state: "todo" },
