@@ -12,6 +12,18 @@ type Q = typeof examQuestions.$inferSelect;
 
 const STAMP: Intl.DateTimeFormatOptions = { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" };
 
+/** The assessor's signature on a submitted paper, once signed on the Grading Roster. */
+function AssessorStamp({ s }: { s: typeof examSubmissions.$inferSelect }) {
+  if (!s.assessorSignature || !s.assessorSignedAt) return null;
+  return (
+    <div className="mt-2 grid justify-items-start gap-1 text-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={s.assessorSignature} alt={`Signature of ${s.assessorName}`} className="h-16 w-auto rounded-md border border-(--color-border) bg-[#fff] p-1" />
+      <span className="text-(--color-muted)">Assessor: {s.assessorName} · signed {s.assessorSignedAt.toLocaleString("en-SG", STAMP)} SGT</span>
+    </div>
+  );
+}
+
 function totalMarks(qs: Q[]) {
   return qs.reduce((n, q) => n + q.marks, 0);
 }
@@ -99,16 +111,21 @@ export default async function ExamPage({
     const score = Math.max(0, Math.round(Number(formData.get("score"))));
     const result = formData.get("result") === "C" ? "C" : formData.get("result") === "NYC" ? "NYC" : null;
     if (!result) redirect(`${base}/exams/${examId}?sub=${subId}&err=result`);
+    const mineOnly = and(eq(examSubmissions.id, subId), eq(examSubmissions.classId, classId), eq(examSubmissions.examId, examId));
+    // The assessor signed a particular outcome: a changed result or score needs signing again.
+    const [before] = await db.select({ result: examSubmissions.result, score: examSubmissions.score }).from(examSubmissions).where(mineOnly);
+    const changed = !before || before.result !== result || before.score !== (Number.isFinite(score) ? score : null);
     await db
       .update(examSubmissions)
       .set({
+        ...(changed ? { assessorSignature: null, assessorName: null, assessorSignedAt: null } : {}),
         score: Number.isFinite(score) ? score : null,
         result,
         feedback: String(formData.get("feedback") ?? "").slice(0, 5000) || null,
         gradedById: me.id,
         gradedAt: new Date(),
       })
-      .where(and(eq(examSubmissions.id, subId), eq(examSubmissions.classId, classId), eq(examSubmissions.examId, examId)));
+      .where(mineOnly);
     revalidatePath(`${base}/exams/${examId}`);
     redirect(`${base}/exams/${examId}?saved=1`);
   }
@@ -178,6 +195,7 @@ export default async function ExamPage({
                 <p className="text-sm text-(--color-muted)">
                   Submitted {current.s.submittedAt.toLocaleString("en-SG", STAMP)} · auto-marked {current.s.autoScore ?? 0} of {total}
                 </p>
+                <AssessorStamp s={current.s} />
                 <ol className="mt-4 grid gap-3">
                   {questions.map((q, i) => {
                     const a = (current.s.answers as Record<string, string>)[String(q.id)] ?? "";
@@ -248,6 +266,7 @@ export default async function ExamPage({
           <ExamResult result={mine.result} />
           {mine.score !== null && <p>Score: {mine.score} of {mine.totalMarks ?? total}</p>}
           {mine.feedback && <p className="whitespace-pre-line">Teacher’s feedback: {mine.feedback}</p>}
+          <AssessorStamp s={mine} />
           <p className="text-sm text-(--color-muted)">
             Submitted {mine.submittedAt.toLocaleString("en-SG", STAMP)} SGT.
           </p>

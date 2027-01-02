@@ -5,6 +5,7 @@ import {
   HiChevronDown,
   HiOutlineAcademicCap,
   HiOutlineBellAlert,
+  HiOutlineCheckBadge,
   HiOutlineBookOpen,
   HiOutlineChartBar,
   HiOutlineChatBubbleLeftRight,
@@ -20,6 +21,7 @@ import { ModuleTimeline } from "@/components/portal/ModuleTimeline";
 import { lessonSlots } from "@/lib/course-topics";
 import { ExpandAllButton } from "@/components/portal/ExpandAllButton";
 import { Fold } from "@/components/portal/Fold";
+import { GradingRoster } from "@/components/portal/GradingRoster";
 import { HashOpen } from "@/components/portal/HashOpen";
 import { lessonSubs, type LessonItem } from "@/lib/lesson-content";
 import { byExamKind, examKindLabel, getExamBriefing } from "@/lib/exam-kinds";
@@ -29,12 +31,13 @@ import { classProgress, type ModuleProgress } from "@/lib/progress";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   announcements,
   attendance,
   attendanceSignatures,
+  assessorSignatures,
   classExams,
   classFeedback,
   classMembers,
@@ -83,6 +86,7 @@ const TABS = [
   { key: "feedback", label: "Feedback" },
   { key: "certificate", label: "Certificate" },
   { key: "students", label: "Students", teacherOnly: true },
+  { key: "grading", label: "Grading Roster", teacherOnly: true },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -371,6 +375,32 @@ export default async function ClassPage({
     redirect(`${base}?tab=feedback${moduleQuery(formData)}&saved=1`);
   }
 
+  async function signExams(formData: FormData) {
+    "use server";
+    const { user } = await teacherContext(classId);
+    const studentId = Number(formData.get("userId"));
+    const theirs = and(eq(examSubmissions.classId, classId), eq(examSubmissions.userId, studentId));
+    if (formData.get("signed") !== "1") {
+      await db.update(examSubmissions).set({ assessorSignature: null, assessorName: null, assessorSignedAt: null }).where(theirs);
+    } else {
+      const drawn = validateSignature(formData.get("signature"));
+      if (drawn) {
+        await db
+          .insert(assessorSignatures)
+          .values({ userId: user.id, image: drawn })
+          .onConflictDoUpdate({ target: assessorSignatures.userId, set: { image: drawn, updatedAt: new Date() } });
+      }
+      const [saved] = await db.select().from(assessorSignatures).where(eq(assessorSignatures.userId, user.id)).limit(1);
+      if (!saved) return;
+      // Papers already signed keep their first signature and date.
+      await db
+        .update(examSubmissions)
+        .set({ assessorSignature: saved.image, assessorName: user.name, assessorSignedAt: new Date() })
+        .where(and(theirs, isNull(examSubmissions.assessorSignature)));
+    }
+    revalidatePath(base);
+  }
+
   async function issueCertificates(formData: FormData) {
     "use server";
     const { user } = await teacherContext(classId);
@@ -477,7 +507,7 @@ export default async function ClassPage({
           }
           results={teaching ? <TeacherResults classId={classId} courseId={course.id} base={base} modQ={modQ} moduleId={mod?.id ?? null} /> : null}
           feedback={<CourseFeedbackQr classId={classId} base={base} modQ={modQ} teaching={teaching} moduleId={mod?.id ?? null} />}
-          certificate={<CertificateCard classId={classId} userId={user.id} teaching={teaching} mod={mod} ownModule={!!progress.ownModuleId} base={base} modQ={modQ} />}
+          certificate={teaching ? null : <CertificateCard classId={classId} userId={user.id} mod={mod} ownModule={!!progress.ownModuleId} base={base} modQ={modQ} />}
           quizResults={teaching ? <QuizResults classId={classId} courseId={course.id} base={base} mod={mod} /> : null}
           saveMeetingUrl={saveMeetingUrl}
           saveWhatsappUrl={saveWhatsappUrl}
@@ -511,6 +541,7 @@ export default async function ClassPage({
           <StudentCertificate classId={classId} userId={user.id} mod={mod} ownModule={!!progress.ownModuleId} />
         ))}
       {tab === "students" && teaching && <Students classId={classId} />}
+      {tab === "grading" && teaching && <GradingRoster classId={classId} courseId={course.id} userId={user.id} base={base} moduleId={mod?.id ?? null} sign={signExams} />}
     </div>
   );
 }
@@ -551,8 +582,9 @@ async function Overview({
   exam: ReactNode;
   /** The teacher's Exam Grading and Post Course Feedback Summary panels. */
   results: ReactNode;
-  /** Course Feedback (QR, link, reviews), beside the certificate as on ai-mms. */
+  /** Course Feedback (QR, link, reviews), before the exam. */
   feedback: ReactNode;
+  /** Students only. */
   certificate: ReactNode;
   /** The teacher's Quiz Results, the last section. */
   quizResults: ReactNode;
@@ -603,10 +635,11 @@ async function Overview({
     { href: "#announcement", label: "Announcements", Icon: HiOutlineBellAlert },
     { href: "#courseware", label: "Courseware", Icon: HiOutlineDocumentText },
     { href: "#lessons-card", label: "Lessons", Icon: HiOutlineBookOpen },
-    { href: "#exam", label: "Exam", Icon: HiOutlinePencilSquare },
     { href: "#course-feedback", label: "Course Feedback", Icon: HiOutlineChatBubbleLeftRight },
-    { href: "#certificate", label: teaching ? "Certificates" : "Certificate", Icon: HiOutlineAcademicCap },
+    { href: "#exam", label: "Exam", Icon: HiOutlinePencilSquare },
+    ...(teaching ? [] : [{ href: "#certificate", label: "Certificate", Icon: HiOutlineAcademicCap }]),
     ...(teaching && quizCount > 0 ? [{ href: "#quiz-results", label: "Quiz Results", Icon: HiOutlineChartBar }] : []),
+    ...(teaching ? [{ href: `${base}?tab=grading${modQ}`, label: "Grading Roster", Icon: HiOutlineCheckBadge }] : []),
     ...(teaching ? [{ href: `${base}?tab=students${modQ}`, label: "Students", Icon: HiOutlineUsers }] : []),
   ];
 
@@ -802,14 +835,13 @@ async function Overview({
           {lessonsPanel}
         </Fold>
 
+        {feedback}
+
         {examPanel}
 
         {results}
 
-        <div className="grid gap-4 xl:grid-cols-2 items-start">
-          {feedback}
-          {certificate}
-        </div>
+        {certificate}
 
         {quizResults}
       </div>
@@ -855,7 +887,10 @@ async function TeacherResults({ classId, courseId, base, modQ, moduleId }: { cla
             </Link>
           );
         })}
-        {list.length > 0 && <Link href={`${base}?tab=exams${modQ}`} className="portal-link text-sm justify-self-start">Open or close exams</Link>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`${base}?tab=grading${modQ}`} className="portal-btn-sm">Grading Roster</Link>
+          {list.length > 0 && <Link href={`${base}?tab=exams${modQ}`} className="portal-link text-sm">Open or close exams</Link>}
+        </div>
       </Fold>
 
       <Fold id="feedback-summary" title="Post Course Feedback Summary" action={<Link href={`${base}?tab=feedback${modQ}`} className="portal-link text-sm">View all feedback</Link>}>
@@ -923,10 +958,10 @@ async function CourseFeedbackQr({ classId, base, modQ, teaching, moduleId }: { c
           <p className="text-sm text-(--color-muted) break-all">{url}</p>
           <div className="flex w-full flex-wrap gap-2">
             <a href={url} className="portal-btn flex-1 inline-flex items-center justify-center px-5">Open Link</a>
-            <CopyLinkButton value={url} label="Copy" />
+            <CopyLinkButton value={url} label="Copy" className="portal-btn-ghost px-5" />
           </div>
           {teaching && (
-            <Link href={`${base}?tab=feedback${modQ}`} className="portal-btn-ghost w-full justify-center">
+            <Link href={`${base}?tab=feedback${modQ}`} className="portal-btn-ghost px-5">
               View All Reviews ({reviews})
             </Link>
           )}
@@ -936,11 +971,10 @@ async function CourseFeedbackQr({ classId, base, modQ, teaching, moduleId }: { c
   );
 }
 
-/** Certificate of Achievement: the student's certificates, or how many the class has been issued. */
+/** Certificate of Achievement: the student's own certificates. Not shown to teachers. */
 async function CertificateCard({
   classId,
   userId,
-  teaching,
   mod,
   ownModule,
   base,
@@ -948,30 +982,12 @@ async function CertificateCard({
 }: {
   classId: number;
   userId: number;
-  teaching: boolean;
   mod: ModuleProgress | null;
   ownModule: boolean;
   base: string;
   modQ: string;
 }) {
-  const open = <Link href={`${base}?tab=certificate${modQ}`} className="portal-link text-sm">{teaching ? "Open" : "View all"}</Link>;
-  if (teaching) {
-    const roster = (await classRoster(classId)).filter((r) => r.role === "student" && (r.status === "enrolled" || r.status === "completed"));
-    const issued = (await certificatesForClass(classId, roster.map((r) => r.userId))).filter((c) => !mod || c.moduleId === mod.id);
-    const holders = new Set(issued.map((c) => c.userId)).size;
-    return (
-      <Fold id="certificate" title="Certificate of Achievement" action={open}>
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-(--color-border) p-4">
-          <HiOutlineAcademicCap aria-hidden className="h-7 w-7 text-(--color-cyan) shrink-0" />
-          <div className="flex-1 min-w-[12rem]">
-            <div className="font-semibold">{holders} of {roster.length} students have {mod ? "this module's" : "a"} certificate</div>
-            <div className="text-sm text-(--color-muted)">Certificates are issued when the class is marked completed, or by you on the Certificates page.</div>
-          </div>
-          <Link href={`${base}?tab=certificate${modQ}`} className="portal-btn-sm">Certificates</Link>
-        </div>
-      </Fold>
-    );
-  }
+  const open = <Link href={`${base}?tab=certificate${modQ}`} className="portal-link text-sm">View all</Link>;
   const list = (await studentCertificates(classId, userId)).filter((c) => !mod || c.moduleId === mod.id || (ownModule && c.moduleId === FINAL));
   return (
     <Fold id="certificate" title="Certificate of Achievement" action={open}>

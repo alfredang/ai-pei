@@ -5,9 +5,10 @@
  * whose token must carry the calendar scope, and is off until a calendar is
  * chosen there (`google_calendar_id`).
  *
- * A class taught inside another course's calendar (the setting
- * `calendar_external_classes`, a list of class ids) gets no events of its own:
- * its students are guests on that course's events (owner, 2 Jan 2027).
+ * A class taught alongside another course (the setting `calendar_classes`,
+ * `{ "<classId>": { calendarId?, skipDates? } }`) writes to that course's
+ * calendar and makes no event on the dates that course already has one: its
+ * students are guests on those (owner, 2 Jan 2027).
  *
  * Event ids are derived from the class and session ids, so a sync can be
  * repeated safely and needs no column of its own.
@@ -116,7 +117,10 @@ export async function syncClassCalendar(classId: number, origin: string): Promis
   try {
     const client = await calendarClient();
     if (!client) return { status: "off" };
-    const { calendar, calendarId } = client;
+    const { calendar } = client;
+    const [shared] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "calendar_classes")).limit(1);
+    const own = (shared?.value as Record<string, { calendarId?: string; skipDates?: string[] }> | undefined)?.[String(classId)];
+    const calendarId = parseCalendarId(own?.calendarId ?? "") ?? client.calendarId;
 
     const [row] = await db
       .select({ c: classes, courseTitle: courses.title })
@@ -124,10 +128,9 @@ export async function syncClassCalendar(classId: number, origin: string): Promis
       .innerJoin(courses, eq(courses.id, classes.courseId))
       .where(eq(classes.id, classId))
       .limit(1);
-    const [external] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "calendar_external_classes")).limit(1);
-    const ownEvents = !(Array.isArray(external?.value) && external.value.includes(classId));
-    const sessions = row && row.c.status !== "cancelled" && ownEvents
-      ? await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate))
+    const sessions = row && row.c.status !== "cancelled"
+      ? (await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate)))
+          .filter((s) => !own?.skipDates?.includes(s.sessionDate))
       : [];
     const guests = row
       ? await db

@@ -356,6 +356,18 @@ export async function ensureLmsTables(): Promise<string[]> {
     sql`ALTER TABLE attendance_signatures ADD COLUMN IF NOT EXISTS captured_by_id integer REFERENCES users(id) ON DELETE SET NULL`,
   );
 
+  // ── exam grading: the assessor's signature ─────────────────────────────
+  await db.execute(sql`ALTER TABLE exam_submissions ADD COLUMN IF NOT EXISTS assessor_signature text`);
+  await db.execute(sql`ALTER TABLE exam_submissions ADD COLUMN IF NOT EXISTS assessor_name varchar(255)`);
+  await db.execute(sql`ALTER TABLE exam_submissions ADD COLUMN IF NOT EXISTS assessor_signed_at timestamp`);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS assessor_signatures (
+      user_id integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      image text NOT NULL,
+      updated_at timestamp NOT NULL DEFAULT now()
+    )`);
+  ran.push("exam_submissions.assessor_*, assessor_signatures");
+
   // ── sign-in codes ──────────────────────────────────────────────────────
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS login_codes (

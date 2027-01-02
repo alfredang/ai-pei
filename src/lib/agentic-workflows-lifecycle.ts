@@ -150,6 +150,7 @@ export const LIFECYCLE_WORKFLOWS: AgenticWorkflow[] = [
       { kind: "person", system: "Student", title: "Student submits" },
       { kind: "decision", system: "LMS", title: "Multiple choice only?", side: { label: "No", title: "Teacher grades it", lines: ["C or NYC with feedback, on Exam Grading"] } },
       { kind: "process", system: "LMS", title: "Marked automatically against the pass mark" },
+      { kind: "person", system: "Staff", title: "Assessor signs on the Grading Roster", lines: ["Exam and feedback boxes tick themselves on submission"] },
       { kind: "end", system: "LMS", title: "Result on the student's record", lines: ["Competent counts towards the certificate"], opens: "certificates" },
     ],
     emails: [],

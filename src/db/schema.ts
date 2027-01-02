@@ -428,9 +428,22 @@ export const examSubmissions = pgTable(
     submittedAt: timestamp("submitted_at").defaultNow().notNull(),
     gradedById: integer("graded_by_id").references(() => users.id, { onDelete: "set null" }),
     gradedAt: timestamp("graded_at"),
+    // The assessor's sign-off, as signed: a copy of their signature, name and time.
+    assessorSignature: text("assessor_signature"), // PNG data URL
+    assessorName: varchar("assessor_name", { length: 255 }),
+    assessorSignedAt: timestamp("assessor_signed_at"),
   },
   (t) => [uniqueIndex("exam_submissions_uq").on(t.classId, t.examId, t.userId)],
 );
+
+// Each assessor's saved signature, drawn once on the Grading Roster.
+export const assessorSignatures = pgTable("assessor_signatures", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  image: text("image").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Signatures captured at check-in (QR page) or by the teacher on the
 // attendance tab. image is a validated PNG data URL. signer_role: student | teacher

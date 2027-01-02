@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 
-export function CopyLinkButton({ value, label = "Copy link" }: { value: string; label?: string }) {
+export function CopyLinkButton({ value, label = "Copy link", className = "portal-btn-sm" }: { value: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      className="portal-btn-sm"
+      className={className}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
