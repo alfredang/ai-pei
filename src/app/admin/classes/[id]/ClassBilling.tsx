@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendReceiptEmail } from "@/lib/lifecycle-emails";
+import { requestOrigin } from "@/lib/request-origin";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -61,10 +64,15 @@ export async function ClassBilling({ classId }: { classId: number }) {
     await requireStaff(["admin"]);
     const status = String(formData.get("status"));
     if (!(INVOICE_STATUSES as readonly string[]).includes(status)) return;
-    await db
+    const [row] = await db
       .update(invoices)
       .set({ status, paidOn: status === "paid" ? todaySgt() : null })
-      .where(and(eq(invoices.id, Number(formData.get("id"))), eq(invoices.classId, classId)));
+      .where(and(eq(invoices.id, Number(formData.get("id"))), eq(invoices.classId, classId)))
+      .returning({ id: invoices.id });
+    if (row && status === "paid") {
+      const origin = await requestOrigin();
+      after(() => sendReceiptEmail(row.id, origin));
+    }
     revalidatePath(self);
   }
 

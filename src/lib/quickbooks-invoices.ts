@@ -15,7 +15,8 @@
  */
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { invoices, studentContracts } from "@/db/schema";
+import { classes, classMembers, invoices, studentContracts } from "@/db/schema";
+import { sendReceiptEmail } from "@/lib/lifecycle-emails";
 import { nextInvoiceNo } from "@/lib/billing";
 import { loadContract, normaliseContract, parseAmount } from "@/lib/contracts";
 import { GST_RATE } from "@/lib/course-fee";
@@ -299,9 +300,11 @@ async function sendDue(scope: { contractId?: number } = {}, workflow?: string): 
   const cfg = await getQboConfig();
   const horizon = addDays(todaySgt(), cfg.sendDaysBefore);
   const rows = await db
-    .select({ inv: invoices, status: studentContracts.status, contractNo: studentContracts.contractNo })
+    .select({ inv: invoices, status: studentContracts.status, contractNo: studentContracts.contractNo, classStatus: classes.status, memberStatus: classMembers.status })
     .from(invoices)
     .innerJoin(studentContracts, eq(studentContracts.id, invoices.contractId))
+    .innerJoin(classes, eq(classes.id, studentContracts.classId))
+    .leftJoin(classMembers, and(eq(classMembers.classId, studentContracts.classId), eq(classMembers.userId, studentContracts.userId), eq(classMembers.role, "student")))
     .where(
       and(
         eq(invoices.qboStatus, "created"),
@@ -312,7 +315,12 @@ async function sendDue(scope: { contractId?: number } = {}, workflow?: string): 
     )
     .orderBy(asc(invoices.id));
   let sent = 0;
-  for (const { inv, status, contractNo } of rows) {
+  for (const { inv, status, contractNo, classStatus, memberStatus } of rows) {
+    // A cancelled class or a withdrawn student is never billed by itself.
+    if (classStatus === "cancelled" || memberStatus === "withdrawn") {
+      await escalate("qbo_contract_void", `invoice:${inv.id}`, `Invoice ${inv.invoiceNo} (${contractNo}) was not sent: ${classStatus === "cancelled" ? "the class is cancelled" : "the student has withdrawn"}.`, `/admin/enrolments/${inv.contractId}`);
+      continue;
+    }
     if (status !== "signed") {
       await escalate("qbo_contract_void", `invoice:${inv.id}`, `Invoice ${inv.invoiceNo} (${contractNo}) is unpaid, but the contract is ${status}.`, `/admin/enrolments/${inv.contractId}`);
       continue;
@@ -342,6 +350,7 @@ async function syncPayments(): Promise<number> {
         const voided = Number(q.TotalAmt) === 0;
         await db.update(invoices).set({ status: voided ? "void" : "paid", paidOn: voided ? null : todaySgt() }).where(eq(invoices.id, b.id));
         if (voided) await resolveEscalation("qbo_contract_void", `invoice:${b.id}`);
+        else await sendReceiptEmail(b.id, process.env.NEXT_PUBLIC_SITE_URL || "https://www.tertiaryinfotech.edu.sg");
         changed++;
       } else if (q && b.status === "void") {
         await escalate("qbo_contract_void", `invoice:${b.id}`, `Invoice ${b.invoiceNo} (${b.contractNo}) is unpaid, but the contract is void.`, `/admin/enrolments/${b.contractId}`);

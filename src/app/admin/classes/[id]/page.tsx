@@ -8,10 +8,11 @@ import { revalidatePath } from "next/cache";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { generateCertificates } from "@/lib/certificates";
-import { classes, classMembers, classSessions, courseLessons, courseModules, courses, studentContracts, users } from "@/db/schema";
+import { attendance, attendanceSignatures, classes, classMembers, classSessions, courseLessons, courseModules, courses, studentContracts, users } from "@/db/schema";
 import { normaliseWhatsappUrl } from "@/lib/class-links";
 import { ensureContract } from "@/lib/contracts";
 import { calendarSyncOn, syncClassCalendar } from "@/lib/google-calendar";
+import { sendCancellationEmails, sendRescheduleEmails, sendTeacherAssignedEmail, sendWithdrawalEmail } from "@/lib/lifecycle-emails";
 import { requestOrigin } from "@/lib/request-origin";
 import { requireStaff } from "@/lib/admin-role";
 import { CLASS_STATUSES, MEMBER_STATUSES, classRoster, plural } from "@/lib/lms";
@@ -35,6 +36,8 @@ const ERRORS: Record<string, string> = {
   nolessons: "The course has no lessons yet. Add them under Courses → Lessons first.",
   calendar: "Google Calendar did not accept the sync. Check the Gmail OAuth account (its token needs the Calendar scope) and the calendar under Settings → Credentials; the reason is in the server log.",
   "calendar-off": "Google Calendar sync is off. Choose a calendar under Settings → Credentials → Google Calendar.",
+  move: "Choose the session, a new date and an end time after the start time.",
+  "move-marked": "Attendance is already recorded for that session, so it cannot be moved.",
   inuse: "This class has students or exam results; withdraw them before deleting, or mark the class cancelled.",
 };
 
@@ -44,6 +47,18 @@ async function calendarLater(classId: number) {
   after(async () => {
     await syncClassCalendar(classId, origin);
   });
+}
+
+/** Send a lifecycle email once the response is sent. */
+async function emailLater(work: (origin: string) => Promise<void>) {
+  const origin = await requestOrigin();
+  after(() => work(origin));
+}
+
+/** "Mon 4 Jan 2027, 19:00–22:00 SGT" */
+function sessionText(date: string, start: string | null, end: string | null) {
+  const day = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return start ? `${day}, ${start}${end ? `–${end}` : ""} SGT` : day;
 }
 
 /** Give a user a role (when an admin enrols or approves them). */
@@ -110,6 +125,7 @@ export default async function ClassAdminPage({
     // Completing a class issues every module certificate and the final one.
     if (status === "completed" && c.status !== "completed") await generateCertificates(classId, Number(staff.id) || null);
     await calendarLater(classId);
+    if (status === "cancelled" && c.status !== "cancelled") await emailLater((origin) => sendCancellationEmails(classId, origin));
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -128,11 +144,13 @@ export default async function ClassAdminPage({
       [u] = await db.insert(users).values({ email, name, passwordHash, roles: [role], role: "author" }).returning();
     }
     await grantRole(u.id, role);
+    const [before] = await db.select({ status: classMembers.status }).from(classMembers).where(and(eq(classMembers.classId, classId), eq(classMembers.userId, u.id), eq(classMembers.role, role))).limit(1);
     await db
       .insert(classMembers)
       .values({ classId, userId: u.id, role, status: "enrolled" })
       .onConflictDoUpdate({ target: [classMembers.classId, classMembers.userId, classMembers.role], set: { status: "enrolled" } });
     await calendarLater(classId);
+    if (role === "teacher" && before?.status !== "enrolled") await emailLater((origin) => sendTeacherAssignedEmail(classId, u.id, origin));
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -198,6 +216,30 @@ export default async function ClassAdminPage({
     redirect(`${self}?saved=1`);
   }
 
+  async function moveSession(formData: FormData) {
+    "use server";
+    await requireStaff(["admin", "principal"]);
+    const sessionId = Number(formData.get("sessionId"));
+    const date = String(formData.get("date") ?? "");
+    const time = (k: string) => (/^\d{2}:\d{2}$/.test(String(formData.get(k) ?? "")) ? String(formData.get(k)) : null);
+    const startTime = time("startTime");
+    const endTime = time("endTime");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !startTime || !endTime || endTime <= startTime) redirect(`${self}?err=move`);
+    const [s] = await db.select().from(classSessions).where(and(eq(classSessions.id, sessionId), eq(classSessions.classId, classId))).limit(1);
+    if (!s) redirect(`${self}?err=move`);
+    const [marked] = await db.select({ id: attendance.id }).from(attendance).where(eq(attendance.sessionId, sessionId)).limit(1);
+    const [signed] = await db.select({ id: attendanceSignatures.id }).from(attendanceSignatures).where(eq(attendanceSignatures.sessionId, sessionId)).limit(1);
+    if (marked || signed) redirect(`${self}?err=move-marked`);
+    await db.update(classSessions).set({ sessionDate: date, startTime, endTime }).where(eq(classSessions.id, sessionId));
+    const [range] = await db.select({ first: sql<string>`min(${classSessions.sessionDate})`, last: sql<string>`max(${classSessions.sessionDate})` }).from(classSessions).where(eq(classSessions.classId, classId));
+    await db.update(classes).set({ startDate: range.first, endDate: range.last }).where(eq(classes.id, classId));
+    await calendarLater(classId);
+    const change = { old: sessionText(s.sessionDate, s.startTime, s.endTime), next: sessionText(date, startTime, endTime) };
+    if (change.old !== change.next) await emailLater((origin) => sendRescheduleEmails(classId, sessionId, change, origin));
+    revalidatePath(self);
+    redirect(`${self}?saved=1`);
+  }
+
   async function syncCalendar() {
     "use server";
     await requireStaff(["admin", "principal"]);
@@ -227,6 +269,7 @@ export default async function ClassAdminPage({
     const memberId = Number(formData.get("memberId"));
     const status = String(formData.get("status"));
     if (!(MEMBER_STATUSES as readonly string[]).includes(status)) return;
+    const [before] = await db.select({ status: classMembers.status }).from(classMembers).where(and(eq(classMembers.id, memberId), eq(classMembers.classId, classId))).limit(1);
     const [m] = await db
       .update(classMembers)
       .set({ status })
@@ -237,6 +280,9 @@ export default async function ClassAdminPage({
     // A teacher no longer pending closes their "waiting for approval" item (Self-Registration, Agentic Workflows).
     if (m && m.role === "teacher" && status !== "pending") await resolveEscalation("teacher_pending", `class:${classId}:user:${m.userId}`, session.email);
     await calendarLater(classId);
+    if (m && m.role === "teacher" && status === "enrolled" && before?.status !== "enrolled") await emailLater((origin) => sendTeacherAssignedEmail(classId, m.userId, origin));
+    // Declining a pending registration is not a withdrawal.
+    if (m && m.role === "student" && status === "withdrawn" && before?.status === "enrolled") await emailLater((origin) => sendWithdrawalEmail(classId, m.userId, origin));
     revalidatePath(self);
     redirect(`${self}?saved=1`);
   }
@@ -267,6 +313,7 @@ export default async function ClassAdminPage({
   }
 
   const pending = roster.filter((r) => r.status === "pending");
+  const timetable = await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime));
   const calendarOn = await calendarSyncOn();
   const [{ sessionCount }] = await db.select({ sessionCount: sql<number>`count(*)::int` }).from(classSessions).where(eq(classSessions.classId, classId));
   const contracts = new Map(
@@ -464,6 +511,31 @@ export default async function ClassAdminPage({
                 ? "Sessions are written to the academy’s Google Calendar whenever the class changes; use this to do it now."
                 : "Google Calendar sync is off. Choose a calendar under Settings → Credentials → Google Calendar."}
             </span>
+          </form>
+        )}
+        {sessionCount > 0 && (
+          <form action={moveSession} className="grid gap-3 md:grid-cols-[1fr_11rem_8rem_8rem_auto] items-end">
+            <div>
+              <label className="admin-label" htmlFor="mv-session">Move a session (students and teachers are emailed)</label>
+              <select id="mv-session" name="sessionId" required className="admin-input">
+                {timetable.map((s) => (
+                  <option key={s.id} value={s.id}>{sessionText(s.sessionDate, s.startTime, s.endTime)}{s.title ? ` · ${s.title}` : ""}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="admin-label" htmlFor="mv-date">New date</label>
+              <input id="mv-date" name="date" type="date" required className="admin-input" />
+            </div>
+            <div>
+              <label className="admin-label" htmlFor="mv-start">Start</label>
+              <input id="mv-start" name="startTime" type="time" required defaultValue="19:00" className="admin-input" />
+            </div>
+            <div>
+              <label className="admin-label" htmlFor="mv-end">End</label>
+              <input id="mv-end" name="endTime" type="time" required defaultValue="22:00" className="admin-input" />
+            </div>
+            <button className="admin-btn">Move session</button>
           </form>
         )}
         {sessionCount === 0 && (

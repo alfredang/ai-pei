@@ -1307,6 +1307,7 @@ body:has([data-ui="backend"])::before { display: none; }
   .wf-status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid color-mix(in srgb, var(--wf-s) 40%, transparent); background: color-mix(in srgb, var(--wf-s) 12%, transparent); color: var(--wf-s); }
   .wf-status[data-state="active"] { --wf-s: var(--ui-ok); }
   .wf-status[data-state="inactive"] { --wf-s: var(--color-muted); }
+  .wf-status[data-state="manual"] { --wf-s: var(--ui-warn); }
   .wf-status[data-state="stopped"] { --wf-s: var(--ui-bad); }
   .wf-status-key { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
   .wf-status-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: currentColor; }

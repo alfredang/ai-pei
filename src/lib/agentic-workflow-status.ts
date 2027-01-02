@@ -29,7 +29,7 @@ import { getCredential } from "@/lib/secrets";
 import { getQboConfig, qboState } from "@/lib/quickbooks";
 import { weeklyBlogState } from "@/lib/scheduler";
 
-export type WorkflowState = "active" | "inactive" | "stopped";
+export type WorkflowState = "active" | "inactive" | "stopped" | "manual";
 
 export type WorkflowStatus = {
   state: WorkflowState;
@@ -43,14 +43,14 @@ export type WorkflowStatus = {
   lastRunAt: Date | null;
 };
 
-const LABELS: Record<WorkflowState, string> = { active: "Active", inactive: "Inactive", stopped: "Stopped" };
+const LABELS: Record<WorkflowState, string> = { active: "Active", inactive: "Inactive", stopped: "Stopped", manual: "Manual" };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Which class email jobs each workflow runs. */
-const JOBS: Record<string, ClassEmailKind[]> = { "class-emails": ["confirmation", "welcome"], certificates: ["certificate"] };
+const JOBS: Record<string, ClassEmailKind[]> = { "class-emails": ["confirmation", "welcome"], certificates: ["certificate"], "class-reminder": ["confirmation"], "welcome-email": ["welcome"] };
 /** Workflows whose drafts are written by Claude (Agent SDK, anthropic_auth_token). */
 const NEEDS_CLAUDE = new Set(["blog-pipeline", "youtube-blog"]);
-const NEEDS_MAIL = new Set(["programme-application", "enrolment-contract", "self-registration", "lead-capture", "blog-pipeline", "newsletter", "class-emails", "certificates"]);
+const NEEDS_MAIL = new Set(["programme-application", "enrolment-contract", "self-registration", "lead-capture", "blog-pipeline", "newsletter", "class-emails", "certificates", "class-reminder", "welcome-email", "teacher-assignment", "class-cancellation", "class-reschedule", "withdrawal-refund", "payment-receipt"]);
 
 async function latestLog(kind: ClassEmailKind, status?: string) {
   const [row] = await db
@@ -160,7 +160,8 @@ export async function workflowStatuses(workflows: AgenticWorkflow[]): Promise<Re
     if (mine.length) facts.push(`Open escalation items: ${mine.length}`);
 
     const make = (state: WorkflowState, detail: string): WorkflowStatus => ({ state, label: LABELS[state], detail, facts, openItems: mine.length, lastRunAt });
-    if (inactive) out[w.id] = make("inactive", inactive);
+    if (w.manual) out[w.id] = make("manual", "Carried out by staff: the portal records it but does not run it by itself.");
+    else if (inactive) out[w.id] = make("inactive", inactive);
     else if (stopped) out[w.id] = make("stopped", stopped);
     else out[w.id] = make("active", mine.length ? `Running. ${mine.length} item${mine.length === 1 ? "" : "s"} waiting for a person (Email Alerts).` : "Running: everything it needs is set up.");
   }

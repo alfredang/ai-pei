@@ -34,7 +34,7 @@ export default async function AgenticWorkflowsPage({ searchParams }: { searchPar
           checkpoints where it stops and alerts the admin. The status is read live from the portal.
         </p>
         <p className="mt-2 text-sm">
-          <strong>{count("active")}</strong> active · <strong>{count("inactive")}</strong> inactive · <strong>{count("stopped")}</strong> stopped
+          <strong>{count("active")}</strong> active · <strong>{count("inactive")}</strong> inactive · <strong>{count("stopped")}</strong> stopped · <strong>{count("manual")}</strong> manual
         </p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">

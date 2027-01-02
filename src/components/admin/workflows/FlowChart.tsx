@@ -6,6 +6,7 @@ import { checkpointsOf, workflowOf, type FlowNode, type FlowSystem } from "@/lib
 import { ESCALATION_POINTS, type EscalationKind } from "@/lib/escalation-points";
 import { markEscalationResolved } from "@/app/admin/agentic-workflows/actions";
 import { ShareMenu } from "./ShareMenu";
+import type { Execution } from "@/lib/workflow-executions";
 
 /**
  * The animated flow chart of one Agentic Workflow, as ai-lms-tms's
@@ -14,11 +15,11 @@ import { ShareMenu } from "./ShareMenu";
  * with the alert's To and CC. The flow itself is src/lib/agentic-workflows.ts.
  */
 
-export type FlowStatusView = { state: "active" | "inactive" | "stopped"; label: string; detail: string; facts: string[]; lastRunAt: string | null };
+export type FlowStatusView = { state: "active" | "inactive" | "stopped" | "manual"; label: string; detail: string; facts: string[]; lastRunAt: string | null };
 export type EscalationView = { id: number; kind: string; ref: string; detail: string | null; link: string | null; count: number; firstAt: string; lastAt: string; resolvedAt: string | null; resolvedBy: string | null };
 
 const STEP_MS = 1700;
-const TABS = ["flow", "alerts", "emails", "code"] as const;
+const TABS = ["flow", "execution", "alerts", "emails", "code"] as const;
 type Tab = (typeof TABS)[number];
 
 const SYSTEM_TONE: Record<FlowSystem, string> = {
@@ -111,6 +112,7 @@ export function FlowChart({
   emailsPanel,
   codePanel,
   emailCount,
+  executions,
 }: {
   workflowId: string;
   status: FlowStatusView | null;
@@ -123,6 +125,7 @@ export function FlowChart({
   emailsPanel: React.ReactNode;
   codePanel: React.ReactNode;
   emailCount: number;
+  executions: Execution[];
 }) {
   const workflow = workflowOf(workflowId)!;
   const parent = workflow.parent ? workflowOf(workflow.parent) : undefined;
@@ -161,6 +164,7 @@ export function FlowChart({
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "flow", label: "Flows" },
+    { id: "execution", label: `Execution (${executions.length})` },
     { id: "alerts", label: `Email Alerts (${checkpoints.length})` },
     { id: "emails", label: `Emails (${emailCount})` },
     { id: "code", label: "Code" },
@@ -199,7 +203,7 @@ export function FlowChart({
         </div>
       </div>
 
-      {status && status.state !== "active" && (
+      {status && status.state !== "active" && status.state !== "manual" && (
         <p className="wf-notice" data-state={status.state} role="status">
           {status.state === "stopped" ? "Stopped due to an issue: " : "Inactive: "}
           {status.detail}
@@ -209,7 +213,7 @@ export function FlowChart({
       {tab === "flow" && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-(--color-muted)">
-            {status?.state === "active" ? `${status.detail} ` : ""}Click any box to stop the animation there.
+            {status?.state === "active" || status?.state === "manual" ? `${status.detail} ` : ""}Click any box to stop the animation there.
           </span>
           <div className="ml-auto flex flex-wrap gap-2 text-[11px]">
             <span className="wf-legend" style={{ ["--wf-c" as string]: "var(--ui-btn)" }}>▭ Automatic step</span>
@@ -473,6 +477,46 @@ export function FlowChart({
         </div>
       )}
 
+      {tab === "execution" && (
+        <div className="glass overflow-x-auto p-4">
+          {executions.length === 0 ? (
+            <p className="text-sm text-(--color-muted)">No run is recorded yet.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-(--color-muted)">
+                <tr>
+                  <th className="py-1.5 pr-3 font-medium">When (SGT)</th>
+                  <th className="py-1.5 pr-3 font-medium">Record</th>
+                  <th className="py-1.5 pr-3 font-medium">Detail</th>
+                  <th className="py-1.5 font-medium">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {executions.map((x, i) => (
+                  <tr key={i} className="border-t border-(--color-border) align-top">
+                    <td className="py-2 pr-3 whitespace-nowrap">{sgt(x.at || null)}</td>
+                    <td className="py-2 pr-3">
+                      {x.link ? (
+                        <a href={x.link} className="text-(--color-cyan) hover:underline">
+                          {x.title}
+                        </a>
+                      ) : (
+                        x.title
+                      )}
+                    </td>
+                    <td className="py-2 pr-3 text-(--color-muted) break-words">{x.detail}</td>
+                    <td className="py-2">
+                      <span className="wf-pill" data-tone={x.state === "failed" ? "bad" : undefined}>
+                        {x.state === "success" ? "Done" : x.state === "failed" ? "Failed / void" : "Waiting"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
       {tab === "emails" && emailsPanel}
       {tab === "code" && codePanel}
     </div>

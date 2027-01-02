@@ -14,16 +14,20 @@
  * Active / Inactive / Stopped status is in src/lib/agentic-workflow-status.ts.
  */
 import type { EscalationKind } from "@/lib/escalation-points";
+import { LIFECYCLE_WORKFLOWS } from "@/lib/agentic-workflows-lifecycle";
 
-export type WorkflowCategoryId = "admissions" | "delivery" | "finance" | "marketing";
+export type WorkflowCategoryId = "admissions" | "delivery" | "assessment" | "changes" | "finance" | "governance" | "marketing";
 
 export type WorkflowCategory = { id: WorkflowCategoryId; title: string; icon: string; description: string };
 
 /** Sidebar and landing order. */
 export const WORKFLOW_CATEGORIES: WorkflowCategory[] = [
   { id: "admissions", title: "Admissions & Enrolment", icon: "🎓", description: "Applications, enrolment and the PEI-Student Contract, and self-registration." },
-  { id: "delivery", title: "Class Delivery", icon: "🏫", description: "Running the class: calendar, class emails, e-attendance and certificates." },
-  { id: "finance", title: "Finance", icon: "💰", description: "Student invoices in QuickBooks, from the signed contract to payment." },
+  { id: "delivery", title: "Class Delivery", icon: "🏫", description: "Running the class: calendar, class emails, e-attendance and feedback." },
+  { id: "assessment", title: "Assessment & Certification", icon: "🏅", description: "Exams, grading and certificates." },
+  { id: "changes", title: "Changes & Refunds", icon: "🔁", description: "Cancelling or moving a class, and a student withdrawing." },
+  { id: "finance", title: "Finance", icon: "💰", description: "Student invoices, receipts and teacher payouts." },
+  { id: "governance", title: "Governance", icon: "🏛️", description: "Academic and Examination Board records." },
   { id: "marketing", title: "Marketing", icon: "📣", description: "Website leads, the blog and the newsletter." },
 ];
 
@@ -70,6 +74,8 @@ export type AgenticWorkflow = {
   /** Emoji shown in the sidebar and on the cards. */
   icon: string;
   description: string;
+  /** Carried out by staff: shown as Manual, not Active. */
+  manual?: boolean;
   /** When the chart last changed (ISO date), shown as "Workflow updated". */
   updated: string;
   /** A subflow: started by this parent workflow. */
@@ -88,7 +94,7 @@ export type AgenticWorkflow = {
 const TEMPLATES = "Company Settings → Email Templates";
 const MAIL = "Gmail OAuth, or SMTP when Gmail is not set or fails (Settings → Credentials)";
 
-export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [
+const CORE_WORKFLOWS: AgenticWorkflow[] = [
   // ── Admissions & Enrolment ────────────────────────────────────────────────
   {
     id: "programme-application",
@@ -263,7 +269,7 @@ export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [
   },
   {
     id: "certificates",
-    category: "delivery",
+    category: "assessment",
     title: "Module Certificates and Certificate Email",
     icon: "🏅",
     description: "Certificates are issued as each module is earned, and each module certificate is emailed to the student as a PDF.",
@@ -470,6 +476,8 @@ export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [
     manage: [{ label: "Newsletter", href: "/admin/marketing/newsletter" }],
   },
 ];
+
+export const AGENTIC_WORKFLOWS: AgenticWorkflow[] = [...CORE_WORKFLOWS, ...LIFECYCLE_WORKFLOWS];
 
 export function categoryOf(id: string | undefined): WorkflowCategory | undefined {
   return WORKFLOW_CATEGORIES.find((c) => c.id === id);

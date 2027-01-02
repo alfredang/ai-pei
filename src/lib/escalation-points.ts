@@ -26,7 +26,8 @@ export type EscalationKind =
   | "qbo_invoice_failed"
   | "qbo_send_failed"
   | "qbo_due_date_unclear"
-  | "qbo_contract_void";
+  | "qbo_contract_void"
+  | "lifecycle_email_failed";
 
 export type EscalationPoint = {
   /** The workflow (src/lib/agentic-workflows.ts) whose chart draws it. */
@@ -144,6 +145,12 @@ export const ESCALATION_POINTS: Record<EscalationKind, EscalationPoint> = {
     title: "An instalment invoice has no due date the system can read, so it will not be sent by itself",
     action: "Press Send now beside the invoice on the contract when it falls due (or set its due date in QuickBooks and send it there).",
     person: true,
+  },
+  lifecycle_email_failed: {
+    workflow: "class-cancellation",
+    decision: "Emails sent?",
+    title: "A cancellation, reschedule, teacher, withdrawal or receipt email could not be sent",
+    action: `${SEND_HELP} It is not retried by itself: email the person yourself, then mark the item resolved.`,
   },
   qbo_contract_void: {
     workflow: "instalment-invoices",

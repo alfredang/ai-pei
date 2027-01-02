@@ -8,6 +8,7 @@ import { getTemplateAddressing, parseAddressList } from "@/lib/email-templates";
 import { FlowChart, StatusChip } from "@/components/admin/workflows/FlowChart";
 import { StatusPill } from "@/components/admin/StaffForm";
 import { escalationView, toView } from "../view";
+import { workflowExecutions } from "@/lib/workflow-executions";
 
 export const dynamic = "force-dynamic";
 
@@ -74,11 +75,12 @@ export default async function WorkflowPage({ params, searchParams }: { params: P
   if (!workflow) notFound();
   const cat = categoryOf(workflow.category)!;
   // Each item is kept under the chart that reached it (escalate()'s workflow), also when a checkpoint is drawn on two.
-  const [statuses, open, resolvedRows, addr] = await Promise.all([
+  const [statuses, open, resolvedRows, addr, runs] = await Promise.all([
     workflowStatuses([workflow]),
     openEscalations([workflow.id]),
     recentlyResolved(workflow.id),
     getTemplateAddressing("escalation_alert"),
+    workflowExecutions(workflow.id),
   ]);
   const to = parseAddressList(addr.to).valid;
   const cc = parseAddressList(addr.cc).valid.filter((e) => !to.includes(e));
@@ -220,6 +222,8 @@ export default async function WorkflowPage({ params, searchParams }: { params: P
         emailsPanel={emailsPanel}
         codePanel={codePanel}
         emailCount={workflow.emails.length}
+        // A record links only to pages this user may open.
+        executions={runs.map((r) => ({ ...r, link: r.link && canOpen(r.link) ? r.link : null }))}
       />
     </div>
   );

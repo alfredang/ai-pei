@@ -231,6 +231,69 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
 <p style="color:#4F6358;font-size:13px">You get this alert at most once a day while the item stays open. Mark it resolved on the workflow's Email Alerts tab once it is fixed.</p>`),
   },
   {
+    key: "class_cancelled",
+    label: "Class cancelled",
+    description: "Sent when a class is set to Cancelled: one email to each enrolled student and teacher.",
+    addressing: { mode: "student", to: "", cc: "" },
+    variables: [...CLASS_VARIABLES, { token: "{NAME}", description: "Recipient's name" }],
+    subject: "Class cancelled: {COURSE} ({CLASS})",
+    html: wrap(`<h2 style="margin:0 0 12px">Your class is cancelled</h2>
+<p>Dear {NAME},</p>
+<p>The class <strong>{COURSE}</strong> ({CLASS}), due to start on {START_DATE}, has been cancelled. Please do not join its live class link.</p>
+<p>We will contact you about another class or a refund under the refund terms of your PEI-Student Contract. If you have any questions, simply reply to this email.</p>`),
+  },
+  {
+    key: "session_rescheduled",
+    label: "Session rescheduled",
+    description: "Sent when staff move a session on the class's admin page: one email to each enrolled student and teacher.",
+    addressing: { mode: "student", to: "", cc: "" },
+    variables: [...CLASS_VARIABLES, { token: "{NAME}", description: "Recipient's name" }, { token: "{OLD_SESSION}", description: "The old date and time" }, { token: "{NEW_SESSION}", description: "The new date and time" }],
+    subject: "Session moved: {COURSE} ({CLASS})",
+    html: wrap(`<h2 style="margin:0 0 12px">A class session has moved</h2>
+<p>Dear {NAME},</p>
+<p>A session of <strong>{COURSE}</strong> ({CLASS}) has a new time.</p>
+<p>Was: <s>{OLD_SESSION}</s><br>Now: <strong>{NEW_SESSION}</strong></p>
+<p>The live class link is unchanged: <a href="{MEETING_URL}">{MEETING_URL}</a></p>`),
+  },
+  {
+    key: "teacher_assigned",
+    label: "Teacher assigned",
+    description: "Sent to a teacher when staff add them to a class or approve their registration.",
+    addressing: { mode: "student", to: "", cc: "" },
+    variables: [...CLASS_VARIABLES, { token: "{NAME}", description: "Teacher's name" }],
+    subject: "You are teaching {COURSE} ({CLASS})",
+    html: wrap(`<h2 style="margin:0 0 12px">You have a class to teach</h2>
+<p>Dear {NAME},</p>
+<p>You are a teacher of <strong>{COURSE}</strong> ({CLASS}), starting {START_DATE}. {SCHEDULE}</p>
+<p>Live class link: <a href="{MEETING_URL}">{MEETING_URL}</a></p>
+<p>Your timetable and students are in the LMS: <a href="{LMS_URL}">{LMS_URL}</a>. If you cannot take this class, reply to this email.</p>`),
+  },
+  {
+    key: "withdrawal_confirmation",
+    label: "Withdrawal confirmation",
+    description: "Sent to a student when staff mark them Withdrawn from a class. The CC gets a copy.",
+    addressing: { mode: "student", to: "", cc: "angch@tertiaryinfotech.com" },
+    variables: [...CLASS_VARIABLES, { token: "{NAME}", description: "Student's name" }],
+    subject: "Withdrawal recorded: {COURSE} ({CLASS})",
+    html: wrap(`<h2 style="margin:0 0 12px">Your withdrawal is recorded</h2>
+<p>Dear {NAME},</p>
+<p>You have been withdrawn from <strong>{COURSE}</strong> ({CLASS}).</p>
+<p>Any refund follows the refund terms of your PEI-Student Contract. We will write to you about your fees. If you did not ask to withdraw, reply to this email at once.</p>`),
+  },
+  {
+    key: "payment_receipt",
+    label: "Payment receipt",
+    description: "Sent to a student once an invoice is marked paid (by staff, or by the hourly QuickBooks check).",
+    addressing: { mode: "student", to: "", cc: "" },
+    variables: [...CLASS_VARIABLES, { token: "{NAME}", description: "Student's name" }, { token: "{INVOICE_NO}", description: "Invoice number" }, { token: "{DESCRIPTION}", description: "What was billed" }, { token: "{AMOUNT}", description: "Amount paid" }, { token: "{PAID_ON}", description: "Date paid" }],
+    subject: "Payment received: invoice {INVOICE_NO}",
+    html: wrap(`<h2 style="margin:0 0 12px">Payment received</h2>
+<p>Dear {NAME},</p>
+<p>We received <strong>{AMOUNT}</strong> on {PAID_ON} for invoice <strong>{INVOICE_NO}</strong>.</p>
+<p>{DESCRIPTION}</p>
+<p>Please keep this email as your record of payment.</p>`),
+  },
+  {
     key: "newsletter_footer",
     label: "Newsletter footer",
     description: "Added to the end of every newsletter. Must keep the {UNSUBSCRIBE_URL} link.",
