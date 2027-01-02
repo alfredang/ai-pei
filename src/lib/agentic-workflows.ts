@@ -306,7 +306,7 @@ const CORE_WORKFLOWS: AgenticWorkflow[] = [
     flow: [
       { kind: "start", system: "Student", title: "Scans the class QR code", lines: ["One permanent signed check-in link per class, shown as a QR by the teacher"] },
       { kind: "decision", system: "LMS", title: "Session open for check-in?", side: { label: "No", title: "Check-in refused", lines: ["Opens 30 minutes before a session starts, closes when it ends (Singapore time)"] } },
-      { kind: "person", system: "Student", title: "Signs on the screen", lines: ["The signature must contain ink; who signed and who captured it are stored", "A teacher on the same QR signs as trainer"] },
+      { kind: "person", system: "Student", title: "Signs on the screen", lines: ["The signature must contain ink; who signed and who captured it are stored", "A teacher on the same QR signs as teacher"] },
       { kind: "decision", system: "LMS", title: "More than 15 minutes after the start?", side: { label: "Yes", title: "Marked late", lines: ["Overwrites only an absent or excused mark"] } },
       { kind: "process", system: "LMS", title: "Marked present", lines: ["Overwrites only an absent or excused mark"] },
       { kind: "end", system: "LMS", title: "On the teacher's attendance page", lines: ["It refreshes every 20 seconds until the form is edited", "A student with no mark counts as absent on the attendance sheet"] },

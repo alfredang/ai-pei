@@ -224,7 +224,7 @@ export default async function ExamEditPage({
             <div>
               <label htmlFor="linkUrl" className="admin-label">Exam link (optional)</label>
               <input id="linkUrl" name="linkUrl" type="url" defaultValue={e.linkUrl ?? ""} placeholder="https://docs.google.com/…" className="admin-input" />
-              <p className="mt-1 text-sm text-(--color-muted)">The question paper or brief, e.g. a Google Doc or Form. Students see “Open Exam Link” once the trainer publishes the exam.</p>
+              <p className="mt-1 text-sm text-(--color-muted)">The question paper or brief, e.g. a Google Doc or Form. Students see “Open Exam Link” once the teacher publishes the exam.</p>
             </div>
             <div>
               <label htmlFor="instructions" className="admin-label">Instructions to students</label>

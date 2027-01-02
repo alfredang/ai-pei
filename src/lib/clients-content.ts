@@ -18,7 +18,7 @@ export const CLIENTS: Client[] = [
     logo: "https://pub-62aa61537a134e9780c302c6f0795233.r2.dev/clients/ies-logo.png",
     product: "LMS + TMS",
     description:
-      "Multi-tenant Learnify deployment powering the Institution of Engineers Singapore (IES) Digital Academy — course catalogue, programmes, learner enrolment, and revenue dashboards for IES members and corporate cohorts.",
+      "Multi-tenant Learnify deployment powering the Institution of Engineers Singapore (IES) Digital Academy — course catalogue, programmes, student enrolment, and revenue dashboards for IES members and corporate cohorts.",
   },
   {
     name: "Intellisoft Systems",
@@ -28,7 +28,7 @@ export const CLIENTS: Client[] = [
     logo: "https://pub-62aa61537a134e9780c302c6f0795233.r2.dev/clients/intellisoft-logo.gif",
     product: "LMS",
     description:
-      "Branded LMS for IT and digital-skills training. Hosts course catalogue, learner enrolment, content delivery, and assessment workflows tied to SkillsFuture-claimable courses.",
+      "Branded LMS for IT and digital-skills training. Hosts course catalogue, student enrolment, content delivery, and assessment workflows tied to SkillsFuture-claimable courses.",
   },
   {
     name: "Chariot Learning & Consultancy",
@@ -38,7 +38,7 @@ export const CLIENTS: Client[] = [
     logo: "https://pub-62aa61537a134e9780c302c6f0795233.r2.dev/clients/chariot-logo.png",
     product: "LMS",
     description:
-      "White-labelled LMS supporting Chariot Learning's full course catalogue with learner accounts, progress tracking, and online assessment.",
+      "White-labelled LMS supporting Chariot Learning's full course catalogue with student accounts, progress tracking, and online assessment.",
   },
 ];
 
@@ -52,7 +52,7 @@ export const TESTIMONIALS = [
   {
     quote:
       "The Claude Code agent drafts our courseware. What used to take a week of curriculum work is a day.",
-    author: "Senior Trainer",
+    author: "Senior Teacher",
     company: "Tertiary Infotech Academy",
   },
 ];

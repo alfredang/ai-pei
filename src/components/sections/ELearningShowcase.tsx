@@ -4,7 +4,7 @@ import { HiCheckCircle, HiAcademicCap } from "react-icons/hi2";
 
 const FEATURES: string[] = [
   "Multi-tenant — isolated academies on a shared platform",
-  "6 user roles (Platform Owner, Academy Admin, Course Developer, Marketer, Learner, Support)",
+  "6 user roles (Platform Owner, Academy Admin, Course Developer, Marketer, Student, Support)",
   "Video upload & transcoding with Cloudinary CDN delivery",
   "SCORM 1.2 / 2004 + xAPI (TinCan) compliant content packaging",
   "5 quiz types — MCQ, multi-select, true/false, drag-and-drop ordering, open-ended",
@@ -17,7 +17,7 @@ const READY_ITEMS: Array<{ label: string; desc: string }> = [
   { label: "AI Authoring", desc: "Claude-powered course outlines, quizzes & voice-over" },
   { label: "Flexible Lecture Types", desc: "8 formats · 5 quiz types · drag-and-drop builder" },
   { label: "Auto Expiry", desc: "Course / certificate expiry with auto-renewal reminders" },
-  { label: "CPD Point", desc: "CPD tracking, accreditation logging, learner transcripts" },
+  { label: "CPD Point", desc: "CPD tracking, accreditation logging, student transcripts" },
 ];
 
 export function ELearningShowcase() {
@@ -76,7 +76,7 @@ export function ELearningShowcase() {
             </h2>
             <p className="mt-6 text-(--color-muted) text-lg max-w-xl">
               Built on Claude AI — the platform lets academies, course developers
-              and learners launch, sell and certify online courses on a single
+              and students launch, sell and certify online courses on a single
               secure platform.
             </p>
             <ul className="mt-8 space-y-2.5">

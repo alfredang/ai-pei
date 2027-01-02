@@ -83,8 +83,8 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
         body: "Public-facing course catalog, online registration, SkillsFuture Credit acceptance, invoicing, and payment reconciliation in one place.",
       },
       {
-        title: "Trainer & resource scheduling",
-        body: "Capacity-aware scheduling: trainer availability, room bookings, equipment, conflict detection.",
+        title: "Teacher & resource scheduling",
+        body: "Capacity-aware scheduling: teacher availability, room bookings, equipment, conflict detection.",
       },
     ],
     whatsIncluded: [
@@ -93,8 +93,8 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       "SSG / TPGateway API integration and course-run submission",
       "Online registration + SkillsFuture Credit + invoice + e-receipt flow",
       "E-attendance via mobile (SSG-compliant) and physical card reader",
-      "Trainer / room / equipment scheduling with conflict detection",
-      "Self-serve admin: courses, fees, runs, learners, reports",
+      "Teacher / room / equipment scheduling with conflict detection",
+      "Self-serve admin: courses, fees, runs, students, reports",
     ],
     faq: [
       {
@@ -111,7 +111,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       },
       {
         q: "Can it work alongside our existing accounting / CRM?",
-        a: "Yes. Webhooks and REST APIs export invoices, payments and learner records into Xero, QuickBooks, Salesforce, HubSpot and similar systems.",
+        a: "Yes. Webhooks and REST APIs export invoices, payments and student records into Xero, QuickBooks, Salesforce, HubSpot and similar systems.",
       },
     ],
   },
@@ -120,13 +120,13 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
     title: "Learning Management System (LMS)",
     leadSource: "lms-page",
     serviceType: "Learning Management System",
-    processIntro: "From scoping through course migration to learner go-live.",
+    processIntro: "From scoping through course migration to student go-live.",
     timeline: [
-      { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "Map your existing courses, learner journeys, certification flow, SSO and integration points." },
+      { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "Map your existing courses, student journeys, certification flow, SSO and integration points." },
       { title: "Demo & Scoping", duration: "Week 1", accent: "blue", body: "Live LMS walkthrough. Confirm SCORM / xAPI requirements, branding, and any custom assessments." },
       { title: "Quotation", duration: "Week 2", accent: "purple", body: "Fixed-fee proposal with migration scope and timeline." },
       { title: "Build & Migrate", duration: "Weeks 3–6", accent: "amber", body: "LMS deployment, course content migration, SCORM import, assessment configuration, instructor training." },
-      { title: "Go Live", duration: "Week 6+", accent: "green", body: "Learners onboarded, certificates issued, 30-day support." },
+      { title: "Go Live", duration: "Week 6+", accent: "green", body: "Students onboarded, certificates issued, 30-day support." },
     ],
     hero: {
       kicker: "[ LMS · WSQ · TPQA ]",
@@ -147,7 +147,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       },
       {
         title: "Interactive eLearning delivery",
-        body: "SCORM, xAPI, HTML5, video, quizzes and discussions — all rendered on a fast, mobile-first learner UI.",
+        body: "SCORM, xAPI, HTML5, video, quizzes and discussions — all rendered on a fast, mobile-first student UI.",
       },
       {
         title: "Assessment & competency tracking",
@@ -173,8 +173,8 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
         a: "Yes — full SCORM 1.2 / 2004 and xAPI support. Import existing packages without re-authoring.",
       },
       {
-        q: "Can learners use it on mobile?",
-        a: "The learner UI is fully responsive; we also ship an optional PWA mode for offline content review.",
+        q: "Can students use it on mobile?",
+        a: "The student UI is fully responsive; we also ship an optional PWA mode for offline content review.",
       },
       {
         q: "How is data hosted?",
@@ -265,7 +265,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "30-min call. We confirm sector, framework (WSQ / CASL / IBF-STS / PWM), target competencies and audience." },
       { title: "Scoping", duration: "Week 1", accent: "blue", body: "Competency mapping draft, learning outcomes, course structure, assessment strategy." },
       { title: "Quotation", duration: "Week 2", accent: "purple", body: "Fixed-fee proposal scoped to course duration and assessment complexity." },
-      { title: "Build", duration: "Weeks 3–8", accent: "amber", body: "Lesson plans, slide decks, assessor guides, trainer guide, industry-engagement evidence pack." },
+      { title: "Build", duration: "Weeks 3–8", accent: "amber", body: "Lesson plans, slide decks, assessor guides, teacher guide, industry-engagement evidence pack." },
       { title: "SSG Submission", duration: "Weeks 8–10", accent: "green", body: "Complete Course Application package on TPGateway. We walk you through the submission flow." },
     ],
     hero: {
@@ -303,7 +303,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       "Course outline + module breakdown",
       "Hour-by-hour lesson plans",
       "Assessment plan + assessor guides",
-      "Trainer guide + slide deck",
+      "Teacher guide + slide deck",
       "Industry engagement & learner-feedback evidence pack",
       "TPGateway Course Application submission package",
     ],
@@ -322,7 +322,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       },
       {
         q: "Can you also deliver the course?",
-        a: "We focus on development. Through our network we can recommend qualified ACLP-certified trainers if needed.",
+        a: "We focus on development. Through our network we can recommend qualified ACLP-certified teachers if needed.",
       },
     ],
   },
@@ -478,7 +478,7 @@ export const SERVICE_PAGES: Record<string, ServicePageContent> = {
       { title: "Discovery", duration: "Week 0 · free", accent: "cyan", body: "30-min call. Where are you in the TPQA cycle? Any prior audit findings or corrective actions?" },
       { title: "Gap Assessment", duration: "Week 1", accent: "blue", body: "Half-day pre-audit workshop or remote review of your QMS, SOPs, course evidence and outcomes data." },
       { title: "Quotation", duration: "Week 2", accent: "purple", body: "Fixed-fee remediation roadmap with priority-ranked actions per Indicator." },
-      { title: "Mock Audit & Fix", duration: "Weeks 3–6", accent: "amber", body: "On-site mock TPQA audit, evidence-pack builds, trainer interview prep, gap closure." },
+      { title: "Mock Audit & Fix", duration: "Weeks 3–6", accent: "amber", body: "On-site mock TPQA audit, evidence-pack builds, teacher interview prep, gap closure." },
       { title: "Live SSG Audit", duration: "On-site day", accent: "green", body: "We're on-site during the actual SSG TPQA audit — interview coaching and real-time clarifications." },
     ],
     hero: {

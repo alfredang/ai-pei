@@ -497,7 +497,7 @@ export default function PeiCourseSubmissionPage() {
               <p className="text-sm text-white/85 leading-relaxed">
                 Submitting an application does not constitute approval. Wait for the{" "}
                 <strong className="text-white">Course Permission Letter</strong> before you
-                advertise, enrol learners or deliver the course.
+                advertise, enrol students or deliver the course.
               </p>
             </div>
 

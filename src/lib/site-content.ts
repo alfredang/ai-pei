@@ -87,7 +87,7 @@ export const SERVICES = [
     icon: HiBookOpen,
     title: "Learning Management System",
     description:
-      "Deliver engaging, interactive learning experiences with our AI-enhanced LMS. Built for modern learners and educators alike.",
+      "Deliver engaging, interactive learning experiences with our AI-enhanced LMS. Built for modern students and educators alike.",
     features: [
       "Self-hosted on your domain — you own the data",
       "Interactive eLearning delivery",
@@ -177,9 +177,9 @@ export const WHY_CHOOSE_US = [
 export const AI_LMS_TMS_FEATURES = [
   "WSQ and TPQA compliant out of the box",
   "Fully SSG API integrated — TPGateway, MySkillsFuture, attendance & enrolment",
-  "50+ EdTools for trainers — quizzes, polls, breakouts, AI tutor, code sandbox",
+  "50+ EdTools for teachers — quizzes, polls, breakouts, AI tutor, code sandbox",
   "Native integration with Google Meet, Zoom, and Microsoft Teams",
   "Auto enrolment, invoicing, and SkillsFuture claim workflows",
   "CP & Courseware Generator — agent-built lesson plans, decks, and assessments",
-  "Claude Code-powered AI agent — content authoring, marking, and learner support",
+  "Claude Code-powered AI agent — content authoring, marking, and student support",
 ];

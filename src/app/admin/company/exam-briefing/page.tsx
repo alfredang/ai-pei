@@ -28,7 +28,7 @@ export default async function ExamBriefingPage({ searchParams }: { searchParams:
       <Notice msg={msg} err={err} />
       <PageHeading
         title="Exam Briefing"
-        description="Shown to students and trainers in the Exam area of every class page. Enter one point per line. Leave it blank to use the standard briefing."
+        description="Shown to students and teachers in the Exam area of every class page. Enter one point per line. Leave it blank to use the standard briefing."
       />
       <form action={save} className="glass p-6 space-y-5">
         <TextArea name="briefing" label="Briefing points (one per line)" rows={10} defaultValue={custom} placeholder={DEFAULT_EXAM_BRIEFING.join("\n")} />
@@ -40,7 +40,7 @@ export default async function ExamBriefingPage({ searchParams }: { searchParams:
         </div>
       </form>
       <section className="glass p-6 mt-6">
-        <h3 className="kicker mb-3">Preview (student and trainer view)</h3>
+        <h3 className="kicker mb-3">Preview (student and teacher view)</h3>
         <ul className="grid gap-2 text-sm list-disc pl-5">
           {points.map((p, i) => <li key={i}>{p}</li>)}
         </ul>

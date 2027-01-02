@@ -52,7 +52,7 @@ export default function EdToolsIndex() {
             </h1>
             <p className="mt-5 text-(--color-muted) text-lg max-w-3xl">
               Every Tertiary Infotech Academy deployment ships with a working set of classroom widgets, analytics
-              calculators, security labs, and statistical workbenches — so trainers stop renting{" "}
+              calculators, security labs, and statistical workbenches — so teachers stop renting{" "}
               <span className="text-white/80">Mentimeter</span>,{" "}
               <span className="text-white/80">Padlet</span>,{" "}
               <span className="text-white/80">Slido</span>, and a dozen single-tool SaaS subscriptions.
@@ -138,7 +138,7 @@ export default function EdToolsIndex() {
                 </h2>
                 <p className="mt-4 text-(--color-muted) leading-relaxed">
                   We deploy the full suite into your own cloud, configure WSQ/TPQA-compliant workflows, integrate
-                  with TPGateway, and migrate your existing learner data. Fixed-fee scoping, four-week typical
+                  with TPGateway, and migrate your existing student data. Fixed-fee scoping, four-week typical
                   go-live.
                 </p>
                 <ul className="mt-5 space-y-2 text-sm text-white/80">
@@ -151,7 +151,7 @@ export default function EdToolsIndex() {
               <ServiceLeadForm
                 source="edtools-index"
                 buttonLabel="Request a deployment quote →"
-                qualifyingPlaceholder="Tell us your learner volume, target go-live date, and any specific tools you need first…"
+                qualifyingPlaceholder="Tell us your student volume, target go-live date, and any specific tools you need first…"
               />
             </div>
           </Container>

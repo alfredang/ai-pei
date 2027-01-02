@@ -17,9 +17,9 @@ export function AILmsTmsShowcase() {
               for WSQ training providers.
             </h2>
             <p className="mt-6 text-(--color-muted) text-lg max-w-xl">
-              One platform for course delivery, learner tracking, attendance, certification, and
+              One platform for course delivery, student tracking, attendance, certification, and
               audit-ready reporting — supercharged by AI for course creation, marking, and
-              learner support.
+              student support.
             </p>
             <ul className="mt-8 space-y-3.5">
               {AI_LMS_TMS_FEATURES.map((f) => (
@@ -63,7 +63,7 @@ export function AILmsTmsShowcase() {
                   { label: "50+ EdTools", desc: "Flashcard, Padlet, Whiteboard, Live Q&A…", href: "/edtools" },
                   { label: "Google Meet · Zoom · Teams", desc: "Native live-class integration" },
                   { label: "Auto Enrolment + Invoicing", desc: "SkillsFuture claim workflows" },
-                  { label: "Claude Code Agent", desc: "Authoring, marking, learner support" },
+                  { label: "Claude Code Agent", desc: "Authoring, marking, student support" },
                 ].map((item) => {
                   const inner = (
                     <>

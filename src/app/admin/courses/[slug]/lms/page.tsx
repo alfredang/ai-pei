@@ -512,7 +512,7 @@ export default async function CourseLmsPage({
               ) : (
                 <>
                   <p className="text-sm text-(--color-muted)">
-                    Build each topic as in ai-mms: sub topics with URL links, embedded videos and the topic&rsquo;s quiz. Students and trainers see it on the class page. The module&rsquo;s exam is under Exams.
+                    Build each topic as in ai-mms: sub topics with URL links, embedded videos and the topic&rsquo;s quiz. Students and teachers see it on the class page. The module&rsquo;s exam is under Exams.
                   </p>
                   <LessonBuilder
                     initial={builderTopics}

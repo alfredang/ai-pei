@@ -44,7 +44,7 @@ export const EDTOOLS: EdTool[] = [
     features: [
       "Quick prompts for new cohorts and corporate workshops",
       "Random pair / small-group generator",
-      "Single-link join — no learner accounts required",
+      "Single-link join — no student accounts required",
     ],
   },
   {
@@ -77,11 +77,11 @@ export const EDTOOLS: EdTool[] = [
     slug: "word-cloud",
     name: "Word Cloud",
     category: "Interactive Classroom",
-    description: "Live word-cloud generator — learners contribute words on their phones and watch the cloud grow on the projector.",
+    description: "Live word-cloud generator — students contribute words on their phones and watch the cloud grow on the projector.",
     repo: "wordcloud",
     stack: ["JavaScript", "Canvas", "WebSocket"],
     features: [
-      "Live updates as learners submit",
+      "Live updates as students submit",
       "Stopword filtering + size weighting",
       "Export PNG/SVG for reports",
     ],
@@ -102,7 +102,7 @@ export const EDTOOLS: EdTool[] = [
     slug: "live-qa",
     name: "Live Q&A",
     category: "Interactive Classroom",
-    description: "Real-time audience Q&A — learners submit questions and upvote others, trainer answers in priority order.",
+    description: "Real-time audience Q&A — students submit questions and upvote others, teacher answers in priority order.",
     repo: "live-qna",
     demoUrl: "https://alfredang.github.io/live-qna/",
     stack: ["React", "Firebase", "Real-time"],
@@ -136,7 +136,7 @@ export const EDTOOLS: EdTool[] = [
     stack: ["React", "Real-time", "Media uploads"],
     features: [
       "Sticky-note style posts with image + link attachments",
-      "Trainer moderation controls",
+      "Teacher moderation controls",
       "Export the wall as PDF for assessment",
     ],
   },
@@ -144,7 +144,7 @@ export const EDTOOLS: EdTool[] = [
     slug: "collaborative-note",
     name: "Collaborative Note",
     category: "Interactive Classroom",
-    description: "Shared note-taking workspace — multiple learners write the same document, trainer sees everyone in real time.",
+    description: "Shared note-taking workspace — multiple students write the same document, teacher sees everyone in real time.",
     stack: ["React", "Yjs / CRDT", "WebSocket"],
     features: [
       "Real-time concurrent editing (CRDT-based)",
@@ -181,7 +181,7 @@ export const EDTOOLS: EdTool[] = [
     slug: "live-poll",
     name: "Live Poll",
     category: "Interactive Classroom",
-    description: "Real-time audience polling with bar-chart results — drop a link, learners vote, results animate live.",
+    description: "Real-time audience polling with bar-chart results — drop a link, students vote, results animate live.",
     stack: ["React", "Firebase", "Real-time"],
     features: [
       "Single-choice, multi-choice, ranking, and word-cloud modes",
@@ -279,7 +279,7 @@ export const EDTOOLS: EdTool[] = [
     features: [
       "10 common attack-and-defence scenarios",
       "No setup — runs entirely in the browser",
-      "Trainer view of learner attempts",
+      "Teacher view of student attempts",
     ],
   },
   {
@@ -509,7 +509,7 @@ export const EDTOOLS: EdTool[] = [
     repo: "singapore-cert-generator",
     stack: ["Solidity", "Ethereum", "OpenCerts"],
     features: [
-      "Batch issuance from learner CSV",
+      "Batch issuance from student CSV",
       "Public verification page",
       "Revocation registry",
     ],

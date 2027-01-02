@@ -48,7 +48,7 @@ export default function RealClientsPage() {
             </h1>
             <p className="mt-6 text-lg text-(--color-muted) max-w-3xl">
               Production deployments for Singapore training providers and professional bodies —
-              live, in use, and serving learners every day.
+              live, in use, and serving students every day.
             </p>
           </Container>
         </section>

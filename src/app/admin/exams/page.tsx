@@ -46,7 +46,7 @@ export default async function ExamsAdminPage({ searchParams }: { searchParams: P
         <div>
           <h1 className="page-title">Exams</h1>
           <p className="mt-1 text-sm text-(--color-muted)">
-            Write each course’s exam papers here: MCQ, Written Exam, Practical Exam, Case Study or Assignment. Trainers publish a ready exam to their class and grade it C or NYC.
+            Write each course’s exam papers here: MCQ, Written Exam, Practical Exam, Case Study or Assignment. Teachers publish a ready exam to their class and grade it C or NYC.
           </p>
         </div>
         <form className="flex gap-2">

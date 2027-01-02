@@ -44,7 +44,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "01. Advanced Certificate in AI Security Analyst",
     "title": "Advanced Certificate in AI Security Analyst",
     "qualification": "Advanced Certificate in AI Security Analyst",
-    "description": "The Advanced Certificate in AI Security Analyst equips cybersecurity practitioners with the specialised skills to secure AI and machine learning (ML) systems, defend against AI-driven threats, leverage AI to enhance security operations, and govern AI responsibly in line with global regulatory frameworks.\nUpon completion, learners will be able to identify and analyse AI-specific threats, implement security controls across the AI lifecycle, automate and augment security operations using AI tooling, and apply AI governance, risk and compliance (GRC) practices.\nEach module is consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session).",
+    "description": "The Advanced Certificate in AI Security Analyst equips cybersecurity practitioners with the specialised skills to secure AI and machine learning (ML) systems, defend against AI-driven threats, leverage AI to enhance security operations, and govern AI responsibly in line with global regulatory frameworks.\nUpon completion, students will be able to identify and analyse AI-specific threats, implement security controls across the AI lifecycle, automate and augment security operations using AI tooling, and apply AI governance, risk and compliance (GRC) practices.\nEach module is consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session).",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~3.5 months (part-time)",
@@ -141,7 +141,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "03. Advanced Certificate in Cybersecurity Operations Analyst",
     "title": "Advanced Certificate in Cybersecurity Operations Analyst",
     "qualification": "Advanced Certificate in Cybersecurity Operations Analyst",
-    "description": "The Advanced Certificate in Cybersecurity Operations Analyst equips learners with the practical, hands-on skills required to operate as front-line cybersecurity operations analysts.\nUpon successful completion, learners will demonstrate the ability to assess and safeguard networks, systems and applications; detect, analyse and respond to security incidents; apply principles of cybersecurity governance, risk and compliance; establish protective controls and manage vulnerabilities; and comprehend adversary behaviour in order to anticipate and counter attacks.\nThe course comprises five modules. Each module consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in Cybersecurity Operations Analyst equips students with the practical, hands-on skills required to operate as front-line cybersecurity operations analysts.\nUpon successful completion, students will demonstrate the ability to assess and safeguard networks, systems and applications; detect, analyse and respond to security incidents; apply principles of cybersecurity governance, risk and compliance; establish protective controls and manage vulnerabilities; and comprehend adversary behaviour in order to anticipate and counter attacks.\nThe course comprises five modules. Each module consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~4 months (part-time)",
@@ -153,35 +153,35 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "Foundations of IT and Cloud Infrastructure",
-        "learningObjective": "Learners will build the technical foundation for security operations, gaining the ability to analyse computer and cloud networking, devices, ports and protocols, network segmentation and tooling; work with operating systems, databases, the command line, virtualisation/containerisation and middleware; and understand applications, APIs, automated deployment, cloud applications and scripting/coding.",
+        "learningObjective": "Students will build the technical foundation for security operations, gaining the ability to analyse computer and cloud networking, devices, ports and protocols, network segmentation and tooling; work with operating systems, databases, the command line, virtualisation/containerisation and middleware; and understand applications, APIs, automated deployment, cloud applications and scripting/coding.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Security Monitoring and Incident Handling",
-        "learningObjective": "Learners will be able to detect incidents using data analytics, detection use cases, indicators of compromise/attack, logs, alerts and monitoring tools; and respond to incidents through incident handling and containment, forensic analysis, malware analysis, network traffic and packet analysis, and threat analysis.",
+        "learningObjective": "Students will be able to detect incidents using data analytics, detection use cases, indicators of compromise/attack, logs, alerts and monitoring tools; and respond to incidents through incident handling and containment, forensic analysis, malware analysis, network traffic and packet analysis, and threat analysis.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Governance, Risk and Compliance Fundamentals",
-        "learningObjective": "Learners will be able to apply cybersecurity principles including compliance, objectives, governance, risk management, roles and responsibilities and cybersecurity models; and assess cybersecurity risk across applications, cloud technology, data, networks, supply chain, systems/endpoints and web applications.",
+        "learningObjective": "Students will be able to apply cybersecurity principles including compliance, objectives, governance, risk management, roles and responsibilities and cybersecurity models; and assess cybersecurity risk across applications, cloud technology, data, networks, supply chain, systems/endpoints and web applications.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Protective Controls and Vulnerability Management",
-        "learningObjective": "Learners will be able to implement protective controls including contingency planning, identity and access management, and industry best-practice frameworks and standards; and perform vulnerability management through assessment, identification, remediation and tracking.",
+        "learningObjective": "Students will be able to implement protective controls including contingency planning, identity and access management, and industry best-practice frameworks and standards; and perform vulnerability management through assessment, identification, remediation and tracking.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Threat Intelligence and Adversary Analysis",
-        "learningObjective": "Learners will be able to analyse the threat landscape including attack vectors, threat actors and threat intelligence sources; and understand adversary means and methods including attack types, cyber attack stages, exploit techniques and penetration testing.",
+        "learningObjective": "Students will be able to analyse the threat landscape including attack vectors, threat actors and threat intelligence sources; and understand adversary means and methods including attack types, cyber attack stages, exploit techniques and penetration testing.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -193,7 +193,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "04. Advanced Certificate in AI Audit and Assurance",
     "title": "Advanced Certificate in AI Audit and Assurance",
     "qualification": "Advanced Certificate in AI Audit and Assurance",
-    "description": "The Advanced Certificate in AI Audit and Assurance equips professionals with the specialised skills to govern, assess and audit artificial intelligence and machine-learning systems.\nOn completing the course, learners will be equipped to guide responsible AI governance, manage AI-related risk and privacy, oversee AI operations throughout the solution lifecycle, and plan and conduct audits of AI systems using AI-specific techniques.\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in AI Audit and Assurance equips professionals with the specialised skills to govern, assess and audit artificial intelligence and machine-learning systems.\nOn completing the course, students will be equipped to guide responsible AI governance, manage AI-related risk and privacy, oversee AI operations throughout the solution lifecycle, and plan and conduct audits of AI systems using AI-specific techniques.\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~3.25 months (part-time)",
@@ -205,21 +205,21 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "AI Governance, Risk and Responsible AI",
-        "learningObjective": "Learners will be able to advise stakeholders on implementing AI solutions that meet organisational strategic goals; evaluate AI models, considerations and requirements; establish AI governance and program management practices; manage AI risk; implement privacy and data governance programs; and apply leading practices, ethics, regulations and standards for responsible and ethical AI.",
+        "learningObjective": "Students will be able to advise stakeholders on implementing AI solutions that meet organisational strategic goals; evaluate AI models, considerations and requirements; establish AI governance and program management practices; manage AI risk; implement privacy and data governance programs; and apply leading practices, ethics, regulations and standards for responsible and ethical AI.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "AI Operations and Solution Lifecycle Management",
-        "learningObjective": "Learners will be able to assess an organisation’s AI risk profile and readiness; manage data, development methodologies and the AI solution lifecycle; govern change management and the supervision of AI outputs, impacts and decisions; apply testing techniques for AI solutions; and identify threats, vulnerabilities and incident response practices specific to AI.",
+        "learningObjective": "Students will be able to assess an organisation’s AI risk profile and readiness; manage data, development methodologies and the AI solution lifecycle; govern change management and the supervision of AI outputs, impacts and decisions; apply testing techniques for AI solutions; and identify threats, vulnerabilities and incident response practices specific to AI.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Auditing AI Systems – Tools and Techniques",
-        "learningObjective": "Learners will be able to optimise audit outcomes for AI systems through innovation; plan and design AI audits; apply audit testing, sampling and evidence-collection techniques; assure audit data quality using data analytics; and produce effective AI audit outputs and reports.",
+        "learningObjective": "Students will be able to optimise audit outcomes for AI systems through innovation; plan and design AI audits; apply audit testing, sampling and evidence-collection techniques; assure audit data quality using data analytics; and produce effective AI audit outputs and reports.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -231,7 +231,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "05. Advanced Certificate in AI Risk Management",
     "title": "Advanced Certificate in AI Risk Management",
     "qualification": "Advanced Certificate in AI Risk Management",
-    "description": "The Advanced Certificate in AI Risk Management equips professionals with the specialised skills to identify, assess, treat and govern the risks arising from artificial intelligence and machine-learning systems.\nBy the end of the course, learners will be equipped to embed AI risk governance within existing enterprise frameworks, oversee risk at every stage of the AI life cycle, and deliver a complete AI risk program that covers risk assessment, treatment, controls, monitoring, supply chain risk and incident response..\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in AI Risk Management equips professionals with the specialised skills to identify, assess, treat and govern the risks arising from artificial intelligence and machine-learning systems.\nBy the end of the course, students will be equipped to embed AI risk governance within existing enterprise frameworks, oversee risk at every stage of the AI life cycle, and deliver a complete AI risk program that covers risk assessment, treatment, controls, monitoring, supply chain risk and incident response..\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~3.25 months (part-time)",
@@ -243,21 +243,21 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "AI Governance, Compliance and Ethical Risk Foundations",
-        "learningObjective": "Learners will be able to integrate AI risk governance with organisational frameworks; evaluate AI models, frameworks, strategies and use cases; align AI with organisational processes; establish AI ownership, oversight and accountability; develop AI policies, procedures and training; and address regulatory compliance, legal considerations, trustworthiness and the ethical and societal implications of AI (e.g., ESG).",
+        "learningObjective": "Students will be able to integrate AI risk governance with organisational frameworks; evaluate AI models, frameworks, strategies and use cases; align AI with organisational processes; establish AI ownership, oversight and accountability; develop AI policies, procedures and training; and address regulatory compliance, legal considerations, trustworthiness and the ethical and societal implications of AI (e.g., ESG).",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Managing Risk Across the AI Life Cycle",
-        "learningObjective": "Learners will be able to manage risk across the AI life cycle, including AI design, development/procurement and documentation; model training, testing and validation; implementation, maintenance and decommissioning; and AI data and asset management.",
+        "learningObjective": "Students will be able to manage risk across the AI life cycle, including AI design, development/procurement and documentation; model training, testing and validation; implementation, maintenance and decommissioning; and AI data and asset management.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "End-to-End AI Risk Program: Controls, Monitoring and Incident Response",
-        "learningObjective": "Learners will be able to manage an AI risk program end to end, including risk scenario identification and assessment (threats, vulnerabilities and attacks); risk treatment strategies; controls evaluation, selection and validation; risk metrics, monitoring and reporting; AI supply chain and third-party risk; and AI incident response, business impact analysis, business continuity and disaster recovery.",
+        "learningObjective": "Students will be able to manage an AI risk program end to end, including risk scenario identification and assessment (threats, vulnerabilities and attacks); risk treatment strategies; controls evaluation, selection and validation; risk metrics, monitoring and reporting; AI supply chain and third-party risk; and AI incident response, business impact analysis, business continuity and disaster recovery.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -269,7 +269,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "06. Advanced Certificate in AI Security and Governance Management",
     "title": "Advanced Certificate in AI Security and Governance Management",
     "qualification": "Advanced Certificate in AI Security and Governance Management",
-    "description": "The Advanced Certificate in AI Security and Governance Management equips professionals with the specialised skills to govern, manage and secure artificial intelligence and machine-learning systems across the enterprise.\nBy the end of the programme, learners will be equipped to build and lead AI security governance and programmes, evaluate and mitigate AI-related risks, threats, vulnerabilities and supply chain exposures, and architect, implement and monitor security controls purpose-built for AI systems.\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in AI Security and Governance Management equips professionals with the specialised skills to govern, manage and secure artificial intelligence and machine-learning systems across the enterprise.\nBy the end of the programme, students will be equipped to build and lead AI security governance and programmes, evaluate and mitigate AI-related risks, threats, vulnerabilities and supply chain exposures, and architect, implement and monitor security controls purpose-built for AI systems.\nThe course comprises three modules. Each module consists of 13 sessions (12 teaching + 1 assessment), conducted live online for 3 days a week, 7:00 PM – 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~3.25 months (part-time)",
@@ -281,21 +281,21 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "AI Governance, Policy and Program Leadership",
-        "learningObjective": "Learners will be able to advise stakeholders on implementing AI security solutions through effective policy, data governance, program management and incident response; address stakeholder considerations, industry frameworks and regulatory requirements; develop AI-related strategies, policies and procedures; manage the AI asset and data life cycle; build and manage an AI security program; and establish business continuity and incident response.",
+        "learningObjective": "Students will be able to advise stakeholders on implementing AI security solutions through effective policy, data governance, program management and incident response; address stakeholder considerations, industry frameworks and regulatory requirements; develop AI-related strategies, policies and procedures; manage the AI asset and data life cycle; build and manage an AI security program; and establish business continuity and incident response.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Managing AI Risks, Threats and Supply Chains",
-        "learningObjective": "Learners will be able to assess and manage risks, threats, vulnerabilities and supply chain issues related to enterprise-wide AI adoption, including AI risk assessment, thresholds and treatment; AI threat and vulnerability management; and AI vendor and supply chain management.",
+        "learningObjective": "Students will be able to assess and manage risks, threats, vulnerabilities and supply chain issues related to enterprise-wide AI adoption, including AI risk assessment, thresholds and treatment; AI threat and vulnerability management; and AI vendor and supply chain management.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "AI Security Architecture, Controls and Monitoring",
-        "learningObjective": "Learners will be able to apply security technologies, techniques and controls tailored to AI systems, including AI security architecture and design; the AI life cycle (model selection, training and validation); data management controls; privacy, ethical, trust and safety controls; and security controls and monitoring.",
+        "learningObjective": "Students will be able to apply security technologies, techniques and controls tailored to AI systems, including AI security architecture and design; the AI life cycle (model selection, training and validation); data management controls; privacy, ethical, trust and safety controls; and security controls and monitoring.",
         "teachingSessions": 12,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -307,7 +307,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "07. Advanced Certificate in Digital Asset Compliance and Blockchain Risk Operations",
     "title": "Advanced Certificate in Digital Asset Compliance and Blockchain Risk Operations",
     "qualification": "Advanced Certificate in Digital Asset Compliance and Blockchain Risk Operations",
-    "description": "The Advanced Certificate in Digital Asset Compliance and Blockchain Risk Operations equips learners with practical skills to support compliance operations, AML controls, blockchain risk monitoring and investigations across cryptocurrency, fintech and Web3 environments.\nUpon successful completion, learners will be able to analyse digital asset activity, conduct customer and wallet risk reviews, monitor suspicious transaction patterns, support sanctions and regulatory controls, prepare compliance documentation, and apply automation or analytics tools responsibly in operational workflows.",
+    "description": "The Advanced Certificate in Digital Asset Compliance and Blockchain Risk Operations equips students with practical skills to support compliance operations, AML controls, blockchain risk monitoring and investigations across cryptocurrency, fintech and Web3 environments.\nUpon successful completion, students will be able to analyse digital asset activity, conduct customer and wallet risk reviews, monitor suspicious transaction patterns, support sanctions and regulatory controls, prepare compliance documentation, and apply automation or analytics tools responsibly in operational workflows.",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~4 months (part-time)",
@@ -319,35 +319,35 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "Digital Asset Ecosystem, Market Infrastructure and Regulation",
-        "learningObjective": "Learners will be able to explain the purpose of compliance controls in cryptocurrency, fintech and Web3 environments; describe blockchain, wallet, token, exchange and custody infrastructure; and compare key regulatory expectations affecting virtual asset service providers, including licensing, Travel Rule, custody, market conduct and consumer protection obligations.",
+        "learningObjective": "Students will be able to explain the purpose of compliance controls in cryptocurrency, fintech and Web3 environments; describe blockchain, wallet, token, exchange and custody infrastructure; and compare key regulatory expectations affecting virtual asset service providers, including licensing, Travel Rule, custody, market conduct and consumer protection obligations.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Customer Due Diligence, AML and Sanctions Controls",
-        "learningObjective": "Learners will be able to apply customer identification, verification, enhanced due diligence and ongoing review concepts to digital asset activity; recognise money laundering, fraud, scams, sanctions and high-risk exposure indicators; and operate screening, escalation, case management and quality assurance workflows for compliance alerts.",
+        "learningObjective": "Students will be able to apply customer identification, verification, enhanced due diligence and ongoing review concepts to digital asset activity; recognise money laundering, fraud, scams, sanctions and high-risk exposure indicators; and operate screening, escalation, case management and quality assurance workflows for compliance alerts.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "On-Chain Monitoring, Wallet Exposure Review and Investigations",
-        "learningObjective": "Learners will be able to set up and triage monitoring scenarios for deposits, withdrawals, swaps, bridges and high-risk transaction patterns; assess wallet risk using clustering, attribution, exposure tracing and counterparty analysis; and prepare defensible investigation summaries that map fund flows and support compliance, fraud and enforcement decisions.",
+        "learningObjective": "Students will be able to set up and triage monitoring scenarios for deposits, withdrawals, swaps, bridges and high-risk transaction patterns; assess wallet risk using clustering, attribution, exposure tracing and counterparty analysis; and prepare defensible investigation summaries that map fund flows and support compliance, fraud and enforcement decisions.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "DeFi, Token Risk, RegTech and AI-Assisted Monitoring",
-        "learningObjective": "Learners will be able to identify compliance risks associated with decentralised exchanges, lending protocols, mixers, bridges, smart contracts and collectible token marketplaces; use analytics, automation and AI-assisted tools to support alert routing, risk scoring and case prioritisation; and define governance controls for model outputs, human review, limitations and auditability.",
+        "learningObjective": "Students will be able to identify compliance risks associated with decentralised exchanges, lending protocols, mixers, bridges, smart contracts and collectible token marketplaces; use analytics, automation and AI-assisted tools to support alert routing, risk scoring and case prioritisation; and define governance controls for model outputs, human review, limitations and auditability.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Governance, Reporting and Applied Compliance Projects",
-        "learningObjective": "Learners will be able to apply secure handling, privacy, confidentiality and professional conduct practices for customer records, wallet data and evidence files; prepare compliance reports, investigation memos, dashboards, management summaries and audit trails; and complete applied case projects covering onboarding review, alert triage, wallet investigation, sanctions escalation and final recommendations.",
+        "learningObjective": "Students will be able to apply secure handling, privacy, confidentiality and professional conduct practices for customer records, wallet data and evidence files; prepare compliance reports, investigation memos, dashboards, management summaries and audit trails; and complete applied case projects covering onboarding review, alert triage, wallet investigation, sanctions escalation and final recommendations.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -359,7 +359,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "08. Advanced Certificate in Enterprise Blockchain Solution Architecture",
     "title": "Advanced Certificate in Enterprise Blockchain Solution Architecture",
     "qualification": "Advanced Certificate in Enterprise Blockchain Solution Architecture",
-    "description": "The Advanced Certificate in Enterprise Blockchain Solution Architecture equips learners with practical skills to analyse business requirements, design decentralised and permissioned ledger solutions, operate blockchain network components, and evaluate platform choices for enterprise use cases.\nUpon successful completion, learners will demonstrate the ability to explain distributed ledger concepts; design secure, scalable blockchain architectures; select suitable development tools, node infrastructure, consensus models and storage patterns; compare major enterprise blockchain platforms; apply governance and risk controls; and produce an implementation-ready blockchain solution blueprint.\nThe course comprises five modules. Each module consists of 10 sessions: 9 teaching sessions and 1 assessment session. The modules are delivered through live online classes, guided demonstrations, hands-on labs and applied design activities. The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in Enterprise Blockchain Solution Architecture equips students with practical skills to analyse business requirements, design decentralised and permissioned ledger solutions, operate blockchain network components, and evaluate platform choices for enterprise use cases.\nUpon successful completion, students will demonstrate the ability to explain distributed ledger concepts; design secure, scalable blockchain architectures; select suitable development tools, node infrastructure, consensus models and storage patterns; compare major enterprise blockchain platforms; apply governance and risk controls; and produce an implementation-ready blockchain solution blueprint.\nThe course comprises five modules. Each module consists of 10 sessions: 9 teaching sessions and 1 assessment session. The modules are delivered through live online classes, guided demonstrations, hands-on labs and applied design activities. The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~17 weeks / ~4 months (part-time)",
@@ -371,35 +371,35 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "Distributed Ledger and Blockchain Core Concepts",
-        "learningObjective": "Learners will be able to explain the purpose of distributed ledgers in enterprise environments; describe blocks, transactions, hashing, consensus, wallets, tokens and smart contracts; compare public, private and consortium network models; and identify common enterprise blockchain use cases across finance, supply chain, identity, records management and digital assets.",
+        "learningObjective": "Students will be able to explain the purpose of distributed ledgers in enterprise environments; describe blocks, transactions, hashing, consensus, wallets, tokens and smart contracts; compare public, private and consortium network models; and identify common enterprise blockchain use cases across finance, supply chain, identity, records management and digital assets.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Blockchain Architecture and Enterprise Solution Design",
-        "learningObjective": "Learners will be able to describe the responsibilities of a blockchain solution architect; gather stakeholder, business, technical and governance requirements; design network topology, identity, access control, consensus, data flow and integration patterns; evaluate scalability and performance considerations; and produce an implementation-ready enterprise blockchain solution blueprint.",
+        "learningObjective": "Students will be able to describe the responsibilities of a blockchain solution architect; gather stakeholder, business, technical and governance requirements; design network topology, identity, access control, consensus, data flow and integration patterns; evaluate scalability and performance considerations; and produce an implementation-ready enterprise blockchain solution blueprint.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Blockchain Development Infrastructure and Node Operations",
-        "learningObjective": "Learners will be able to identify suitable blockchain tools, frameworks, wallets, explorers, APIs, SDKs and deployment utilities; set up and configure blockchain network nodes; explain node synchronisation, connectivity, monitoring and resilience requirements; and apply operational practices for maintaining distributed ledger infrastructure.",
+        "learningObjective": "Students will be able to identify suitable blockchain tools, frameworks, wallets, explorers, APIs, SDKs and deployment utilities; set up and configure blockchain network nodes; explain node synchronisation, connectivity, monitoring and resilience requirements; and apply operational practices for maintaining distributed ledger infrastructure.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Governance, Security, Risk and Decentralised Data Controls",
-        "learningObjective": "Learners will be able to identify technical, operational, regulatory and project risks in blockchain deployments; define security and governance controls; compare off-chain, decentralised and hybrid storage approaches; explain data integrity, privacy, retrieval and cost considerations; and recommend mitigation measures for responsible enterprise implementation.",
+        "learningObjective": "Students will be able to identify technical, operational, regulatory and project risks in blockchain deployments; define security and governance controls; compare off-chain, decentralised and hybrid storage approaches; explain data integrity, privacy, retrieval and cost considerations; and recommend mitigation measures for responsible enterprise implementation.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Enterprise Blockchain Platform Architectures",
-        "learningObjective": "Learners will be able to evaluate Ethereum-based architectures, Hyperledger Fabric permissioned ledgers, Corda workflow networks, Cardano ecosystem architecture and Quorum private Ethereum networks; compare platform-specific identity, permissioning, privacy, consensus, smart contract and workflow models; assess design trade-offs; and recommend suitable platform and integration approaches for enterprise use cases.",
+        "learningObjective": "Students will be able to evaluate Ethereum-based architectures, Hyperledger Fabric permissioned ledgers, Corda workflow networks, Cardano ecosystem architecture and Quorum private Ethereum networks; compare platform-specific identity, permissioning, privacy, consensus, smart contract and workflow models; assess design trade-offs; and recommend suitable platform and integration approaches for enterprise use cases.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -411,7 +411,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "09. Advanced Certificate in Enterprise Information Security Leadership",
     "title": "Advanced Certificate in Enterprise Information Security Leadership",
     "qualification": "Advanced Certificate in Enterprise Information Security Leadership",
-    "description": "This Advanced Certificate develops enterprise-level competency in governing, designing, validating and operating secure information systems. Each of the 5 modules consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 sessions per week, 7:00 PM - 10:00 PM (3 hours per session). The full course comprises 50 live online sessions and 150 total course hours.\nUpon successful completion, learners will demonstrate the ability to govern information security and risk while protecting information assets; design secure architecture, cryptographic controls and protected network communications; manage digital identity, access control and security assurance activities; coordinate cyber defence operations, incident response, continuity and recovery; and embed secure development, software supply chain and application security practices into delivery workflows.",
+    "description": "This Advanced Certificate develops enterprise-level competency in governing, designing, validating and operating secure information systems. Each of the 5 modules consists of 10 sessions (9 teaching + 1 assessment), conducted live online for 3 sessions per week, 7:00 PM - 10:00 PM (3 hours per session). The full course comprises 50 live online sessions and 150 total course hours.\nUpon successful completion, students will demonstrate the ability to govern information security and risk while protecting information assets; design secure architecture, cryptographic controls and protected network communications; manage digital identity, access control and security assurance activities; coordinate cyber defence operations, incident response, continuity and recovery; and embed secure development, software supply chain and application security practices into delivery workflows.",
     "modeOfDelivery": "E-learning (100% live synchronous virtual)",
     "fullOrPartTime": "part-time",
     "durationMonths": "approx. 3.9 months / 16.7 weeks (part-time)",
@@ -423,35 +423,35 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "Enterprise Security Governance, Risk and Information Asset Protection",
-        "learningObjective": "Learners will be able to apply professional ethics, governance structures, policy frameworks and accountability models; analyse legal, privacy, compliance, investigation and third-party risk considerations; identify information assets, owners, custodians and usage requirements; and apply classification, handling, retention, disposal and lifecycle protection practices.",
+        "learningObjective": "Students will be able to apply professional ethics, governance structures, policy frameworks and accountability models; analyse legal, privacy, compliance, investigation and third-party risk considerations; identify information assets, owners, custodians and usage requirements; and apply classification, handling, retention, disposal and lifecycle protection practices.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Secure Architecture, Engineering, Cryptography and Communications",
-        "learningObjective": "Learners will be able to apply secure design principles such as least privilege, defence in depth, secure defaults and zero-trust thinking; evaluate system, cloud, container, embedded, IoT and virtualisation risks; select suitable cryptographic and lifecycle controls; and recommend secure network, protocol, segmentation, wireless/mobile, cloud networking and remote-access designs.",
+        "learningObjective": "Students will be able to apply secure design principles such as least privilege, defence in depth, secure defaults and zero-trust thinking; evaluate system, cloud, container, embedded, IoT and virtualisation risks; select suitable cryptographic and lifecycle controls; and recommend secure network, protocol, segmentation, wireless/mobile, cloud networking and remote-access designs.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Digital Identity, Access Control and Security Assurance",
-        "learningObjective": "Learners will be able to design identification, authentication, federation, credential, single sign-on and access lifecycle controls across information, systems, devices, facilities, applications and services; plan internal, external and third-party assessment, testing and audit strategies; and analyse validation evidence to report remediation priorities.",
+        "learningObjective": "Students will be able to design identification, authentication, federation, credential, single sign-on and access lifecycle controls across information, systems, devices, facilities, applications and services; plan internal, external and third-party assessment, testing and audit strategies; and analyse validation evidence to report remediation priorities.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Cyber Defence Operations, Incident Response and Resilience",
-        "learningObjective": "Learners will be able to support investigations, evidence handling, monitoring, threat intelligence and SIEM/IDPS operations; apply configuration, patch, vulnerability, incident, change and resource protection practices; and coordinate recovery, continuity and safety activities.",
+        "learningObjective": "Students will be able to support investigations, evidence handling, monitoring, threat intelligence and SIEM/IDPS operations; apply configuration, patch, vulnerability, incident, change and resource protection practices; and coordinate recovery, continuity and safety activities.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Secure Software Lifecycle, DevSecOps and Application Protection",
-        "learningObjective": "Learners will be able to integrate security into development methodologies, DevOps/DevSecOps and operational maintenance; assess development ecosystems, CI/CD pipelines, repositories and application testing; and evaluate acquired software, open-source components and secure coding standards.",
+        "learningObjective": "Students will be able to integrate security into development methodologies, DevOps/DevSecOps and operational maintenance; assess development ecosystems, CI/CD pipelines, repositories and application testing; and evaluate acquired software, open-source components and secure coding standards.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
@@ -463,7 +463,7 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "folder": "10. Advanced Certificate in Applied Quantum Computing",
     "title": "Advanced Certificate in Applied Quantum Computing",
     "qualification": "Advanced Certificate in Quantum Computing",
-    "description": "The Advanced Certificate in Applied Quantum Computing equips learners with practical, hands-on capability to understand quantum computing concepts, build quantum circuits using quantum computing software, and interpret circuit behaviour across simulation and selected hardware or cloud-based environments. Upon successful completion, learners will be able to explain qubits and quantum states; apply logic gates and circuit construction methods; describe selected quantum algorithms; explain quantum cryptography concepts; and discuss quantum error correction and fault-tolerant quantum computers.\nThe course comprises five modules. Each module consists of 10 sessions (9 instructional sessions + 1 assessment session), conducted live online for 3 nights per week, 7:00 PM - 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
+    "description": "The Advanced Certificate in Applied Quantum Computing equips students with practical, hands-on capability to understand quantum computing concepts, build quantum circuits using quantum computing software, and interpret circuit behaviour across simulation and selected hardware or cloud-based environments. Upon successful completion, students will be able to explain qubits and quantum states; apply logic gates and circuit construction methods; describe selected quantum algorithms; explain quantum cryptography concepts; and discuss quantum error correction and fault-tolerant quantum computers.\nThe course comprises five modules. Each module consists of 10 sessions (9 instructional sessions + 1 assessment session), conducted live online for 3 nights per week, 7:00 PM - 10:00 PM (3 hours per session). The learning objective for each module is as follows:",
     "modeOfDelivery": "E-learning (100% synchronous live virtual classes)",
     "fullOrPartTime": "part-time",
     "durationMonths": "~4 months (part-time)",
@@ -475,35 +475,35 @@ export const COURSE_PROPOSALS: CourseProposal[] = [
     "modules": [
       {
         "title": "Overview of Quantum Computing",
-        "learningObjective": "Learners will explain the fundamentals of quantum computing, including qubits, superposition, measurement, quantum hardware concepts and the practical role of quantum computing software.",
+        "learningObjective": "Students will explain the fundamentals of quantum computing, including qubits, superposition, measurement, quantum hardware concepts and the practical role of quantum computing software.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Logic Gates and Quantum Circuits",
-        "learningObjective": "Learners will build and interpret basic quantum circuits, apply single-qubit and multi-qubit logic gates, configure measurements and compare simulated circuit behaviour.",
+        "learningObjective": "Students will build and interpret basic quantum circuits, apply single-qubit and multi-qubit logic gates, configure measurements and compare simulated circuit behaviour.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Quantum Algorithms",
-        "learningObjective": "Learners will describe the structure and purpose of selected quantum algorithms, implement introductory algorithm patterns and analyse how quantum computation differs from classical approaches.",
+        "learningObjective": "Students will describe the structure and purpose of selected quantum algorithms, implement introductory algorithm patterns and analyse how quantum computation differs from classical approaches.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Quantum Cryptography",
-        "learningObjective": "Learners will explain quantum cryptography concepts, including quantum key distribution, secure communication principles and the cybersecurity implications of quantum technologies.",
+        "learningObjective": "Students will explain quantum cryptography concepts, including quantum key distribution, secure communication principles and the cybersecurity implications of quantum technologies.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3
       },
       {
         "title": "Quantum Error Correction and Fault-Tolerant Quantum Computers",
-        "learningObjective": "Learners will describe common sources of quantum error, explain error-correction concepts and discuss why fault tolerance is essential for reliable quantum computing systems.",
+        "learningObjective": "Students will describe common sources of quantum error, explain error-correction concepts and discuss why fault tolerance is essential for reliable quantum computing systems.",
         "teachingSessions": 9,
         "assessmentSessions": 1,
         "sessionHours": 3

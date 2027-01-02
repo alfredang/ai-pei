@@ -64,7 +64,7 @@ const TIMELINE = [
     icon: HiChatBubbleLeftRight,
     accent: "blue" as const,
     body:
-      "Gap analysis against the OR + Course Application checklist. We confirm your readiness for Stage 1 (entity, financials, track record) and Stage 2 (premises, policies, learner agreement).",
+      "Gap analysis against the OR + Course Application checklist. We confirm your readiness for Stage 1 (entity, financials, track record) and Stage 2 (premises, policies, student agreement).",
   },
   {
     id: "quotation",
@@ -82,7 +82,7 @@ const TIMELINE = [
     icon: HiRocketLaunch,
     accent: "amber" as const,
     body:
-      "We co-author your QMS, policies and SOPs, build your Course Application, prepare your learner agreement, and coach you for the onsite SSG assessment.",
+      "We co-author your QMS, policies and SOPs, build your Course Application, prepare your student agreement, and coach you for the onsite SSG assessment.",
   },
   {
     id: "become-ato",
@@ -180,10 +180,10 @@ const STAGE_1 = [
 ];
 
 const STAGE_2 = [
-  "Website and brochure information disclosure (course, fees, funding, trainers, premises)",
+  "Website and brochure information disclosure (course, fees, funding, teachers, premises)",
   "Premises write-up + photographs of training and assessment rooms",
   "Rental invoice or lease agreement (no P.O. Box addresses)",
-  "Sample learner agreement / registration form with SkillsFuture Credit and SSG funding amounts",
+  "Sample student agreement / registration form with SkillsFuture Credit and SSG funding amounts",
   "Policies & Operations Manual covering Course Administration and Outcomes",
   "Half-day onsite SSG assessment of your policies and operations",
 ];
@@ -199,7 +199,7 @@ const FAQ = [
   },
   {
     q: "Do I need an existing training track record?",
-    a: "Yes. SSG requires at least one year of training and education delivery, conducted regularly (at least quarterly), with documented lesson plans, assessment plans, attendance and learner feedback. We help you compile and present this evidence.",
+    a: "Yes. SSG requires at least one year of training and education delivery, conducted regularly (at least quarterly), with documented lesson plans, assessment plans, attendance and student feedback. We help you compile and present this evidence.",
   },
   {
     q: "What's the difference between Public, In-House and Both?",
@@ -314,7 +314,7 @@ export default function SsgAtoApplicationPage() {
                   >
                     SSG/TPGateway Organisation Registration
                   </a>{" "}
-                  and Course Application — QMS, policies, SOPs, learner agreement, course
+                  and Course Application — QMS, policies, SOPs, student agreement, course
                   submission and the half-day onsite SSG assessment. Fixed-fee. Predictable
                   timeline.
                 </p>
@@ -369,7 +369,7 @@ export default function SsgAtoApplicationPage() {
               {[
                 {
                   title: "SkillsFuture Credit access",
-                  body: "Learners can apply SSG subsidies and SkillsFuture Credit to your fees, removing a major adoption barrier.",
+                  body: "Students can apply SSG subsidies and SkillsFuture Credit to your fees, removing a major adoption barrier.",
                 },
                 {
                   title: "Government & enterprise procurement",
@@ -580,7 +580,7 @@ export default function SsgAtoApplicationPage() {
                   <span className="gradient-text">ATO submission package</span>.
                 </h2>
                 <p className="text-(--color-muted)">
-                  You bring the business, the trainers and the training track record. We
+                  You bring the business, the teachers and the training track record. We
                   build everything SSG asks to see.
                 </p>
               </div>
@@ -588,7 +588,7 @@ export default function SsgAtoApplicationPage() {
                 {[
                   "QMS, policies and SOPs aligned to Terms for Training Providers",
                   "ATO submission package — OR + Course Application",
-                  "Sample learner agreement with SkillsFuture Credit and SSG funding terms",
+                  "Sample student agreement with SkillsFuture Credit and SSG funding terms",
                   "Training premises write-up and evidence pack",
                   "Pre-audit gap assessment and remediation roadmap",
                   "Audit-readiness coaching for the half-day onsite SSG assessment",
