@@ -13,7 +13,7 @@ export async function nextInvoiceNo(base: "TC" | "PEI" = "TC"): Promise<string> 
   const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" }); // YYYY-MM-DD
   const prefix = `${base}${d.slice(2, 4)}-${d.slice(5, 7)}${d.slice(8, 10)}-`;
   const [row] = await db
-    .select({ n: sql<number>`coalesce(max(nullif(regexp_replace(substring(${invoices.invoiceNo} from ${prefix.length + 1}), '[^0-9]', '', 'g'), '')::int), 0)::int` })
+    .select({ n: sql<number>`coalesce(max(nullif(regexp_replace(substring(${invoices.invoiceNo} from ${prefix.length + 1}::int), '[^0-9]', '', 'g'), '')::int), 0)::int` })
     .from(invoices)
     .where(like(invoices.invoiceNo, `${prefix}%`));
   return `${prefix}${(row?.n ?? 0) + 1}`;
