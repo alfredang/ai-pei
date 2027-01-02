@@ -37,7 +37,7 @@ export default async function AttendanceSheetPage({ params }: { params: Promise<
 
   return (
     <div className="grid gap-4">
-      <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
+      <style>{"@page { size: A4 landscape; margin: 10mm; } @media print { html, body, [data-ui=backend] { background: #fff !important; min-height: 0 !important; } }"}</style>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={`/lms/classes/${classId}?tab=attendance`} className="text-sm text-(--color-muted) hover:text-(--color-cyan)">‹ Back to attendance</Link>
         <div className="flex gap-2">
@@ -48,7 +48,7 @@ export default async function AttendanceSheetPage({ params }: { params: Promise<
 
       {days.length === 0 && <p className="portal-panel p-5 text-(--color-muted)">This class has no sessions yet.</p>}
       {days.map((day, p) => (
-        <article key={day.date} className="portal-panel p-6 grid gap-4 bg-[#fff] text-black print:shadow-none print:border-0 print:p-0 break-after-page">
+        <article key={day.date} className="portal-panel p-6 grid gap-4 bg-[#fff] text-black print:shadow-none print:border-0 print:p-0 [&:not(:last-of-type)]:break-after-page">
           <header className="flex flex-wrap items-center gap-3 border-b border-black/20 pb-3">
             {brand.logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element

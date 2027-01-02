@@ -701,7 +701,7 @@ async function Overview({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {openNow && !teaching && <Link href={checkinPath(classId)} className="portal-btn-sm">Check in</Link>}
+              {openNow && !teaching && <a href={checkinPath(classId)} className="portal-btn-sm">Check in</a>}
               {teaching && <Link href={`${base}/qr?show=checkin`} className="portal-btn-sm">Check-in QR</Link>}
               <Link href={`${base}?tab=attendance`} className="portal-btn-ghost">{teaching ? "Take attendance" : "My attendance"}</Link>
             </div>
