@@ -60,7 +60,12 @@ export async function applyRegistration(email: string, p: RegistrationPayload) {
       role: p.role,
       status: p.role === "student" ? "enrolled" : "pending",
     })
-    .onConflictDoNothing();
+    // A walk-in who registers properly gets a real place; any other earlier place is left as it is.
+    .onConflictDoUpdate({
+      target: [classMembers.classId, classMembers.userId, classMembers.role],
+      set: { status: p.role === "student" ? "enrolled" : "pending" },
+      setWhere: eq(classMembers.status, "walkin"),
+    });
   // An earlier place in the class is kept as it is (an approved teacher stays approved).
   const [member] = await db
     .select({ status: classMembers.status })

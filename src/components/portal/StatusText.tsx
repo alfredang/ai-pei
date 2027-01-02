@@ -13,6 +13,7 @@ const MEMBER: Record<string, [string, string]> = {
   pending: ["… Pending", "status-warn"],
   withdrawn: ["✕ Withdrawn", "status-bad"],
   completed: ["✓ Completed", "status-muted"],
+  walkin: ["◇ Walk-in", "status-info"],
 };
 
 const ATTENDANCE: Record<string, [string, string]> = {

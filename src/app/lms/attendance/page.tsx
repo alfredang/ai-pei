@@ -34,6 +34,9 @@ export default async function AttendanceOverviewPage() {
       ? db
           .select({ sessionId: attendance.sessionId, n: sql<number>`count(*)::int`, present: sql<number>`count(*) filter (where ${attendance.status} in ('present','late'))::int` })
           .from(attendance)
+          .innerJoin(classSessions, eq(classSessions.id, attendance.sessionId))
+          // Marks of enrolled students only: walk-ins are not counted against the class size.
+          .innerJoin(classMembers, and(eq(classMembers.classId, classSessions.classId), eq(classMembers.userId, attendance.userId), eq(classMembers.role, "student"), inArray(classMembers.status, ["enrolled", "completed"])))
           .where(inArray(attendance.sessionId, sessionIds))
           .groupBy(attendance.sessionId)
       : [],
@@ -58,7 +61,7 @@ export default async function AttendanceOverviewPage() {
       <div>
         <h1 className="page-title">E-Attendance</h1>
         <p className="text-(--color-muted)">
-          Sessions of your classes. Show the class QR code: students sign with a finger to check in, from 30 minutes before a session. Open a session to mark or correct attendance and sign as the teacher.
+          Sessions of your classes. Show the class QR code: students sign with a finger to check in, between the start and end of a session. Open a session to mark or correct attendance and sign as the teacher.
         </p>
       </div>
       {groups.map(([label, list]) => (

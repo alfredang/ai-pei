@@ -1,27 +1,35 @@
 /**
- * Data for the signed attendance sheet (PEI format: one row per student, one
- * column per class day, the signature in each cell, the trainer's signature
- * underneath) and its CSV export.
+ * Data for the signed attendance sheet (one page per class day, as on ai-mms)
+ * and the Excel download. Walk-ins are on the record, so they are listed too.
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { attendance, attendanceSignatures, classSessions, users } from "@/db/schema";
+import { attendance, attendanceSignatures, classMembers, classSessions, users } from "@/db/schema";
 import { classRoster } from "@/lib/lms";
+import { sessionLabels } from "@/lib/session-labels";
 
 export async function attendanceSheetData(classId: number) {
   const sessions = await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime));
-  const students = (await classRoster(classId)).filter((r) => r.role === "student" && r.status !== "withdrawn");
+  const students = (await classRoster(classId, { walkins: true }))
+    .filter((r) => r.role === "student" && r.status !== "withdrawn")
+    .sort((a, b) => a.name.localeCompare(b.name));
   const ids = sessions.map((s) => s.id);
-  const [marks, sigs] = ids.length
-    ? await Promise.all([
-        db.select().from(attendance).where(inArray(attendance.sessionId, ids)),
-        db
+  const [marks, sigs, teachers] = await Promise.all([
+    ids.length ? db.select().from(attendance).where(inArray(attendance.sessionId, ids)) : [],
+    ids.length
+      ? db
           .select({ s: attendanceSignatures, name: users.name })
           .from(attendanceSignatures)
           .innerJoin(users, eq(users.id, attendanceSignatures.userId))
-          .where(inArray(attendanceSignatures.sessionId, ids)),
-      ])
-    : [[], []];
+          .where(inArray(attendanceSignatures.sessionId, ids))
+      : [],
+    db
+      .select({ name: users.name })
+      .from(classMembers)
+      .innerJoin(users, eq(users.id, classMembers.userId))
+      .where(and(eq(classMembers.classId, classId), eq(classMembers.role, "teacher"), eq(classMembers.status, "enrolled")))
+      .orderBy(asc(classMembers.id)),
+  ]);
   const key = (sessionId: number, userId: number) => `${sessionId}:${userId}`;
   const mark = new Map(marks.map((m) => [key(m.sessionId, m.userId), m]));
   const studentSig = new Map(sigs.filter((g) => g.s.signerRole === "student").map((g) => [key(g.s.sessionId, g.s.userId), g.s.image]));
@@ -30,7 +38,7 @@ export async function attendanceSheetData(classId: number) {
     if (g.s.signerRole !== "teacher") continue;
     teacherSigs.set(g.s.sessionId, [...(teacherSigs.get(g.s.sessionId) ?? []), { name: g.name, image: g.s.image }]);
   }
-  return { sessions, students, mark, studentSig, teacherSigs, key };
+  return { sessions, students, mark, studentSig, teacherSigs, key, teachers: teachers.map((t) => t.name), labels: sessionLabels(sessions) };
 }
 
 export const ID_TYPE_LABELS: Record<string, string> = { nric: "NRIC", fin: "FIN", passport: "Passport" };
@@ -55,17 +63,5 @@ export async function identityFor(userIds: number[]): Promise<Map<number, { doc:
   );
 }
 
-/** "Day 3", or "Exam" when the session is titled as an exam or assessment. */
-export function dayLabel(title: string | null, index: number): string {
-  return title && /assessment|exam/i.test(title) ? "Exam" : `Day ${index + 1}`;
-}
-
 export const ORG_LEGAL_NAME = "Tertiary Infotech Academy Pte Ltd";
 export const ORG_UEN = "201200696W";
-
-/** "18:30" → "6:30 pm" */
-export function time12(t: string | null): string {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
-}

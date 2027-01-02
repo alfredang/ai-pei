@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { courseLessons } from "@/db/schema";
-import { canTeach, formatDate, getClassForUser, requirePortalUser } from "@/lib/lms";
+import { classSessions, courseLessons } from "@/db/schema";
+import { canTeach, getClassForUser, requirePortalUser } from "@/lib/lms";
+import { sessionLabels } from "@/lib/session-labels";
+import { QrScreen } from "@/components/portal/QrScreen";
 import { checkinPath, openSession } from "@/lib/attendance";
 import { requestOrigin } from "@/lib/request-origin";
 import { CopyLinkButton } from "@/components/portal/CopyLinkButton";
@@ -37,15 +39,21 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
   const modQ = Number.isInteger(moduleNo) && moduleNo > 0 ? `&module=${moduleNo}` : "";
   const origin = await requestOrigin();
   const session = kind === "checkin" ? await openSession(classId) : null;
+  const all = session
+    ? await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime))
+    : [];
+  // The class WhatsApp group QR stands beside the check-in QR during the first session only.
+  const waSvg =
+    session && all[0]?.id === session.id && cls.whatsappUrl
+      ? await QRCode.toString(cls.whatsappUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0b1f17", light: "#ffffff" } })
+      : null;
   const view = {
     checkin: {
       kicker: "Take attendance",
       url: `${origin}${checkinPath(classId)}`,
       back: "attendance",
-      line: session
-        ? `Session: ${session.title ?? "Class session"} · ${formatDate(session.sessionDate)}${session.startTime ? `, ${session.startTime}–${session.endTime ?? ""} SGT` : ""}`
-        : "No session is open for check-in right now. The same QR works for every session of this class.",
-      help: "Students scan with their phone camera, sign in to the LMS and sign with a finger. Teachers scan the same code to sign as the teacher. For a live online class, share the link in the chat.",
+      line: session ? `Session: ${sessionLabels(all).get(session.id)!.label}` : "No session open now",
+      help: "Students scan with their phone camera, enter their name and email and sign with a finger; no sign-in is needed. Teachers scan the same code and choose Teacher. Check-in is open from the start of a session to its end. For a live online class, share the link in the chat.",
     },
     feedback: {
       kicker: modQ ? `Module ${moduleNo} feedback` : "Course feedback",
@@ -77,19 +85,31 @@ export default async function ClassQrPage({ params, searchParams }: { params: Pr
       <nav className="justify-self-start text-sm text-(--color-muted) print:hidden" aria-label="Breadcrumb">
         <Link href={backHref} className="hover:text-(--color-cyan)">‹ Back to the class</Link>
       </nav>
-      <div className="grid gap-1">
-        <p className="portal-kicker">{view.kicker}</p>
-        <h1 className="page-title leading-tight">{cls.title ?? course.title}</h1>
-        {course.courseCode && <p className="text-(--color-muted)">Course Code: {course.courseCode}</p>}
-        <p className="font-mono text-[clamp(1.6rem,3.5vw,2.6rem)] font-bold tracking-wider">{cls.runCode}</p>
-        <p className="text-(--color-muted)">{view.line}</p>
-      </div>
-      <div
-        className="w-[min(80vw,28rem)] aspect-square bg-[#fff] p-3 rounded-xl border border-(--color-border) [&_svg]:w-full [&_svg]:h-full"
-        role="img"
-        aria-label={`QR code: ${view.kicker} for ${cls.runCode}`}
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
+      <QrScreen refreshMs={kind === "checkin" ? 10_000 : undefined}>
+        <div className="grid gap-1">
+          <p className="portal-kicker">{view.kicker}</p>
+          <h1 className="page-title leading-tight">{cls.title ?? course.title}</h1>
+          {course.courseCode && <p className="text-(--color-muted)">Course Code: {course.courseCode}</p>}
+          <p className="font-mono text-[clamp(1.6rem,3.5vw,2.6rem)] font-bold tracking-wider">{cls.runCode}</p>
+          <p className={kind === "checkin" ? "font-semibold" : "text-(--color-muted)"}>{view.line}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-8">
+          {[
+            { svg, caption: waSvg ? "Scan to Check In" : "", label: view.kicker },
+            ...(waSvg ? [{ svg: waSvg, caption: "Join Class WhatsApp Group", label: "Class WhatsApp group" }] : []),
+          ].map((q) => (
+            <figure key={q.label} className="grid justify-items-center gap-2">
+              <div
+                className={`${waSvg ? "w-[min(80vw,22rem)]" : "w-[min(80vw,28rem)]"} aspect-square bg-[#fff] p-3 rounded-xl border border-(--color-border) [&_svg]:w-full [&_svg]:h-full`}
+                role="img"
+                aria-label={`QR code: ${q.label} for ${cls.runCode}`}
+                dangerouslySetInnerHTML={{ __html: q.svg }}
+              />
+              {q.caption && <figcaption className="font-semibold">{q.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      </QrScreen>
       <p className="max-w-xl text-sm text-(--color-muted)">{view.help}</p>
       <div className="flex flex-wrap justify-center gap-2 print:hidden">
         <CopyLinkButton value={view.url} />

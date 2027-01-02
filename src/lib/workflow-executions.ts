@@ -31,7 +31,7 @@ const members = (where: SQL) => sql`
   select m.joined_at as at, u.name as title, concat_ws(' · ', m.role, m.status, c.run_code) as detail,
          case m.status when 'pending' then 'pending' else 'success' end as state, '/admin/classes/' || c.id as link
   from class_members m join users u on u.id = m.user_id join classes c on c.id = m.class_id
-  where ${where} order by m.joined_at desc limit ${LIMIT}`;
+  where m.status <> 'walkin' and (${where}) order by m.joined_at desc limit ${LIMIT}`;
 
 const contracts = sql`
   select s.updated_at as at, u.name as title, concat_ws(' · ', s.contract_no, s.status) as detail,

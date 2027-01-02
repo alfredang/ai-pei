@@ -50,20 +50,21 @@ import {
   users,
 } from "@/db/schema";
 import {
-  ATTENDANCE_STATUSES,
   canTeach,
   classRoster,
   dateRange,
   formatDate,
   getClassForUser,
+  isPresentMark,
   requirePortalUser,
   todaySgt,
   plural,
 } from "@/lib/lms";
 import { AttendanceStatus, ClassStatus, ExamResult, MemberStatus } from "@/components/portal/StatusText";
-import { CHECKIN_OPENS_BEFORE, LATE_AFTER, checkInWindow, checkinPath, validateSignature } from "@/lib/attendance";
-import { SignaturePad } from "@/components/portal/SignaturePad";
-import { AttendanceLive } from "@/components/portal/AttendanceLive";
+import { checkInWindow, checkinPath, validateSignature } from "@/lib/attendance";
+import { AttendanceBoard, TeacherSign, type BoardRow } from "@/components/portal/AttendanceBoard";
+import { sessionLabels } from "@/lib/session-labels";
+import { EMAIL_PATTERN, findOrCreatePerson, insertWalkin, membershipsOf, removeWalkin } from "@/lib/walkins";
 import { googleCalendarUrl, normaliseWhatsappUrl } from "@/lib/class-links";
 import { FEEDBACK_QUESTIONS, RATING_LABELS } from "@/lib/feedback";
 import { requestOrigin } from "@/lib/request-origin";
@@ -238,24 +239,60 @@ export default async function ClassPage({
       .where(and(eq(classSessions.id, sessionId), eq(classSessions.classId, classId)))
       .limit(1);
     if (!s) return;
-    const roster = await classRoster(classId);
-    const studentIds = new Set(roster.filter((r) => r.role === "student").map((r) => r.userId));
+    const roster = await classRoster(classId, { walkins: true });
+    const studentIds = new Set(roster.filter((r) => r.role === "student" && r.status !== "withdrawn").map((r) => r.userId));
+    const stored = new Map((await db.select().from(attendance).where(eq(attendance.sessionId, sessionId))).map((m) => [m.userId, m]));
     for (const [key, value] of formData.entries()) {
       if (!key.startsWith("att_")) continue;
       const uid = Number(key.slice(4));
-      const status = String(value);
-      if (!studentIds.has(uid) || !(ATTENDANCE_STATUSES as readonly string[]).includes(status)) continue;
-      // Reason of absence is kept only for absent / excused marks.
-      const reason =
-        status === "absent" || status === "excused" ? String(formData.get(`reason_${uid}`) ?? "").trim().slice(0, 255) || null : null;
+      if (!studentIds.has(uid) || (value !== "present" && value !== "absent")) continue;
+      const old = stored.get(uid);
+      const present = value === "present";
+      // A check-in that arrived after the table was read is not undone by it.
+      if (!present && old?.method === "qr" && String(old.markedAt.getTime()) !== String(formData.get(`seen_${uid}`) ?? "")) continue;
+      // Older "late" and "excused" marks keep their word while they still read the same way.
+      const status = present ? (old?.status === "late" ? "late" : "present") : old?.status === "excused" ? "excused" : "absent";
+      const reason = present ? null : String(formData.get(`reason_${uid}`) ?? "").trim().slice(0, 255) || null;
+      if (old && old.status === status && (old.reason ?? null) === reason) continue;
       await db
         .insert(attendance)
-        .values({ sessionId, userId: uid, status, reason, markedById: user.id })
+        .values({ sessionId, userId: uid, status, reason, markedById: user.id, markedAt: new Date() })
         .onConflictDoUpdate({
           target: [attendance.sessionId, attendance.userId],
-          set: { status, reason, markedById: user.id, markedAt: new Date() },
+          set: { status, reason, method: "teacher", markedById: user.id, markedAt: new Date() },
         });
     }
+    revalidatePath(base);
+    redirect(`${base}?tab=attendance&session=${sessionId}&saved=1`);
+  }
+
+  async function addWalkinStudent(formData: FormData) {
+    "use server";
+    const { user } = await teacherContext(classId);
+    const sessionId = Number(formData.get("sessionId"));
+    const back = `${base}?tab=attendance&session=${sessionId}`;
+    const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 200);
+    const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 255);
+    if (name.length < 2 || !EMAIL_PATTERN.test(email)) redirect(`${back}&err=walkin`);
+    const [s] = await db
+      .select({ id: classSessions.id })
+      .from(classSessions)
+      .where(and(eq(classSessions.id, sessionId), eq(classSessions.classId, classId)))
+      .limit(1);
+    if (!s) redirect(back);
+    const person = await findOrCreatePerson(email, name, null);
+    if ((await membershipsOf(classId, person.id)).length) redirect(`${back}&err=roster`);
+    await insertWalkin(classId, person.id);
+    await db.insert(attendance).values({ sessionId, userId: person.id, status: "absent", markedById: user.id, markedAt: new Date() }).onConflictDoNothing();
+    revalidatePath(base);
+    redirect(`${back}&saved=1`);
+  }
+
+  async function removeWalkinStudent(formData: FormData) {
+    "use server";
+    await teacherContext(classId);
+    const sessionId = Number(formData.get("sessionId"));
+    await removeWalkin(classId, Number(formData.get("userId")));
     revalidatePath(base);
     redirect(`${base}?tab=attendance&session=${sessionId}&saved=1`);
   }
@@ -296,7 +333,7 @@ export default async function ClassPage({
     if (!image) redirect(`${base}?tab=attendance&session=${sessionId}&err=signature`);
     await db
       .insert(attendanceSignatures)
-      .values({ sessionId, userId: user.id, signerRole: "teacher", image, signerName: user.name, capturedById: user.id })
+      .values({ sessionId, userId: user.id, signerRole: "teacher", image, signerName: user.name, capturedById: user.id, signedAt: new Date() })
       .onConflictDoUpdate({
         target: [attendanceSignatures.sessionId, attendanceSignatures.userId, attendanceSignatures.signerRole],
         set: { image, signedAt: new Date(), signerName: user.name, capturedById: user.id },
@@ -454,7 +491,7 @@ export default async function ClassPage({
       )}
       {tab === "attendance" &&
         (teaching ? (
-          <TeacherAttendance classId={classId} base={base} sessionParam={sp.session} addSession={addSession} save={saveAttendance} sign={signAsTeacher} userId={user.id} notice={sp.err ?? (sp.saved ? "saved" : null)} />
+          <TeacherAttendance classId={classId} base={base} sessionParam={sp.session} addSession={addSession} save={saveAttendance} add={addWalkinStudent} remove={removeWalkinStudent} sign={signAsTeacher} userId={user.id} notice={sp.err ?? (sp.saved ? "saved" : null)} />
         ) : (
           <StudentAttendance classId={classId} userId={user.id} />
         ))}
@@ -660,7 +697,7 @@ async function Overview({
               <div className="text-sm text-(--color-muted)">
                 {openNow
                   ? `${openNow.startTime ?? ""}${openNow.endTime ? `–${openNow.endTime}` : ""} SGT${openNow.title ? ` · ${openNow.title}` : ""}`
-                  : `Check-in opens ${CHECKIN_OPENS_BEFORE} minutes before each session for Course Run ${cls.runCode}.`}
+                  : `Check-in is open from the start of each session to its end, for Course Run ${cls.runCode}.`}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1408,8 +1445,9 @@ async function StudentAttendance({ classId, userId }: { classId: number; userId:
     : [[], []];
   const bySession = new Map(marks.map((m) => [m.sessionId, m.status]));
   const signed = new Set(sigs.map((s) => s.sessionId));
-  const attended = marks.filter((m) => m.status === "present" || m.status === "late").length;
-  const marked = marks.length;
+  // The rate is over every session of the class.
+  const attended = marks.filter((m) => isPresentMark(m.status)).length;
+  const rate = sessions.length ? Math.round((attended / sessions.length) * 100) : 0;
   const openNow = sessions.find((s) => !signed.has(s.id) && checkInWindow(s));
 
   return (
@@ -1420,17 +1458,29 @@ async function StudentAttendance({ classId, userId }: { classId: number; userId:
             <h2 className="font-display text-lg font-semibold">Check in for today&apos;s session</h2>
             <p className="text-sm text-(--color-muted)">
               {formatDate(openNow.sessionDate)}{openNow.startTime ? `, ${openNow.startTime}–${openNow.endTime ?? ""} SGT` : ""}
-              {openNow.title ? ` · ${openNow.title}` : ""}. Sign with your finger to check in; after {LATE_AFTER} minutes you are marked late.
+              {openNow.title ? ` · ${openNow.title}` : ""}. Sign with your finger to check in.
             </p>
           </div>
-          <Link href={checkinPath(classId)} className="portal-btn px-6">Check in</Link>
+          <a href={checkinPath(classId)} className="portal-btn px-6">Check in</a>
         </section>
       )}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { value: String(sessions.length), label: "Sessions", cls: "" },
+          { value: String(attended), label: "Attended", cls: "status-ok" },
+          { value: `${rate}%`, label: "Attendance Rate", cls: rate >= 75 ? "status-ok" : rate >= 50 ? "status-warn" : "status-bad" },
+        ].map((card) => (
+          <div key={card.label} className="portal-panel p-3 text-center">
+            <div className={`font-display text-2xl font-bold tabular-nums ${card.cls}`}>{card.value}</div>
+            <div className="text-xs text-(--color-muted)">{card.label}</div>
+          </div>
+        ))}
+      </div>
       <section className="portal-panel overflow-hidden">
         <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap justify-between gap-2">
           <h2 className="font-display text-lg font-semibold">My attendance</h2>
           <span className="text-sm text-(--color-muted)">
-            {marked ? `Attended ${attended} of ${marked} marked sessions (${Math.round((attended / marked) * 100)}%)` : "No sessions marked yet"}
+            {sessions.length ? `Attended ${attended} of ${sessions.length} sessions (${rate}%)` : "No sessions yet"}
           </span>
         </div>
         {sessions.length === 0 ? (
@@ -1455,7 +1505,7 @@ async function StudentAttendance({ classId, userId }: { classId: number; userId:
         )}
       </section>
       <p className="text-sm text-(--color-muted)">
-        Check-in opens {CHECKIN_OPENS_BEFORE} minutes before each session. You can also scan the QR code your teacher shows in class.
+        Check-in is open from the start of each session to its end. Scan the QR code your teacher shows in class, or use the link shared in the live class.
       </p>
     </div>
   );
@@ -1465,6 +1515,8 @@ const ATTENDANCE_NOTICES: Record<string, { cls: string; text: string }> = {
   saved: { cls: "status-ok", text: "Saved." },
   future: { cls: "status-warn", text: "You can sign only for today's or past sessions." },
   signature: { cls: "status-bad", text: "We could not read the signature. Please sign again." },
+  walkin: { cls: "status-bad", text: "Enter the walk-in's name and a valid email address." },
+  roster: { cls: "status-bad", text: "That person is already on the roster." },
 };
 
 async function TeacherAttendance({
@@ -1473,6 +1525,8 @@ async function TeacherAttendance({
   sessionParam,
   addSession,
   save,
+  add,
+  remove,
   sign,
   userId,
   notice,
@@ -1482,18 +1536,21 @@ async function TeacherAttendance({
   sessionParam?: string;
   addSession: (f: FormData) => Promise<void>;
   save: (f: FormData) => Promise<void>;
+  add: (f: FormData) => Promise<void>;
+  remove: (f: FormData) => Promise<void>;
   sign: (f: FormData) => Promise<void>;
   userId: number;
   notice: string | null;
 }) {
   const sessions = await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate), asc(classSessions.startTime));
+  const labels = sessionLabels(sessions);
   const today = todaySgt();
   const selected =
     sessions.find((s) => String(s.id) === sessionParam) ??
     sessions.find((s) => s.sessionDate === today) ??
     [...sessions].reverse().find((s) => s.sessionDate <= today) ??
     sessions[0];
-  const roster = (await classRoster(classId)).filter((r) => r.role === "student" && r.status !== "withdrawn");
+  const roster = (await classRoster(classId, { walkins: true })).filter((r) => r.role === "student" && r.status !== "withdrawn");
   const [marks, sigs] = selected
     ? await Promise.all([
         db.select().from(attendance).where(eq(attendance.sessionId, selected.id)),
@@ -1504,13 +1561,35 @@ async function TeacherAttendance({
   const studentSig = new Map(sigs.filter((g) => g.signerRole === "student").map((g) => [g.userId, g]));
   const teacherSigs = sigs.filter((g) => g.signerRole === "teacher");
   const mySig = teacherSigs.find((g) => g.userId === userId);
-  const teacherNames = teacherSigs.length
-    ? new Map(
-        (await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, teacherSigs.map((g) => g.userId)))).map((u) => [u.id, u.name]),
-      )
+  const peopleIds = sigs.flatMap((g) => [g.userId, ...(g.capturedById ? [g.capturedById] : [])]);
+  const names = peopleIds.length
+    ? new Map((await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, peopleIds))).map((u) => [u.id, u.name]))
     : new Map<number, string>();
-  const time = (d: Date) => d.toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Singapore" });
+  const signedAt = (d: Date) => d.toLocaleString("en-SG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
   const note = notice ? ATTENDANCE_NOTICES[notice] : null;
+  const rows: BoardRow[] = roster.map((r) => {
+    const m = byUser.get(r.userId);
+    const g = studentSig.get(r.userId);
+    return {
+      userId: r.userId,
+      name: r.name,
+      email: r.email,
+      phone: r.phone,
+      walkin: r.status === "walkin",
+      present: isPresentMark(m?.status),
+      reason: m?.reason ?? "",
+      checkedIn: m?.method === "qr" || m?.method === "self",
+      seen: m ? String(m.markedAt.getTime()) : "",
+      signature: g
+        ? {
+            image: g.image,
+            who: g.signerName || r.name,
+            at: signedAt(g.signedAt),
+            capturedBy: g.capturedById && g.capturedById !== g.userId ? (names.get(g.capturedById) ?? null) : null,
+          }
+        : null,
+    };
+  });
 
   return (
     <div className="grid gap-4">
@@ -1521,7 +1600,8 @@ async function TeacherAttendance({
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/qr`} className="portal-btn-sm">Take attendance QR</Link>
           <Link href={`${base}/attendance-sheet`} className="portal-btn-ghost">Signed attendance sheet</Link>
-          <a href={`${base}/attendance-sheet/export`} className="portal-btn-ghost">Download (.csv)</a>
+          <a href={`${base}/attendance-sheet/export`} className="portal-btn-ghost">Download all sessions (.xlsx)</a>
+          {selected && <a href={`${base}/attendance-sheet/export?session=${selected.id}`} className="portal-btn-ghost">This session (.xlsx)</a>}
         </div>
       </section>
       {note && <p className={`portal-panel p-4 status-text ${note.cls}`}>{note.text}</p>}
@@ -1529,14 +1609,14 @@ async function TeacherAttendance({
         <aside className="portal-panel overflow-hidden">
           <h2 className="px-4 py-3 border-b border-(--color-border) font-display font-semibold">Sessions</h2>
           <ul className="max-h-[22rem] overflow-y-auto">
-            {sessions.map((s, i) => (
+            {sessions.map((s) => (
               <li key={s.id}>
                 <Link
                   href={`${base}?tab=attendance&session=${s.id}`}
                   aria-current={selected?.id === s.id ? "page" : undefined}
                   className={`block px-4 py-2 text-sm hover:bg-(--color-bg) ${selected?.id === s.id ? "text-(--color-cyan) font-semibold" : ""}`}
                 >
-                  Day {i + 1} · {formatDate(s.sessionDate)} {s.startTime ? `· ${s.startTime}` : ""}
+                  {labels.get(s.id)!.label} {s.startTime ? `· ${s.startTime}` : ""}
                 </Link>
               </li>
             ))}
@@ -1562,117 +1642,38 @@ async function TeacherAttendance({
           </form>
         </aside>
         <div className="grid gap-4 min-w-0">
-          <section className="portal-panel overflow-hidden">
-            {!selected ? (
-              <p className="p-5 text-(--color-muted)">Add the first session to start taking attendance.</p>
-            ) : roster.length === 0 ? (
-              <p className="p-5 text-(--color-muted)">No students are enrolled in this class yet.</p>
-            ) : (
-              <form action={save}>
-                <input type="hidden" name="sessionId" value={selected.id} />
-                <div className="px-5 py-3 border-b border-(--color-border) flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-semibold">
-                    {formatDate(selected.sessionDate)} {selected.startTime ? `· ${selected.startTime}–${selected.endTime ?? ""} SGT` : ""}
-                  </h2>
-                  <button className="portal-btn-sm">Save attendance</button>
-                </div>
-                <div className="px-5 py-2 border-b border-(--color-border) flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm">
-                    {ATTENDANCE_STATUSES.map((s) => (
-                      <span key={s} className="mr-3">
-                        {s[0].toUpperCase() + s.slice(1)} <strong className="tabular-nums">{marks.filter((m) => m.status === s && roster.some((r) => r.userId === m.userId)).length}</strong>
-                      </span>
-                    ))}
-                    <span className="mr-3">
-                      Unmarked <strong className="tabular-nums">{roster.filter((r) => !byUser.has(r.userId)).length}</strong>
-                    </span>
-                    <span>
-                      Signed <strong className="tabular-nums">{roster.filter((r) => studentSig.has(r.userId)).length}</strong> of {roster.length}
-                    </span>
-                  </p>
-                  <AttendanceLive />
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="portal-table">
-                    <thead>
-                      <tr><th>Student</th>{ATTENDANCE_STATUSES.map((s) => <th key={s} className="capitalize">{s}</th>)}<th>Reason of absence</th><th>Signature</th></tr>
-                    </thead>
-                    <tbody>
-                      {roster.map((r) => {
-                        const m = byUser.get(r.userId);
-                        const current = m?.status ?? null; // unmarked until saved or checked in
-                        const sig = studentSig.get(r.userId);
-                        return (
-                          <tr key={r.userId}>
-                            <td>
-                              <div className="font-semibold">{r.name}</div>
-                              <div className="text-xs text-(--color-muted)">{r.email}</div>
-                              {(m?.method === "qr" || m?.method === "self") && <div className="text-xs text-(--color-cyan)">Checked in by student</div>}
-                            </td>
-                            {ATTENDANCE_STATUSES.map((s) => (
-                              <td key={s}>
-                                <label className="inline-flex items-center gap-2 min-h-[36px] cursor-pointer">
-                                  <input type="radio" name={`att_${r.userId}`} value={s} defaultChecked={current === s} className="w-4 h-4 accent-[#047857]" />
-                                  <span className="sr-only">{`${r.name}: ${s}`}</span>
-                                </label>
-                              </td>
-                            ))}
-                            <td>
-                              <label className="sr-only" htmlFor={`reason_${r.userId}`}>{`Reason of absence for ${r.name}`}</label>
-                              <input id={`reason_${r.userId}`} name={`reason_${r.userId}`} defaultValue={m?.reason ?? ""} maxLength={255} placeholder="If absent" className="portal-input min-w-[10rem]" />
-                            </td>
-                            <td>
-                              {sig ? (
-                                <a href={sig.image} target="_blank" rel="noopener noreferrer" title={`Signed ${time(sig.signedAt)}`}>
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={sig.image} alt={`Signature of ${r.name}`} className="h-9 w-auto max-w-[8rem] bg-[#fff] rounded border border-(--color-border)" />
-                                </a>
-                              ) : (
-                                <span className="text-xs text-(--color-muted)">Not signed</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {roster.some((r) => !byUser.has(r.userId)) && (
-                  <p className="px-5 py-3 text-sm text-(--color-muted)">
-                    A student stays unmarked until they check in with the QR or you choose a mark and save.
-                  </p>
-                )}
-              </form>
-            )}
-          </section>
-          {selected && (
-            <section className="portal-panel p-5 grid gap-3 md:grid-cols-[1fr_22rem] items-start">
-              <div>
+          {!selected ? (
+            <p className="portal-panel p-5 text-(--color-muted)">Add the first session to start taking attendance.</p>
+          ) : (
+            <>
+              <AttendanceBoard
+                key={selected.id}
+                sessionId={selected.id}
+                heading={`${labels.get(selected.id)!.label}${selected.startTime ? ` · ${selected.startTime}–${selected.endTime ?? ""} SGT` : ""}`}
+                dayName={labels.get(selected.id)!.short}
+                rows={rows}
+                save={save}
+                add={add}
+                remove={remove}
+              />
+              <section className="portal-panel p-5 grid gap-3">
                 <h2 className="font-display text-lg font-semibold">Teacher signature</h2>
                 {teacherSigs.length === 0 ? (
                   <p className="text-sm text-(--color-muted)">No teacher has signed for this session yet.</p>
                 ) : (
-                  <ul className="mt-2 grid gap-2">
+                  <ul className="grid gap-2">
                     {teacherSigs.map((g) => (
                       <li key={g.id} className="flex items-center gap-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={g.image} alt={`Signature of ${teacherNames.get(g.userId) ?? "teacher"}`} className="h-10 w-auto max-w-[10rem] bg-[#fff] rounded border border-(--color-border)" />
-                        <span className="text-sm">{teacherNames.get(g.userId)} · {time(g.signedAt)}</span>
+                        <img src={g.image} alt={`Signature of ${names.get(g.userId) ?? "teacher"}`} className="h-10 w-auto max-w-[10rem] bg-[#fff] rounded border border-(--color-border)" />
+                        <span className="text-sm">{names.get(g.userId)} · {signedAt(g.signedAt)}</span>
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
-              {selected.sessionDate <= today && (
-                <form action={sign} className="grid gap-2">
-                  <input type="hidden" name="sessionId" value={selected.id} />
-                  <p className="text-sm text-(--color-muted)">
-                    I certify that the students marked present or late attended this session.
-                  </p>
-                  <SignaturePad submitLabel={mySig ? "Sign again" : "Sign as teacher"} />
-                </form>
-              )}
-            </section>
+                <TeacherSign key={selected.id} sessionId={selected.id} signed={!!mySig} future={selected.sessionDate > today} sign={sign} />
+              </section>
+            </>
           )}
         </div>
       </div>

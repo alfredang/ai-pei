@@ -18,7 +18,7 @@ import {
   leads,
   studentContracts,
 } from "@/db/schema";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql, ne } from "drizzle-orm";
 
 export type AnalyticsFacts = {
   /** Today in Singapore, YYYY-MM-DD: the dashboard's "now". */
@@ -72,7 +72,7 @@ export async function getAnalyticsFacts(): Promise<AnalyticsFacts> {
       .select({ d: sgDay(classMembers.joinedAt), c: classes.courseId, s: classMembers.status })
       .from(classMembers)
       .innerJoin(classes, eq(classes.id, classMembers.classId))
-      .where(eq(classMembers.role, "student")),
+      .where(and(eq(classMembers.role, "student"), ne(classMembers.status, "walkin"))),
     db
       .select({
         d: invoices.issuedOn,
@@ -126,7 +126,7 @@ export async function getAnalyticsFacts(): Promise<AnalyticsFacts> {
         students: sql<number>`(select count(*) from ${classMembers} where ${and(
           eq(classMembers.classId, classes.id),
           eq(classMembers.role, "student"),
-          sql`${classMembers.status} <> 'withdrawn'`,
+          sql`${classMembers.status} not in ('withdrawn','walkin')`,
         )})::int`,
       })
       .from(classes)

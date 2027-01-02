@@ -7,7 +7,7 @@
  * - an admin or the principal sees every class, with the teacher's tools.
  */
 import { redirect } from "next/navigation";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, courses, users } from "@/db/schema";
 import { getCurrentUser, type CurrentUser } from "@/lib/session";
@@ -17,7 +17,17 @@ export type ClassView = "student" | "teacher" | "admin";
 
 export const CLASS_STATUSES = ["scheduled", "confirmed", "ongoing", "completed", "cancelled"] as const;
 export const MEMBER_STATUSES = ["enrolled", "pending", "withdrawn", "completed"] as const;
-export const ATTENDANCE_STATUSES = ["present", "late", "absent", "excused"] as const;
+// "late" and "excused" are no longer given (marking is Present or Absent, as on ai-mms);
+// older stored marks keep them, and read as present and absent.
+export const isPresentMark = (status: string | null | undefined) => status === "present" || status === "late";
+
+/**
+ * A walk-in: someone who checked in (or was added on the attendance page) without
+ * being enrolled. Kept on the attendance record only: every access, email,
+ * calendar, certificate and count query takes enrolled (or completed) members,
+ * and classRoster leaves walk-ins out unless asked.
+ */
+export const WALKIN = "walkin";
 
 /**
  * The Student and Teacher Calendars show confirmed classes only: confirmed, and
@@ -122,8 +132,8 @@ export function canTeach(view: ClassView): boolean {
   return view === "teacher" || view === "admin";
 }
 
-/** Everyone in a class with their membership, for rosters. */
-export async function classRoster(classId: number) {
+/** Everyone in a class with their membership, for rosters. Walk-ins only when asked (attendance). */
+export async function classRoster(classId: number, opts: { walkins?: boolean } = {}) {
   return db
     .select({
       memberId: classMembers.id,
@@ -137,7 +147,7 @@ export async function classRoster(classId: number) {
     })
     .from(classMembers)
     .innerJoin(users, eq(users.id, classMembers.userId))
-    .where(eq(classMembers.classId, classId))
+    .where(and(eq(classMembers.classId, classId), opts.walkins ? undefined : ne(classMembers.status, WALKIN)))
     .orderBy(asc(classMembers.role), asc(users.name));
 }
 

@@ -146,7 +146,7 @@ async function loadPeople(classIds: number[], withEnrolment: boolean) {
     const person = { name: m.name, email: m.email, phone: m.phone };
     if (m.role === "teacher" && m.status === "enrolled") {
       teachers.set(m.classId, [...(teachers.get(m.classId) ?? []), person]);
-    } else if (m.role === "student" && m.status !== "withdrawn") {
+    } else if (m.role === "student" && m.status !== "withdrawn" && m.status !== "walkin") {
       const c = contractOf.get(`${m.classId}:${m.userId}`);
       students.set(m.classId, [
         ...(students.get(m.classId) ?? []),

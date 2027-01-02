@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Finger or mouse signature on a canvas. Puts a PNG data URL in a hidden input
- * named `signature` and renders the submit button, which stays disabled until
- * there is enough ink (40 px of stroke).
+ * named `signature` and renders the submit button. Pressing it with less than
+ * 40 px of stroke asks for a signature inside the box instead of submitting.
  */
-export function SignaturePad({ submitLabel, name = "signature" }: { submitLabel: string; name?: string }) {
+export function SignaturePad({ submitLabel, name = "signature", pending = false }: { submitLabel: string; name?: string; pending?: boolean }) {
+  const [missing, setMissing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [data, setData] = useState("");
   const [ink, setInk] = useState(0);
@@ -37,6 +38,7 @@ export function SignaturePad({ submitLabel, name = "signature" }: { submitLabel:
   function down(e: React.PointerEvent<HTMLCanvasElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     drawing.current = point(e);
+    setMissing(false);
   }
 
   function move(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -68,6 +70,7 @@ export function SignaturePad({ submitLabel, name = "signature" }: { submitLabel:
     inkRef.current = 0;
     setInk(0);
     setData("");
+    setMissing(false);
   }
 
   const ready = ink >= 40 && data;
@@ -83,13 +86,25 @@ export function SignaturePad({ submitLabel, name = "signature" }: { submitLabel:
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        className="w-full h-40 rounded-lg border-2 border-dashed border-(--color-border) bg-[#fff] touch-none cursor-crosshair"
+        className={`w-full h-[170px] rounded-lg border-2 border-dashed bg-[#fff] touch-none cursor-crosshair ${missing ? "border-(--ui-bad)" : "border-(--color-border)"}`}
         aria-label="Sign here with your finger or mouse"
         role="img"
       />
-      <p className="text-xs text-(--color-muted)">{ready ? "Signature captured." : "Sign inside the box with your finger or mouse."}</p>
+      {missing ? (
+        <p className="text-sm font-semibold status-bad" role="alert">Please sign inside the box with your finger.</p>
+      ) : (
+        <p className="text-xs text-(--color-muted)">{ready ? "Signature captured." : "Sign inside the box with your finger or mouse."}</p>
+      )}
       <input type="hidden" name={name} value={data} />
-      <button className="portal-btn px-6 justify-center" disabled={!ready}>
+      <button
+        className="portal-btn px-6 justify-center"
+        disabled={pending}
+        onClick={(e) => {
+          if (ready) return;
+          e.preventDefault();
+          setMissing(true);
+        }}
+      >
         {submitLabel}
       </button>
     </div>

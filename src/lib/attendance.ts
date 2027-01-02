@@ -1,20 +1,14 @@
 import { inflateSync } from "node:zlib";
 /**
- * E-Attendance (as on tertiarycourses.com.sg): one permanent, signed check-in
- * QR per class; the server picks the session from the Singapore clock; the
- * student or teacher signs with a finger and the signature is kept with the
- * attendance mark.
+ * E-Attendance (as on ai-mms): one permanent, signed check-in QR per class; no
+ * sign-in; the server picks the session from the Singapore clock; the student or
+ * teacher signs with a finger and the signature is kept with the attendance mark.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classSessions } from "@/db/schema";
 import { todaySgt } from "@/lib/lms";
-
-// Check-in opens 30 minutes before a session and closes when it ends;
-// a student who checks in more than 15 minutes after the start is late.
-export const CHECKIN_OPENS_BEFORE = 30;
-export const LATE_AFTER = 15;
 
 /** Signs the check-in link so class links cannot be guessed. */
 export function checkinSig(classId: number): string {
@@ -46,14 +40,11 @@ export function nowSgtMinutes(): number {
 
 type SessionTimes = { sessionDate: string; startTime: string | null; endTime: string | null };
 
-/** Whether a session accepts check-in now, and the status a student would get. */
-export function checkInWindow(s: SessionTimes): { status: "present" | "late" } | null {
-  if (s.sessionDate !== todaySgt()) return null;
+/** Whether a session accepts check-in now: from its start to its end, Singapore time (ai-mms timetabled-class rule). */
+export function checkInWindow(s: SessionTimes): boolean {
+  if (s.sessionDate !== todaySgt()) return false;
   const now = nowSgtMinutes();
-  const start = s.startTime ? toMinutes(s.startTime) : 0;
-  const end = s.endTime ? toMinutes(s.endTime) : 24 * 60;
-  if (now < start - CHECKIN_OPENS_BEFORE || now > end) return null;
-  return { status: s.startTime && now > start + LATE_AFTER ? "late" : "present" };
+  return now >= (s.startTime ? toMinutes(s.startTime) : 0) && now <= (s.endTime ? toMinutes(s.endTime) : 24 * 60);
 }
 
 /** The session of this class that is open for check-in now, if any. */
@@ -91,12 +82,12 @@ export function validateSignature(raw: FormDataEntryValue | null): string | null
 
 /**
  * True when the PNG holds a real stroke: at least 120 inked pixels. Reads the
- * 8-bit RGBA, non-interlaced PNG a canvas produces; any other PNG layout is
- * let through, since it cannot be judged here.
+ * 8-bit RGBA, non-interlaced PNG a canvas produces; any other PNG, or one that
+ * cannot be parsed, is refused.
  */
 function hasInk(png: Buffer, w: number, h: number): boolean {
   try {
-    if (png[24] !== 8 || png[25] !== 6 || png[28] !== 0 || w * h > 4_000_000) return true;
+    if (png[24] !== 8 || png[25] !== 6 || png[28] !== 0 || w * h > 4_000_000) return false;
     const idat: Buffer[] = [];
     for (let off = 8; off + 12 <= png.length; ) {
       const len = png.readUInt32BE(off);
@@ -105,13 +96,14 @@ function hasInk(png: Buffer, w: number, h: number): boolean {
       if (type === "IEND") break;
       off += 12 + len;
     }
-    const raw = inflateSync(Buffer.concat(idat));
     const stride = w * 4;
-    if (raw.length < (stride + 1) * h) return true;
+    const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: (stride + 1) * h });
+    if (raw.length < (stride + 1) * h) return false;
     let prev = Buffer.alloc(stride);
     let ink = 0;
     for (let y = 0; y < h; y++) {
       const filter = raw[y * (stride + 1)];
+      if (filter > 4) return false;
       const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
       for (let x = 0; x < stride; x++) {
         const a = x >= 4 ? row[x - 4] : 0;
@@ -139,6 +131,6 @@ function hasInk(png: Buffer, w: number, h: number): boolean {
     }
     return false;
   } catch {
-    return true;
+    return false;
   }
 }

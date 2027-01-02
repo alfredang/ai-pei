@@ -5,7 +5,7 @@
  * A failure is an escalation checkpoint; nothing here throws to its caller, so
  * call these in `after()` once the change is saved.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, courses, invoices, users } from "@/db/schema";
 import { classEmailLog } from "@/db/staff-schema";
@@ -54,6 +54,7 @@ const members = (classId: number, roles: string[], userId?: number): Promise<Per
         eq(classMembers.classId, classId),
         inArray(classMembers.role, roles),
         userId ? eq(classMembers.userId, userId) : eq(classMembers.status, "enrolled"),
+        ne(classMembers.status, "walkin"),
         eq(users.active, true),
       ),
     );

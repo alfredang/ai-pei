@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { generateCertificates } from "@/lib/certificates";
 import { attendance, attendanceSignatures, classes, classMembers, classSessions, courseLessons, courseModules, courses, studentContracts, users } from "@/db/schema";
@@ -91,7 +91,7 @@ export default async function ClassAdminPage({
     : [];
   if (!row) notFound();
   const { c } = row;
-  const roster = await classRoster(classId);
+  const roster = await classRoster(classId, { walkins: true });
   const courseList = await db.select({ id: courses.id, title: courses.title }).from(courses).orderBy(asc(courses.title));
   const self = `/admin/classes/${classId}`;
 
@@ -256,7 +256,7 @@ export default async function ClassAdminPage({
     const [m] = await db
       .select({ id: classMembers.id })
       .from(classMembers)
-      .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId), eq(classMembers.role, "student")))
+      .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId), eq(classMembers.role, "student"), ne(classMembers.status, "walkin")))
       .limit(1);
     const contract = m ? await ensureContract(classId, userId, Number(staff.id) || null) : null;
     if (!contract) redirect(self);
@@ -370,7 +370,8 @@ export default async function ClassAdminPage({
           <div className="px-5 py-3 border-b border-(--color-border) flex justify-between">
             <h2 className="font-display text-lg font-semibold">Members</h2>
             <span className="text-sm text-(--color-muted)">
-              {plural(roster.filter((r) => r.role === "student").length, "student")} · {plural(roster.filter((r) => r.role === "teacher").length, "teacher")}
+              {plural(roster.filter((r) => r.role === "student" && r.status !== "walkin").length, "student")} · {plural(roster.filter((r) => r.role === "teacher").length, "teacher")}
+              {roster.some((r) => r.status === "walkin") && ` · ${plural(roster.filter((r) => r.status === "walkin").length, "walk-in")}`}
             </span>
           </div>
           <table className="admin-table">
@@ -384,7 +385,7 @@ export default async function ClassAdminPage({
                   <td className="max-w-[16rem] truncate"><a href={`mailto:${r.email}`} className="hover:text-(--color-cyan)">{r.email}</a></td>
                   <td className="text-right">
                     <div className="inline-flex gap-2">
-                      {r.role === "student" && (
+                      {r.role === "student" && r.status !== "walkin" && (
                         <form action={openContract}>
                           <input type="hidden" name="userId" value={r.userId} />
                           <button className="admin-btn-ghost" title="PEI-Student Contract">
@@ -396,6 +397,7 @@ export default async function ClassAdminPage({
                         <input type="hidden" name="memberId" value={r.memberId} />
                         <label htmlFor={`st-${r.memberId}`} className="sr-only">Status for {r.name}</label>
                         <select id={`st-${r.memberId}`} name="status" defaultValue={r.status} className="admin-input !min-h-[34px] !py-1 w-32">
+                          {r.status === "walkin" && <option value="walkin">walk-in</option>}
                           {MEMBER_STATUSES.map((s) => <option key={s} value={s} className="capitalize">{s}</option>)}
                         </select>
                         <button className="admin-btn-ghost">Set</button>

@@ -66,6 +66,7 @@ const OWN_SEGMENTS = new Set([
   "certificate-view",
   "contract-sign",
   "contract-view",
+  "checkin",
   ".well-known",
 ]);
 
@@ -159,6 +160,14 @@ export default function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = "/adminlogin";
     return NextResponse.redirect(url, 301);
+  }
+
+  // The class check-in needs no sign-in (as on ai-mms). It keeps its /lms address,
+  // printed in QR codes, and is served from /checkin, outside the LMS shell.
+  if (pathname.startsWith("/lms/checkin/")) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.slice("/lms".length);
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
 
   const isLms = pathname === "/lms" || pathname.startsWith("/lms/");

@@ -49,7 +49,7 @@ async function periodFigures(from: string, to: string) {
       .from(classes),
     db
       .select({
-        enrolled: sql<number>`count(*) filter (where ${classMembers.status} <> 'withdrawn')::int`,
+        enrolled: sql<number>`count(*) filter (where ${classMembers.status} not in ('withdrawn','walkin'))::int`,
         withdrawn: sql<number>`count(*) filter (where ${classMembers.status} = 'withdrawn')::int`,
       })
       .from(classMembers)
