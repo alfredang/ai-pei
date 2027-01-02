@@ -647,7 +647,7 @@ async function Overview({
     <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr] items-start">
       <HashOpen />
       <aside className="grid gap-4">
-        <Fold id="course-details" title="Course details">
+        <Fold id="course-details" title="Course details" open>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/course-cover/${encodeURIComponent(course.slug)}?style=midnight&v=${COVER_VERSION}`}
@@ -684,7 +684,7 @@ async function Overview({
           </dl>
         </Fold>
 
-        <Fold id="class-details" title="Class details">
+        <Fold id="class-details" title="Class details" open>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm items-center">
             <dt className="text-(--color-muted)">Course Run ID</dt>
             <dd className="text-right font-mono font-semibold">{cls.runCode}</dd>
