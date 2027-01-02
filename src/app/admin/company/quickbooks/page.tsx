@@ -98,7 +98,14 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
           {state.connected ? <StatusPill tone={liveErr ? "warn" : "ok"}>{liveErr ? "Connected, not answering" : "Connected"}</StatusPill> : <StatusPill tone="off">Not connected</StatusPill>}
           {state.sandbox && <StatusPill tone="warn">Sandbox</StatusPill>}
         </div>
-        {!state.appSet ? (
+        {state.viaTms ? (
+          <p className="text-sm">
+            Through ai-lms-tms (temporary): company <strong>{company ?? "unknown"}</strong>. Invoices and receipts use the TMS&apos;s QuickBooks connection, so no
+            extra Intuit app is needed. To use this portal&apos;s own app instead, save its keys on{" "}
+            <Link href="/admin/settings/credentials" className="text-(--color-cyan) hover:underline">Settings → Credentials</Link>, clear the TMS service key there,
+            then connect here.
+          </p>
+        ) : !state.appSet ? (
           <p className="text-sm text-(--color-muted)">
             First save the Intuit app&apos;s Client ID and Client Secret on{" "}
             <Link href="/admin/settings/credentials" className="text-(--color-cyan) hover:underline">Settings → Credentials</Link> (QuickBooks Online). In the Intuit app, add this Redirect URI:{" "}

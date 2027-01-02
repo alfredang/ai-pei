@@ -5,6 +5,7 @@
  * A failure is an escalation checkpoint; nothing here throws to its caller, so
  * call these in `after()` once the change is saved.
  */
+import { qboReceiptPdf } from "@/lib/quickbooks";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, classMembers, courses, invoices, users } from "@/db/schema";
@@ -63,7 +64,7 @@ const members = (classId: number, roles: string[], userId?: number): Promise<Per
  * Send one job to each person. `key` tells one occasion from another (the invoice
  * or session id). `once`: never send the same occasion again.
  */
-async function deliver(job: LifecycleJob, classId: number, people: Person[], vars: Record<string, string>, key = -1, once = false) {
+async function deliver(job: LifecycleJob, classId: number, people: Person[], vars: Record<string, string>, key = -1, once = false, attachments?: { filename: string; content: Buffer; contentType: string }[]) {
   const { template, workflow } = TEMPLATE[job];
   const ref = `${job}:class:${classId}`;
   const cc = parseAddressList((await getTemplateAddressing(template)).cc).valid;
@@ -79,7 +80,7 @@ async function deliver(job: LifecycleJob, classId: number, people: Person[], var
     if (!claim) continue;
     try {
       const { subject, html } = await renderEmailTemplate(template, { ...vars, NAME: p.name });
-      await sendSystemEmail({ to: p.email, cc: cc.filter((e) => e !== p.email.toLowerCase()), subject, html });
+      await sendSystemEmail({ to: p.email, cc: cc.filter((e) => e !== p.email.toLowerCase()), subject, html, attachments });
       await db.update(classEmailLog).set({ status: "sent" }).where(eq(classEmailLog.id, claim.id));
     } catch (err) {
       failure = err instanceof Error ? err.message : String(err);
@@ -135,6 +136,13 @@ export const sendReceiptEmail = (invoiceId: number, origin: string) =>
     if (!row?.i.classId || row.i.status !== "paid") return;
     const vars = await classValues(row.i.classId, origin);
     if (!vars) return;
+    // QuickBooks' own receipt goes with it (as ai-lms-tms). Without one the email still goes.
+    const pdf = row.i.qboInvoiceId
+      ? await qboReceiptPdf(row.i.qboInvoiceId).catch((err) => {
+          console.error("[lifecycle-emails] receipt PDF:", err instanceof Error ? err.message : err);
+          return null;
+        })
+      : null;
     await deliver(
       "receipt",
       row.i.classId,
@@ -148,5 +156,6 @@ export const sendReceiptEmail = (invoiceId: number, origin: string) =>
       },
       row.i.id,
       true,
+      pdf ? [{ filename: `Receipt-${row.i.invoiceNo}.pdf`, content: pdf, contentType: "application/pdf" }] : undefined,
     );
   });

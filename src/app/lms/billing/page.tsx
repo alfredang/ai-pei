@@ -60,7 +60,8 @@ export default async function BillingPage() {
                     {i.status === "paid" && i.paidOn && <div className="text-xs text-(--color-muted)">{formatDate(i.paidOn)}</div>}
                   </td>
                   <td className="text-right whitespace-nowrap">
-                    <Link href={`/lms/billing/${i.id}`} className="portal-btn-sm">View and print</Link>
+                    <Link href={`/lms/billing/${i.id}`} className="portal-btn-sm">View</Link>
+                    <a href={`/api/lms/document/invoice/${i.id}`} download className="portal-btn-ghost ml-2">Download PDF</a>
                     {i.documentUrl && (
                       <a href={i.documentUrl} target="_blank" rel="noopener noreferrer" className="portal-btn-ghost ml-2">Attachment</a>
                     )}

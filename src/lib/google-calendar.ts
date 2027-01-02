@@ -5,6 +5,10 @@
  * whose token must carry the calendar scope, and is off until a calendar is
  * chosen there (`google_calendar_id`).
  *
+ * A class taught inside another course's calendar (the setting
+ * `calendar_external_classes`, a list of class ids) gets no events of its own:
+ * its students are guests on that course's events (owner, 2 Jan 2027).
+ *
  * Event ids are derived from the class and session ids, so a sync can be
  * repeated safely and needs no column of its own.
  *
@@ -15,7 +19,7 @@
 import { google, type calendar_v3 } from "googleapis";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, classMembers, classSessions, courses, users } from "@/db/schema";
+import { classes, classMembers, classSessions, courses, settings, users } from "@/db/schema";
 import { getCredential } from "./secrets";
 import { escalate, resolveEscalation } from "./escalations";
 
@@ -120,7 +124,9 @@ export async function syncClassCalendar(classId: number, origin: string): Promis
       .innerJoin(courses, eq(courses.id, classes.courseId))
       .where(eq(classes.id, classId))
       .limit(1);
-    const sessions = row && row.c.status !== "cancelled"
+    const [external] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "calendar_external_classes")).limit(1);
+    const ownEvents = !(Array.isArray(external?.value) && external.value.includes(classId));
+    const sessions = row && row.c.status !== "cancelled" && ownEvents
       ? await db.select().from(classSessions).where(eq(classSessions.classId, classId)).orderBy(asc(classSessions.sessionDate))
       : [];
     const guests = row

@@ -71,7 +71,7 @@ export async function workflowStatuses(workflows: AgenticWorkflow[]): Promise<Re
     safe(mailTransport(), null),
     safe(getCredential("anthropic_auth_token").then(Boolean), false),
     safe(calendarSyncOn(), false),
-    safe(qboState(), { appSet: false, connected: false, sandbox: false, realmId: null as string | null }),
+    safe(qboState(), { appSet: false, connected: false, sandbox: false, viaTms: false, realmId: null as string | null }),
     safe(getQboConfig(), null),
     safe(getReviewers(), [] as string[]),
     safe(weeklyBlogState(), { enabled: false, armed: false }),

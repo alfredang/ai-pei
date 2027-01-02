@@ -28,7 +28,8 @@ type Key =
   | "google_calendar_id"
   | "quickbooks_client_id"
   | "quickbooks_client_secret"
-  | "quickbooks_environment";
+  | "quickbooks_environment"
+  | "tms_api_key";
 
 type Group = { title: string; description?: string; keys: Key[] };
 
@@ -168,6 +169,11 @@ const FIELDS: Record<
     hint: "“production” (the default) for the live company, or “sandbox” for an Intuit sandbox company.",
     placeholder: "production",
   },
+  tms_api_key: {
+    label: "ai-lms-tms — Service key",
+    hint: "The TMS's service key (x-api-key). While it is saved and this portal has no QuickBooks connection of its own, invoices and receipts go through the TMS's QuickBooks. The key opens the whole TMS API: clear it once this portal has its own Intuit app.",
+    placeholder: "…",
+  },
 };
 
 const GROUPS: Group[] = [
@@ -224,6 +230,11 @@ const GROUPS: Group[] = [
     description:
       "The Intuit app that lets this site create the students' invoices in QuickBooks. Save the keys here, then press Connect to QuickBooks on Company Settings → QuickBooks to choose the company.",
     keys: ["quickbooks_client_id", "quickbooks_client_secret", "quickbooks_environment"],
+  },
+  {
+    title: "QuickBooks through ai-lms-tms (temporary)",
+    description: "Sends the students' invoices and receipts with the TMS's QuickBooks connection, with no extra Intuit app.",
+    keys: ["tms_api_key"],
   },
 ];
 

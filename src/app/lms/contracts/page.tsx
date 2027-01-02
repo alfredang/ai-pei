@@ -39,7 +39,10 @@ export default async function MyContractsPage() {
                   </td>
                   <td>{c.signedAt ? c.signedAt.toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" }) : ""}</td>
                   <td className="text-right">
-                    <Link href={`/lms/contracts/${c.id}`} className="portal-btn-sm">{c.status === "signed" ? "View and print" : "Read and sign"}</Link>
+                    <div className="inline-flex gap-2">
+                      {c.status === "signed" && <a href={`/api/contracts/${c.id}/pdf`} download className="portal-btn-ghost">Download PDF</a>}
+                      <Link href={`/lms/contracts/${c.id}`} className="portal-btn-sm">{c.status === "signed" ? "View and print" : "Read and sign"}</Link>
+                    </div>
                   </td>
                 </tr>
               ))}

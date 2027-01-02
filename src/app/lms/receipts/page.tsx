@@ -34,7 +34,10 @@ export default async function ReceiptsPage() {
                   <td>{i.paidOn ? formatDate(i.paidOn) : ""}</td>
                   <td className="max-w-[26rem] truncate">{i.description}</td>
                   <td className="text-right whitespace-nowrap">{formatMoney(i.amountCents, i.currency)}</td>
-                  <td className="text-right"><Link href={`/lms/receipts/${i.id}`} className="portal-btn-sm">View and print</Link></td>
+                  <td className="text-right whitespace-nowrap">
+                    <Link href={`/lms/receipts/${i.id}`} className="portal-btn-ghost">View</Link>
+                    <a href={`/api/lms/document/receipt/${i.id}`} download className="portal-btn-sm ml-2">Download PDF</a>
+                  </td>
                 </tr>
               ))}
             </tbody>

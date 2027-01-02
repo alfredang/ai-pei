@@ -58,7 +58,8 @@ export type CredentialKey =
   | "quickbooks_client_secret"
   | "quickbooks_environment"
   | "quickbooks_refresh_token"
-  | "quickbooks_realm_id";
+  | "quickbooks_realm_id"
+  | "tms_api_key";
 
 /**
  * Read a credential. DB-stored encrypted value wins over the env var fallback.
@@ -108,6 +109,7 @@ export async function getCredential(key: CredentialKey): Promise<string | null> 
     quickbooks_environment: undefined,
     quickbooks_refresh_token: undefined,
     quickbooks_realm_id: undefined,
+    tms_api_key: undefined,
   };
   return envMap[key] ?? null;
 }
@@ -181,6 +183,7 @@ export async function getCredentialSource(key: CredentialKey): Promise<Credentia
     quickbooks_environment: undefined,
     quickbooks_refresh_token: undefined,
     quickbooks_realm_id: undefined,
+    tms_api_key: undefined,
   };
   return envMap[key] ? "env" : "none";
 }

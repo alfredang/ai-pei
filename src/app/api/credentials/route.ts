@@ -36,6 +36,7 @@ const ALLOWED: CredentialKey[] = [
   "quickbooks_client_id",
   "quickbooks_client_secret",
   "quickbooks_environment",
+  "tms_api_key",
 ];
 
 const payloadSchema = z.record(z.string(), z.string().min(1).max(2000));

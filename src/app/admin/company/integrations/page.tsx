@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/admin-role";
 import { getCredentialSource, type CredentialKey, type CredentialSource } from "@/lib/secrets";
 import { sendSystemEmail } from "@/lib/email";
+import { qboCompanyInfo } from "@/lib/quickbooks";
 import { renderEmailTemplate } from "@/lib/email-templates";
 import { Notice, PageHeading, StatusPill } from "@/components/admin/StaffForm";
 
@@ -45,7 +46,12 @@ const INTEGRATIONS: { name: string; usedFor: string; keys: CredentialKey[] }[] =
     keys: ["anthropic_auth_token"],
   },
   {
-    name: "QuickBooks Online",
+    name: "QuickBooks through ai-lms-tms",
+    usedFor: "The students' invoices and receipts, using the TMS's QuickBooks connection until this portal has its own (Company Settings → QuickBooks).",
+    keys: ["tms_api_key"],
+  },
+  {
+    name: "QuickBooks Online (own connection)",
     usedFor: "The students' invoices, made and emailed by QuickBooks when a contract is signed (Company Settings → QuickBooks).",
     keys: ["quickbooks_client_id", "quickbooks_client_secret", "quickbooks_realm_id", "quickbooks_refresh_token"],
   },
@@ -89,6 +95,20 @@ export default async function IntegrationsPage({
     redirect("/admin/company/integrations?msg=" + encodeURIComponent(`Test email sent to ${s.email}. Check that inbox.`));
   }
 
+  async function testQuickBooks() {
+    "use server";
+    await requireStaff(["admin"]);
+    let company = "";
+    let error: string | null = null;
+    try {
+      company = (await qboCompanyInfo())?.CompanyName ?? "unknown";
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+    if (error) redirect("/admin/company/integrations?err=" + encodeURIComponent(`QuickBooks did not answer: ${error}`));
+    redirect("/admin/company/integrations?msg=" + encodeURIComponent(`QuickBooks answered: ${company}.`));
+  }
+
   return (
     <div className="max-w-4xl">
       <Notice msg={msg} err={err} />
@@ -115,6 +135,11 @@ export default async function IntegrationsPage({
                 ))}
               </ul>
             </div>
+            {r.name === "QuickBooks through ai-lms-tms" && r.status === "ok" && (
+              <form action={testQuickBooks} className="shrink-0">
+                <button className="btn-primary text-sm">Test QuickBooks</button>
+              </form>
+            )}
             {r.name.startsWith("Gmail") && (
               <form action={sendTest} className="shrink-0">
                 <button className="btn-primary text-sm">Send test email to me</button>

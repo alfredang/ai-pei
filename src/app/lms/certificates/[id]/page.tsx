@@ -44,7 +44,10 @@ export default async function CertificatePage({ params, searchParams }: { params
           <Link href="/lms/certificates" className="hover:text-(--color-cyan)">Certificates</Link> <span aria-hidden>›</span>{" "}
           <span className="font-mono">{row.c.certNo}</span>
         </nav>
-        <PrintButton label="Download PDF (print)" />
+        <div className="flex gap-2">
+          <a href={`/api/lms/document/certificate/${row.c.id}`} download className="portal-btn-sm">Download PDF</a>
+          <PrintButton label="Print" />
+        </div>
       </div>
 
       <CertificateSheet

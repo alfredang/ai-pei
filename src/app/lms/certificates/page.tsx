@@ -52,7 +52,7 @@ export default async function CertificatesPage() {
                   <td className="text-right">
                     <div className="inline-flex gap-2">
                       <Link href={`/lms/certificates/${c.id}`} className="portal-btn-ghost">View</Link>
-                      <Link href={`/lms/certificates/${c.id}?print=1`} className="portal-btn-sm">Download</Link>
+                      <a href={`/api/lms/document/certificate/${c.id}`} download className="portal-btn-sm">Download PDF</a>
                     </div>
                   </td>
                 </tr>

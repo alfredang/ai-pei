@@ -29,6 +29,7 @@ const KEYS: CredentialKey[] = [
   "quickbooks_client_id",
   "quickbooks_client_secret",
   "quickbooks_environment",
+  "tms_api_key",
 ];
 
 /**

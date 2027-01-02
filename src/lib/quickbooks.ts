@@ -10,6 +10,10 @@
  * at least a separate connection) from ai-lms-tms, whose token rotation must
  * not be disturbed.
  *
+ * Until this portal has its own connection, a saved `tms_api_key` sends every call
+ * through ai-lms-tms's QuickBooks proxy instead (owner, 2 Jan 2027). The TMS keeps
+ * and rotates its own token; none of it is read or stored here.
+ *
  * Server-only. Plain fetch, no SDK.
  */
 import crypto from "node:crypto";
@@ -26,6 +30,7 @@ const TIMEOUT_MS = 45_000;
 
 export const QBO_CALLBACK_PATH = "/api/admin/quickbooks/callback";
 const CONFIG_KEY = "quickbooks_config";
+const TMS_PROXY_URL = "https://lms-tms.tertiaryinfotech.com/api/quickbooks/proxy";
 
 // ── settings ────────────────────────────────────────────────────────────────
 
@@ -105,11 +110,46 @@ export type QboState = {
   connected: boolean;
   sandbox: boolean;
   realmId: string | null;
+  /** Calls go through ai-lms-tms's connection. */
+  viaTms: boolean;
 };
 
 export async function qboState(): Promise<QboState> {
   const [a, realmId, refresh] = await Promise.all([app(), getCredential("quickbooks_realm_id"), getCredential("quickbooks_refresh_token")]);
-  return { appSet: !!(a.clientId && a.clientSecret), connected: !!(a.clientId && a.clientSecret && realmId && refresh), sandbox: a.sandbox, realmId };
+  const own = !!(a.clientId && a.clientSecret && realmId && refresh);
+  if (!own && (await getCredential("tms_api_key"))) return { appSet: true, connected: true, sandbox: false, realmId: null, viaTms: true };
+  return { appSet: !!(a.clientId && a.clientSecret), connected: own, sandbox: a.sandbox, realmId, viaTms: false };
+}
+
+/** The TMS key, when calls go through the TMS (no connection of our own). */
+async function tmsKey(): Promise<string | null> {
+  return (await qboState()).viaTms ? getCredential("tms_api_key") : null;
+}
+
+function tmsFetch(key: string, body: Record<string, unknown>) {
+  return fetch(TMS_PROXY_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS * 2),
+  });
+}
+
+/** The same calls as qbo(), said the way the TMS proxy takes them. */
+async function viaTms<T>(key: string, method: "GET" | "POST", path: string, body: unknown, params: Record<string, string>): Promise<T> {
+  const send = /^(invoice|payment)\/([^/]+)\/send$/.exec(path);
+  let request: Record<string, unknown>;
+  if (method === "GET" && path === "query") request = { action: "query", entity: /\bfrom\s+(\w+)/i.exec(params.query ?? "")?.[1]?.toLowerCase(), query: params.query };
+  else if (method === "POST" && send) request = { action: "send", entity: send[1], id: decodeURIComponent(send[2]), sendTo: params.sendTo };
+  else if (method === "POST" && /^[a-z]+$/.test(path)) request = { action: "create", entity: path, body };
+  else throw new Error(`The TMS proxy has no call for ${method} ${path}.`);
+  const resp = await tmsFetch(key, request);
+  const answer = (await resp.json().catch(() => null)) as { success?: boolean; data?: unknown; error?: string; details?: unknown } | null;
+  if (!resp.ok || !answer?.success) {
+    const fault = (answer?.details as QboFault | undefined)?.Fault;
+    throw new Error(fault ? faultText(answer?.details, resp.status) : `QuickBooks through the TMS: ${answer?.error ?? `answered ${resp.status}`}`);
+  }
+  return (answer.data ?? {}) as T;
 }
 
 /** Intuit's consent page. `state` is checked by the callback against the cookie the connect route set. */
@@ -220,6 +260,8 @@ function faultText(data: unknown, status: number): string {
  * A POST with no body (send) goes without a JSON content type, as Intuit requires.
  */
 export async function qbo<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: unknown, params: Record<string, string> = {}): Promise<T> {
+  const key = await tmsKey();
+  if (key) return viaTms<T>(key, method, path, body, params);
   const [{ apiBase }, tok] = await Promise.all([app(), accessToken()]);
   const q = new URLSearchParams({ minorversion: MINOR_VERSION, ...params });
   const url = `${apiBase}/v3/company/${encodeURIComponent(tok.realmId)}/${path}?${q.toString()}`;
@@ -245,6 +287,7 @@ export async function qboQuery<T = Record<string, unknown>>(query: string): Prom
 }
 
 export async function qboCompanyInfo(): Promise<{ CompanyName?: string; Country?: string } | null> {
+  if (await tmsKey()) return (await qboQuery<{ CompanyName?: string; Country?: string }>("select * from CompanyInfo"))[0] ?? null;
   const { realmId } = await accessToken();
   const data = await qbo<{ CompanyInfo?: { CompanyName?: string; Country?: string } }>("GET", `companyinfo/${encodeURIComponent(realmId)}`);
   return data.CompanyInfo ?? null;
@@ -254,7 +297,7 @@ export type QboItem = { Id: string; Name: string; Type?: string; Active?: boolea
 export type QboTaxCode = { Id: string; Name: string; Description?: string; Active?: boolean };
 
 export async function qboItems(): Promise<QboItem[]> {
-  return qboQuery<QboItem>("select * from Item where Active = true maxresults 500");
+  return qboQuery<QboItem>("select * from Item where Active = true maxresults 1000");
 }
 
 export async function qboTaxCodes(): Promise<QboTaxCode[]> {
@@ -283,4 +326,29 @@ export function pickTaxCode(codes: QboTaxCode[], kind: "gst" | "none"): QboTaxCo
   };
   const best = [...codes].sort((a, b) => score(b) - score(a))[0];
   return best && score(best) > 0 ? best : null;
+}
+
+/** QuickBooks' own PDF of one invoice or payment receipt. */
+async function qboPdf(entity: "invoice" | "payment", id: string): Promise<Buffer> {
+  const key = await tmsKey();
+  let resp: Response;
+  if (key) resp = await tmsFetch(key, { action: "pdf", entity, id });
+  else {
+    const [{ apiBase }, tok] = await Promise.all([app(), accessToken()]);
+    resp = await fetch(`${apiBase}/v3/company/${encodeURIComponent(tok.realmId)}/${entity}/${encodeURIComponent(id)}/pdf?minorversion=${MINOR_VERSION}`, {
+      headers: { Authorization: `Bearer ${tok.token}`, Accept: "application/pdf" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  }
+  if (!resp.ok) throw new Error(`QuickBooks ${entity} PDF: answered ${resp.status}`);
+  return Buffer.from(await resp.arrayBuffer());
+}
+
+export const qboInvoicePdf = (qboInvoiceId: string) => qboPdf("invoice", qboInvoiceId);
+
+/** The receipt of the payment on an invoice; null when QuickBooks holds no payment. */
+export async function qboReceiptPdf(qboInvoiceId: string): Promise<Buffer | null> {
+  const [inv] = await qboQuery<{ LinkedTxn?: { TxnId: string; TxnType: string }[] }>(`select * from Invoice where Id = '${qboLiteral(qboInvoiceId)}'`);
+  const paymentId = inv?.LinkedTxn?.find((t) => t.TxnType === "Payment")?.TxnId;
+  return paymentId ? qboPdf("payment", paymentId) : null;
 }

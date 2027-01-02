@@ -42,7 +42,10 @@ export async function BillingDocument({ id, kind }: { id: string; kind: "invoice
     <div className="grid gap-4">
       <div className="flex flex-wrap justify-between gap-3 print:hidden">
         <Link href={back} className="portal-btn-ghost">← Back</Link>
-        <PrintButton />
+        <div className="flex gap-2">
+          <a href={`/api/lms/document/${kind}/${i.id}`} download className="portal-btn-ghost">Download PDF</a>
+          <PrintButton label="Print" />
+        </div>
       </div>
       <article className="mx-auto grid w-full max-w-3xl gap-6 rounded-xl bg-[#fff] p-8 text-[#16233a] print:max-w-none print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4">
