@@ -2,26 +2,22 @@
  * Signed PEI-Student Contracts are kept in Google Drive, never on the server
  * (owner's rule, 11 Dec 2026):
  *
- *   35 Tertiary PEI Projects / <course> / <start date>-<teachers> / Student Contracts / <contract>.pdf
+ *   35 Tertiary PEI Projects / <course> / Classes / <start date YYYYMMDD>_<Course Run ID> / Student Contracts / <contract>.pdf
  *
  * The course folder is "<Course Code> - <Title>" (title only while the course
- * has no code), as for the WSQ courses. The class folder is the class's start
- * date and teachers, e.g. "4 Jan 2027-Dr. Alfred Ang"; an existing folder for
- * the same date is reused even if the teachers changed since. Drive access is
+ * has no code), as for the WSQ courses. The class folder (owner's rule, 2 Jan
+ * 2027) is e.g. "20270104_TGS-2026065022-01-2027". Drive access is
  * the Gmail OAuth account (sales@tertiarycourses.com.sg, which owns the root
  * folder; its token carries the Drive scope).
  */
 import { Readable } from "node:stream";
-import { and, asc, eq } from "drizzle-orm";
 import { google, type drive_v3 } from "googleapis";
-import { db } from "@/db";
-import { classMembers, users } from "@/db/schema";
-import { formatDate } from "@/lib/lms";
 import { getCredential } from "@/lib/secrets";
 
 /** "35 Tertiary PEI Projects" in the sales@ Drive. */
 export const PEI_DRIVE_ROOT = "1kJeVl-3xx7NrWoM5dUjk9d6TW5AbrFbY";
 export const CONTRACTS_FOLDER = "Student Contracts";
+const CLASSES_FOLDER = "Classes";
 const FOLDER = "application/vnd.google-apps.folder";
 
 async function driveClient(): Promise<drive_v3.Drive> {
@@ -70,14 +66,9 @@ export async function courseFolder(course: { title: string; courseCode: string |
   return folder(d, PEI_DRIVE_ROOT, courseFolderName(course), (n) => n === course.title || n.endsWith(` - ${course.title}`));
 }
 
-async function teacherNames(classId: number): Promise<string> {
-  const rows = await db
-    .select({ name: users.name })
-    .from(classMembers)
-    .innerJoin(users, eq(users.id, classMembers.userId))
-    .where(and(eq(classMembers.classId, classId), eq(classMembers.role, "teacher")))
-    .orderBy(asc(classMembers.id));
-  return rows.map((r) => r.name).join(" & ") || "Teacher TBC";
+/** "<start date YYYYMMDD>_<Course Run ID>"; the Course Run ID alone while the class has no start date. */
+export function classFolderName(cls: { startDate: string | null; runCode: string }): string {
+  return cls.startDate ? `${cls.startDate.replaceAll("-", "")}_${cls.runCode}` : cls.runCode;
 }
 
 /**
@@ -92,8 +83,9 @@ export async function fileContractInDrive(p: {
 }): Promise<string> {
   const drive = await driveClient();
   const courseId = await courseFolder(p.course, drive);
-  const date = p.cls.startDate ? formatDate(p.cls.startDate) : p.cls.runCode;
-  const classId = await folder(drive, courseId, `${date}-${await teacherNames(p.cls.id)}`, (n) => n.startsWith(`${date}-`));
+  const classesId = await folder(drive, courseId, CLASSES_FOLDER);
+  // Matched on the Course Run ID, so the folder survives a change of start date.
+  const classId = await folder(drive, classesId, classFolderName(p.cls), (n) => n === p.cls.runCode || n.endsWith(`_${p.cls.runCode}`));
   const contractsId = await folder(drive, classId, CONTRACTS_FOLDER);
   const { data } = await drive.files.list({
     q: `'${contractsId}' in parents and name = '${q(p.fileName)}' and trashed = false`,
